@@ -1,0 +1,15 @@
+{
+  "name": "crm-project",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "concurrently \"npm run dev --prefix frontend\" \"wait-on http://localhost:5173 && npm run electron\"",
+    "electron": "cross-env NODE_ENV=development electron electron"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.0",
+    "wait-on": "^7.0.1",
+    "cross-env": "^7.0.3",
+    "electron": "^26.2.0"
+  }
+}

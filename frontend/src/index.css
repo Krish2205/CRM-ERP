@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+:root {
+  --color-primary-soft: rgba(37, 99, 235, 0.12);
+  --color-primary: #4f46e5;        /* Indigo-600 */
+  --color-primary-dark: #4338ca;   /* Indigo-700 */
+  --color-primary-soft: #eef2ff;   /* Indigo-50 */
+
+  --color-bg: #f9fafb;             /* Light gray */
+  --color-card: #ffffff;
+  --color-border: #e5e7eb;
+
+  --color-text: #0f172a;           /* Slate-900 */
+  --color-muted: #64748b;          /* Slate-500 */
+}
+
+
+@theme {
+  --color-bg: #f8fafc;
+  --color-card: #ffffff;
+  --color-text: #0f172a;
+  --color-primary: #2563eb;
+}
+
+.dark {
+  --color-bg: #020617;
+  --color-card: #020617;
+  --color-text: #e5e7eb;
+  --color-primary: #3b82f6;
+}
+
+
+@layer utilities {
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-6px); }
+    80% { transform: translateX(6px); }
+  }
+
+  .animate-shake {
+    animation: shake 0.4s ease-in-out;
+  }
+}
+
+
