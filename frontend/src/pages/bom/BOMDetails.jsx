@@ -1,0 +1,273 @@
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { Layers, ArrowLeft, Calculator } from 'lucide-react';
+import { useBOMTree } from '../../hooks/useBOM';
+import BOMTreeRenderer from '../../components/bom/BOMTreeRenderer';
+import CostSimulationDrawer from '../../components/bom/CostSimulationDrawer';
+import { formatCurrency } from '../../utils/formatters';
+
+export default function BOMDetails() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { bomTree, loading, error } = useBOMTree(id);
+  const [activeTab, setActiveTab] = useState('tree');
+  const [showSimulation, setShowSimulation] = useState(false);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-10 h-10 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-slate-500">Loading BOM...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !bomTree) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-slate-500 mb-4">{error || 'BOM not found'}</p>
+          <button
+            onClick={() => navigate('/bom')}
+            className="px-4 py-2 bg-indigo-600 text-white rounded-xl font-semibold"
+          >
+            Back to BOM List
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 p-6">
+      <div className="max-w-7xl mx-auto space-y-6">
+        
+        {/* Header */}
+        <div className="flex items-center gap-4 mb-8">
+          <button
+            onClick={() => navigate('/bom')}
+            className="p-2 hover:bg-white rounded-lg transition-colors"
+          >
+            <ArrowLeft size={20} className="text-slate-600" />
+          </button>
+          
+          <div className="flex-1 flex items-center gap-3">
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center shadow-lg">
+              <Layers size={24} className="text-white" />
+            </div>
+            <div>
+              <h1 className="text-4xl font-bold text-slate-900">{bomTree.name}</h1>
+              <p className="text-slate-500 text-sm">
+                {bomTree.code} • BOM: {bomTree.bomNumber || 'Not Assigned'}
+              </p>
+            </div>
+          </div>
+
+          <button
+            onClick={() => setShowSimulation(true)}
+            className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all flex items-center gap-2"
+          >
+            <Calculator size={16} /> Cost Simulation
+          </button>
+        </div>
+
+        {/* Tabs */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-2 flex gap-2">
+          {[
+            { id: 'tree', label: 'BOM Tree' },
+            { id: 'components', label: 'Components' },
+            { id: 'routing', label: 'Routing' },
+            { id: 'costing', label: 'Costing' },
+          ].map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex-1 px-4 py-2 rounded-xl font-semibold transition-all ${
+                activeTab === tab.id
+                  ? 'bg-indigo-600 text-white shadow-lg'
+                  : 'text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Tab Content */}
+        <div className="space-y-6">
+          {activeTab === 'tree' && (
+            <>
+              <BOMTreeRenderer node={bomTree} depth={0} />
+              
+              {/* Cost Summary */}
+              <div className="bg-gradient-to-br from-indigo-50 to-blue-50 rounded-2xl p-6 border-2 border-indigo-200">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">
+                      Total Cost Rollup
+                    </h3>
+                    <div className="text-4xl font-bold text-indigo-900">
+                      {formatCurrency(bomTree.totalCost || 0)}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm text-slate-600 mb-1">Cost per {bomTree.baseUOM}</p>
+                    <p className="text-2xl font-bold text-slate-900">
+                      {formatCurrency((bomTree.totalCost || 0) / (bomTree.outputQty || 1))}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+
+          {activeTab === 'components' && (
+            <ComponentsTable components={bomTree.components || []} />
+          )}
+
+          {activeTab === 'routing' && (
+            <div className="bg-white rounded-2xl border border-slate-200 p-16 text-center">
+              <p className="text-slate-500">Routing configuration coming soon</p>
+            </div>
+          )}
+
+          {activeTab === 'costing' && (
+            <CostBreakdown bomTree={bomTree} />
+          )}
+        </div>
+      </div>
+
+      {/* Cost Simulation Drawer */}
+      <CostSimulationDrawer
+        isOpen={showSimulation}
+        onClose={() => setShowSimulation(false)}
+        bomData={{ bomId: bomTree.bomId, ...bomTree }}
+      />
+    </div>
+  );
+}
+
+function ComponentsTable({ components }) {
+  if (!components || components.length === 0) {
+    return (
+      <div className="bg-white rounded-2xl border border-slate-200 p-16 text-center">
+        <p className="text-slate-500">No components configured</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <table className="w-full">
+        <thead className="bg-slate-50 border-b border-slate-200">
+          <tr className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <th className="px-6 py-4">Code</th>
+            <th className="px-6 py-4">Component Name</th>
+            <th className="px-6 py-4">Type</th>
+            <th className="px-6 py-4">Quantity</th>
+            <th className="px-6 py-4">UOM</th>
+            <th className="px-6 py-4">Scrap %</th>
+            <th className="px-6 py-4">Unit Cost</th>
+            <th className="px-6 py-4">Extended Cost</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100">
+          {components.map((comp, idx) => (
+            <tr key={idx} className="hover:bg-slate-50">
+              <td className="px-6 py-4 font-mono font-semibold text-indigo-600">
+                {comp.code}
+              </td>
+              <td className="px-6 py-4 font-semibold text-slate-900">
+                {comp.name}
+              </td>
+              <td className="px-6 py-4">
+                <StatusBadge status={comp.materialType} />
+              </td>
+              <td className="px-6 py-4 font-mono font-bold text-indigo-600">
+                {comp.quantity}
+              </td>
+              <td className="px-6 py-4 text-slate-600">{comp.uom}</td>
+              <td className="px-6 py-4 font-semibold text-amber-600">
+                {comp.scrapPercent}%
+              </td>
+              <td className="px-6 py-4 font-mono text-sm text-slate-700">
+                {formatCurrency(comp.standardCost)}
+              </td>
+              <td className="px-6 py-4 font-mono font-bold text-emerald-600">
+                {formatCurrency(comp.standardCost * comp.quantity)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function CostBreakdown({ bomTree }) {
+  // Calculate costs recursively
+  const calculateCosts = (node) => {
+    let materialCost = 0;
+    
+    if (!node.components || node.components.length === 0) {
+      return { materialCost: node.standardCost || 0 };
+    }
+
+    node.components.forEach(comp => {
+      const compCosts = calculateCosts(comp);
+      materialCost += compCosts.materialCost * comp.quantity;
+    });
+
+    return { materialCost };
+  };
+
+  const costs = calculateCosts(bomTree);
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="bg-white rounded-2xl border border-slate-200 p-6">
+        <h3 className="text-lg font-bold text-slate-900 mb-4">Cost Breakdown</h3>
+        <div className="space-y-4">
+          <div className="flex justify-between items-center pb-4 border-b border-slate-200">
+            <span className="text-slate-600">Material Cost</span>
+            <span className="text-xl font-bold text-slate-900">
+              {formatCurrency(costs.materialCost)}
+            </span>
+          </div>
+          <div className="flex justify-between items-center pb-4 border-b border-slate-200">
+            <span className="text-slate-600">Process Cost</span>
+            <span className="text-xl font-bold text-slate-900">
+              {formatCurrency(0)}
+            </span>
+          </div>
+          <div className="flex justify-between items-center pt-4 border-t-2 border-slate-300">
+            <span className="text-lg font-bold text-slate-900">Total Cost</span>
+            <span className="text-2xl font-bold text-indigo-600">
+              {formatCurrency(costs.materialCost)}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-2xl border-2 border-emerald-200 p-6">
+        <h3 className="text-lg font-bold text-slate-900 mb-4">Cost Metrics</h3>
+        <div className="space-y-4">
+          <div>
+            <p className="text-sm text-slate-600 mb-1">Cost per {bomTree.baseUOM}</p>
+            <p className="text-3xl font-bold text-emerald-700">
+              {formatCurrency(costs.materialCost / (bomTree.outputQty || 1))}
+            </p>
+          </div>
+          <div>
+            <p className="text-sm text-slate-600 mb-1">Output Quantity</p>
+            <p className="text-2xl font-bold text-slate-900">
+              {bomTree.outputQty} {bomTree.baseUOM}
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

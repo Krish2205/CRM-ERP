@@ -1,55 +1,87 @@
-import { createContext, useContext, useState, useEffect } from "react";
-import axios from "axios";
+import { createContext, useContext, useState, useEffect } from 'react';
+import api from '../services/api';
 
-const AuthContext = createContext(null);
+const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
-  const [user, setUser]       = useState(null);
+  const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  /* ── On mount: rehydrate from localStorage ── */
+  // Check if user is already logged in on mount
   useEffect(() => {
-    const token = localStorage.getItem("crm_token");
-    const saved = localStorage.getItem("crm_user");
-    if (token && saved) {
-      setUser(JSON.parse(saved));
-      axios.defaults.headers.common["Authorization"] = `Bearer ${token}`;
+    const token = localStorage.getItem('auth_token');
+    const savedUser = localStorage.getItem('user');
+    
+    if (token && savedUser) {
+      try {
+        setUser(JSON.parse(savedUser));
+      } catch (error) {
+        console.error('Error parsing saved user:', error);
+        localStorage.removeItem('auth_token');
+        localStorage.removeItem('user');
+      }
     }
+    
     setLoading(false);
   }, []);
 
-  /* ── Login ── */
+  // Login function - returns boolean for success
   const login = async (email, password) => {
-    const res = await axios.post("http://localhost:5000/login", { email, password });
-    const { token } = res.data;
+    try {
+      const response = await api.post('/auth/login', {
+        email,
+        password
+      });
 
-    const userData = { email };
-    localStorage.setItem("crm_token", token);
-    localStorage.setItem("crm_user", JSON.stringify(userData));
-    axios.defaults.headers.common["Authorization"] = `Bearer ${token}`;
-    setUser(userData);
-    return true;
+      // Store token and user info
+      const { access_token, user: userData } = response.data;
+      
+      localStorage.setItem('auth_token', access_token);
+      localStorage.setItem('user', JSON.stringify(userData));
+      
+      setUser(userData);
+      
+      return true; // Success
+      
+    } catch (error) {
+      console.error('Login error:', error);
+      
+      // Re-throw error so Login component can handle it
+      throw error;
+    }
   };
 
-  /* ── Logout ── */
+  // Logout function
   const logout = () => {
-    localStorage.removeItem("crm_token");
-    localStorage.removeItem("crm_user");
-    delete axios.defaults.headers.common["Authorization"];
+    localStorage.removeItem('auth_token');
+    localStorage.removeItem('user');
     setUser(null);
   };
 
-  const isAuthenticated = !!user;
+  // Check if user is authenticated
+  const isAuthenticated = () => {
+    return !!user && !!localStorage.getItem('auth_token');
+  };
+
+  const value = {
+    user,
+    login,
+    logout,
+    isAuthenticated,
+    loading
+  };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, isAuthenticated, loading }}>
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );
 }
 
-export function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
-  return ctx;
-}
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within AuthProvider');
+  }
+  return context;
+};

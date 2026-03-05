@@ -1,0 +1,12 @@
+from fastapi import APIRouter
+from app.api.v1.endpoints import auth, materials, bom, costing
+
+api_router = APIRouter()
+
+# Authentication routes (no prefix, matches your frontend)
+api_router.include_router(auth.router, prefix="/auth", tags=["authentication"])
+
+# Other routes
+api_router.include_router(materials.router, prefix="/materials", tags=["materials"])
+api_router.include_router(bom.router, prefix="/bom", tags=["bom"])
+api_router.include_router(costing.router, prefix="/costing", tags=["costing"])
