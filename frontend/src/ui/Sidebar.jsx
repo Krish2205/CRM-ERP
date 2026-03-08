@@ -17,7 +17,6 @@ export default function Sidebar() {
 
   const navItems = [
     { to: "/", label: "Dashboard", icon: LayoutDashboard },
-    { to: "/home", label: "Home", icon: Home },
     { to: "/leads", label: "Leads", icon: Users },
     { to: "/campaigns", label: "Campaigns", icon: Megaphone },
     { to: "/quotations", label: "Quotations", icon: FileText },
