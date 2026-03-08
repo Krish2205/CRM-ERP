@@ -1,34 +1,54 @@
 import api from './api';
 
 export const materialService = {
-  // Get all materials with optional type filter
-  getMaterials: async (type = null) => {
-    const params = type ? { material_type: type } : {};
+  async getMaterials(materialType = null) {
+    const params = materialType ? { material_type: materialType } : {};
     const response = await api.get('/materials', { params });
     return response.data;
   },
 
-  // Create new material
-  createMaterial: async (materialData) => {
-    const response = await api.post('/materials', materialData);
+  async createMaterial(materialData) {
+    // IMPORTANT: Do NOT include components here
+    // Components are only for BOM creation
+    const cleanData = {
+      code: String(materialData.code).trim().toUpperCase(),
+      name: String(materialData.name).trim(),
+      material_type: String(materialData.material_type),
+      category: materialData.category ? String(materialData.category).trim() : null,
+      base_uom: String(materialData.base_uom).toUpperCase(),
+      standard_cost: parseFloat(materialData.standard_cost) || 0,
+      scrap_percent: parseFloat(materialData.scrap_percent) || 0,
+      lead_time_days: parseInt(materialData.lead_time_days) || 0,
+      image_url: materialData.image_url || null,
+      notes: materialData.notes || null,
+    };
+
+    console.log('Material service - sending:', cleanData);
+    
+    const response = await api.post('/materials', cleanData);
     return response.data;
   },
 
-  // Update material
-  updateMaterial: async (materialId, updates) => {
-    const response = await api.put(`/materials/${materialId}`, updates);
+  async updateMaterial(id, materialData) {
+    const cleanData = {
+      code: String(materialData.code).trim().toUpperCase(),
+      name: String(materialData.name).trim(),
+      material_type: String(materialData.material_type),
+      category: materialData.category ? String(materialData.category).trim() : null,
+      base_uom: String(materialData.base_uom).toUpperCase(),
+      standard_cost: parseFloat(materialData.standard_cost) || 0,
+      scrap_percent: parseFloat(materialData.scrap_percent) || 0,
+      lead_time_days: parseInt(materialData.lead_time_days) || 0,
+      image_url: materialData.image_url || null,
+      notes: materialData.notes || null,
+    };
+
+    const response = await api.put(`/materials/${id}`, cleanData);
     return response.data;
   },
 
-  // Delete (soft delete) material
-  deleteMaterial: async (materialId) => {
-    const response = await api.delete(`/materials/${materialId}`);
-    return response.data;
-  },
-
-  // Get single material
-  getMaterial: async (materialId) => {
-    const response = await api.get(`/materials/${materialId}`);
+  async deleteMaterial(id) {
+    const response = await api.delete(`/materials/${id}`);
     return response.data;
   },
 };

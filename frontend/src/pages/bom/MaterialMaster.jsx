@@ -7,15 +7,15 @@ import { formatCurrency } from '../../utils/formatters';
 import { bomService } from '../../services/bomService';
 
 export default function MaterialMaster() {
+  console.log('MaterialMaster rendering');
   const [filterType, setFilterType] = useState('ALL');
-  const { materials, loading, createMaterial, updateMaterial, deleteMaterial } = useMaterials(
-    filterType === 'ALL' ? null : filterType
-  );
+  const { materials, loading, error } = useMaterials(filterType === 'ALL' ? null : filterType);
   
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [selectedMaterial, setSelectedMaterial] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [editModalData, setEditModalData] = useState(null);
 
   const filteredMaterials = materials.filter(m =>
     m.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -23,54 +23,116 @@ export default function MaterialMaster() {
   );
 
   const handleCreate = async (materialData) => {
-    try {
-      // Create the material first
-      const newMaterial = await createMaterial(materialData);
+  try {
+    console.log('Creating material with data:', materialData); // Debug log
+    
+    // Extract components before creating material
+    const components = materialData.components || [];
+    
+    // Create material WITHOUT components (components are for BOM only)
+    const materialPayload = {
+      code: materialData.code,
+      name: materialData.name,
+      material_type: materialData.material_type,
+      category: materialData.category,
+      base_uom: materialData.base_uom,
+      standard_cost: materialData.standard_cost,
+      scrap_percent: materialData.scrap_percent,
+      lead_time_days: materialData.lead_time_days,
+      image_url: materialData.image_url,
+      notes: materialData.notes,
+    };
+    
+    console.log('Sending material payload (without components):', materialPayload);
+    
+    // Create the material first
+    const newMaterial = await createMaterial(materialPayload);
+    
+    // If material has components (SF or FG), auto-create BOM
+    if ((materialData.material_type === 'SF' || materialData.material_type === 'FG') 
+        && components.length > 0) {
       
-      // If material has components (SF or FG), auto-create BOM
-      if ((materialData.material_type === 'SF' || materialData.material_type === 'FG') 
-          && materialData.components && materialData.components.length > 0) {
+      try {
+        // Auto-create BOM with the components
+        const bomData = {
+          material_id: newMaterial.id,
+          output_qty: 1.0,
+          output_uom: newMaterial.base_uom,
+          process_scrap_notes: materialData.notes || null,
+          components: components.map(c => ({
+            component_id: c.id,
+            quantity: parseFloat(c.quantity),
+            uom: c.uom,
+            scrap_percent: 0,
+            is_optional: false,
+            notes: null
+          }))
+        };
         
-        try {
-          // Auto-create BOM with the components
-          const bomData = {
-            material_id: newMaterial.id,
-            output_qty: 1.0,
-            output_uom: newMaterial.base_uom,
-            process_scrap_notes: materialData.notes || null,
-            components: materialData.components.map(c => ({
-              component_id: c.id,
-              quantity: c.quantity,
-              uom: c.uom,
-              scrap_percent: 0,
-              is_optional: false,
-              notes: null
-            }))
-          };
-          
-          await bomService.createBOM(bomData);
-          alert('✅ Material and BOM created successfully!');
-        } catch (bomError) {
-          console.error('BOM creation failed:', bomError);
-          alert('⚠️ Material created, but BOM creation failed: ' + bomError.message);
-        }
+        console.log('Creating BOM with data:', bomData);
+        
+        await bomService.createBOM(bomData);
+        alert('✅ Material and BOM created successfully!');
+      } catch (bomError) {
+        console.error('BOM creation failed:', bomError);
+        console.error('BOM error details:', bomError.response?.data);
+        alert('⚠️ Material created, but BOM creation failed: ' + (bomError.response?.data?.detail || bomError.message));
       }
-      
-      setShowCreateModal(false);
-    } catch (error) {
-      alert('Error creating material: ' + error.message);
+    } else {
+      alert('✅ Material created successfully!');
     }
-  };
+    
+    setShowCreateModal(false);
+  } catch (error) {
+    console.error('Material creation error:', error);
+    console.error('Error response:', error.response?.data);
+    
+    // Show detailed error message
+    const errorMessage = error.response?.data?.detail 
+      || error.response?.data?.message 
+      || JSON.stringify(error.response?.data)
+      || error.message 
+      || 'Unknown error occurred';
+    
+    alert('❌ Error creating material:\n' + errorMessage);
+  }
+};
 
-  const handleUpdate = async (materialData) => {
-    try {
-      await updateMaterial(selectedMaterial.id, materialData);
-      setShowEditModal(false);
-      setSelectedMaterial(null);
-    } catch (error) {
-      alert('Error updating material: ' + error.message);
-    }
-  };
+const handleUpdate = async (materialData) => {
+  try {
+    // Extract components (not sent to material update)
+    const components = materialData.components || [];
+    
+    // Update material WITHOUT components
+    const materialPayload = {
+      code: materialData.code,
+      name: materialData.name,
+      material_type: materialData.material_type,
+      category: materialData.category,
+      base_uom: materialData.base_uom,
+      standard_cost: materialData.standard_cost,
+      scrap_percent: materialData.scrap_percent,
+      lead_time_days: materialData.lead_time_days,
+      image_url: materialData.image_url,
+      notes: materialData.notes,
+    };
+    
+    await updateMaterial(selectedMaterial.id, materialPayload);
+    
+    // Note: BOM updates should be done separately in BOM management
+    // Not implementing BOM update here to avoid complexity
+    
+    alert('✅ Material updated successfully!');
+    setShowEditModal(false);
+    setSelectedMaterial(null);
+  } catch (error) {
+    console.error('Material update error:', error);
+    const errorMessage = error.response?.data?.detail 
+      || error.message 
+      || 'Unknown error occurred';
+    alert('❌ Error updating material: ' + errorMessage);
+  }
+};
 
   const handleDelete = async (materialId) => {
     if (!confirm('Are you sure you want to delete this material?')) return;
@@ -214,71 +276,53 @@ export default function MaterialMaster() {
   );
 }
 
-// Material Row with Expandable Components
 function MaterialRow({ material, allMaterials, onEdit, onDelete }) {
-  const [expanded, setExpanded] = useState(false);
-  
-  // Get components for this material (mock - will be from BOM in real implementation)
-  const hasComponents = material.material_type !== 'RM';
+  // Safety check
+  if (!material) return null;
 
   return (
-    <div>
-      <div className="flex items-center hover:bg-slate-50 transition-colors">
-        {/* Expand/Collapse Button */}
-        <div className="px-4 py-4 w-12">
-          {hasComponents && (
-            <button
-              onClick={() => setExpanded(!expanded)}
-              className="text-slate-400 hover:text-slate-600 transition-colors"
-            >
-              {expanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
-            </button>
-          )}
+    <div className="flex items-center hover:bg-slate-50 transition-colors">
+      {/* Material Info - No Expand Button */}
+      <div className="flex-1 grid grid-cols-8 gap-4 px-6 py-4">
+        <div className="font-mono font-semibold text-indigo-600">
+          {material.code}
         </div>
-
-        {/* Material Info */}
-        <div className="flex-1 grid grid-cols-8 gap-4 px-2 py-4">
-          <div className="font-mono font-semibold text-indigo-600">
-            {material.code}
-          </div>
-          <div className="col-span-2 font-semibold text-slate-900">
-            {material.name}
-          </div>
-          <div>
-            <StatusBadge status={material.material_type} />
-          </div>
-          <div className="text-slate-600 text-sm">
-            {material.category || '—'}
-          </div>
-          <div className="text-slate-600">{material.base_uom}</div>
-          <div className="font-mono font-bold text-emerald-600">
-            {formatCurrency(material.standard_cost)}
-          </div>
-          <div className="flex gap-2 justify-end pr-4">
-            <button
-              onClick={() => onEdit(material)}
-              className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
-            >
-              <Edit2 size={14} className="text-slate-400" />
-            </button>
-            <button
-              onClick={() => onDelete(material.id)}
-              className="p-2 hover:bg-red-50 rounded-lg transition-colors"
-            >
-              <Trash2 size={14} className="text-red-400" />
-            </button>
-          </div>
+        <div className="col-span-2 font-semibold text-slate-900">
+          {material.name}
+        </div>
+        <div>
+          <StatusBadge status={material.material_type} />
+        </div>
+        <div className="text-slate-600 text-sm">
+          {material.category || '—'}
+        </div>
+        <div className="text-slate-600">{material.base_uom}</div>
+        <div className="font-mono font-bold text-emerald-600">
+          {formatCurrency(material.standard_cost)}
+        </div>
+        <div className="flex gap-2 justify-end pr-4">
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onEdit(material);
+            }}
+            className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
+            title="Edit material"
+          >
+            <Edit2 size={14} className="text-slate-400" />
+          </button>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete(material.id);
+            }}
+            className="p-2 hover:bg-red-50 rounded-lg transition-colors"
+            title="Delete material"
+          >
+            <Trash2 size={14} className="text-red-400" />
+          </button>
         </div>
       </div>
-
-      {/* Expanded Components (will show BOM components) */}
-      {expanded && hasComponents && (
-        <div className="bg-slate-50 border-t border-slate-200 px-16 py-4">
-          <p className="text-sm text-slate-500 italic">
-            Components will be shown here after BOM configuration
-          </p>
-        </div>
-      )}
     </div>
   );
 }
@@ -318,12 +362,25 @@ function MaterialFormModal({ title, initialData, allMaterials, onSubmit, onClose
 
   // Get available components based on material type
   const availableComponents = allMaterials.filter(m => {
-    if (formData.material_type === 'SF') return m.material_type === 'RM';
-    if (formData.material_type === 'FG') return m.material_type === 'SF' || m.material_type === 'RM';
+    // FG can only use SF
+    if (formData.material_type === 'FG') {
+      return m.material_type === 'SF';
+    }
+    // SF can use RM OR other SF (multi-level allowed)
+    else if (formData.material_type === 'SF') {
+      return m.material_type === 'RM' || m.material_type === 'SF';
+    }
+    // RM cannot have components
     return false;
   });
 
   const addComponent = (component) => {
+    // Prevent adding self as component
+    if (initialData && component.id === initialData.id) {
+      alert('Cannot add material as its own component!');
+      return;
+    }
+    
     if (!formData.components.find(c => c.id === component.id)) {
       setFormData({
         ...formData,
@@ -353,6 +410,16 @@ function MaterialFormModal({ title, initialData, allMaterials, onSubmit, onClose
     onSubmit(formData);
   };
 
+  // Get component type label
+  const getComponentTypeLabel = () => {
+    if (formData.material_type === 'FG') {
+      return 'Semi-Finished Materials';
+    } else if (formData.material_type === 'SF') {
+      return 'Raw Materials or Semi-Finished Materials';
+    }
+    return 'Components';
+  };
+
   return (
     <Modal isOpen={true} onClose={onClose} title={title} size="xl">
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -365,12 +432,17 @@ function MaterialFormModal({ title, initialData, allMaterials, onSubmit, onClose
             <input
               type="text"
               value={formData.code}
-              onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+              onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
               className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
-              placeholder="RM-PP001, SF-FILM001, FG-BAG001"
+              placeholder="RM-001, SF-FILM-001, FG-BAG-001"
               required
               disabled={!!initialData}
+              pattern="[A-Za-z0-9\-_.]+"
+              title="Use letters, numbers, hyphens (-), underscores (_), or dots (.)"
             />
+            <p className="text-xs text-slate-500 mt-1">
+              ✓ Valid: RM-001, SF-FILM-001, FG-BAG-001
+            </p>
           </div>
 
           <div>
@@ -473,9 +545,16 @@ function MaterialFormModal({ title, initialData, allMaterials, onSubmit, onClose
         {(formData.material_type === 'SF' || formData.material_type === 'FG') && (
           <div className="border-t border-slate-200 pt-4">
             <div className="flex items-center justify-between mb-3">
-              <label className="text-sm font-semibold text-slate-700 uppercase tracking-wider">
-                Components Required {formData.material_type === 'SF' ? '(Raw Materials)' : '(Semi-Finished/Raw Materials)'}
-              </label>
+              <div>
+                <label className="text-sm font-semibold text-slate-700 uppercase tracking-wider">
+                  Components Required
+                </label>
+                <p className="text-xs text-slate-500 mt-1">
+                  {formData.material_type === 'FG' ? 
+                    'Select Semi-Finished materials' : 
+                    'Select Raw Materials or other Semi-Finished materials'}
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowComponentSelector(true)}
@@ -494,7 +573,10 @@ function MaterialFormModal({ title, initialData, allMaterials, onSubmit, onClose
                 {formData.components.map((comp) => (
                   <div key={comp.id} className="flex items-center gap-3 bg-slate-50 p-3 rounded-xl">
                     <div className="flex-1">
-                      <div className="font-semibold text-slate-900">{comp.name}</div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-slate-900">{comp.name}</span>
+                        <StatusBadge status={comp.material_type} />
+                      </div>
                       <div className="text-xs text-slate-500">{comp.code}</div>
                     </div>
                     <input
@@ -520,11 +602,11 @@ function MaterialFormModal({ title, initialData, allMaterials, onSubmit, onClose
 
             {/* Component Selector Modal */}
             {showComponentSelector && (
-              <Modal isOpen={true} onClose={() => setShowComponentSelector(false)} title="Select Components" size="md">
+              <Modal isOpen={true} onClose={() => setShowComponentSelector(false)} title={`Select ${getComponentTypeLabel()}`} size="md">
                 <div className="space-y-2 max-h-96 overflow-y-auto">
                   {availableComponents.length === 0 ? (
                     <p className="text-center text-slate-500 py-8">
-                      No materials available. Create {formData.material_type === 'SF' ? 'Raw Materials' : 'Semi-Finished or Raw Materials'} first.
+                      No materials available. Create {getComponentTypeLabel()} first.
                     </p>
                   ) : (
                     availableComponents.map((mat) => (
@@ -535,12 +617,12 @@ function MaterialFormModal({ title, initialData, allMaterials, onSubmit, onClose
                           addComponent(mat);
                           setShowComponentSelector(false);
                         }}
-                        className="w-full flex items-center justify-between p-3 border border-slate-200 rounded-xl hover:bg-indigo-50 hover:border-indigo-300 transition-colors text-left"
-                        disabled={formData.components.find(c => c.id === mat.id)}
+                        className="w-full flex items-center justify-between p-3 border border-slate-200 rounded-xl hover:bg-indigo-50 hover:border-indigo-300 transition-colors text-left disabled:opacity-50 disabled:cursor-not-allowed"
+                        disabled={formData.components.find(c => c.id === mat.id) || (initialData && mat.id === initialData.id)}
                       >
                         <div>
                           <div className="font-semibold text-slate-900">{mat.name}</div>
-                          <div className="text-xs text-slate-500">{mat.code} • {mat.material_type}</div>
+                          <div className="text-xs text-slate-500">{mat.code}</div>
                         </div>
                         <StatusBadge status={mat.material_type} />
                       </button>

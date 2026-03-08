@@ -1,6 +1,5 @@
-import { useState, useEffect } from 'react';
-import { Layers, Plus, Eye, Edit2, Trash2, Search } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Layers, Plus, Package, CheckCircle, Clock, AlertCircle, Trash2 } from 'lucide-react';
 import { useMaterials } from '../../hooks/useMaterials';
 import { bomService } from '../../services/bomService';
 import Modal from '../../components/shared/Modal';
@@ -8,16 +7,153 @@ import StatusBadge from '../../components/shared/StatusBadge';
 import { formatCurrency } from '../../utils/formatters';
 
 export default function BOMManagement() {
-  const navigate = useNavigate();
-  const { materials: finishedGoods, loading } = useMaterials('FG');
-  const [searchTerm, setSearchTerm] = useState('');
+  const { materials: finishedGoods, loading, error } = useMaterials('FG');
   const [showCreateModal, setShowCreateModal] = useState(false);
 
-  const filteredGoods = finishedGoods.filter(fg =>
-    fg.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    fg.code.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  console.log('BOMManagement - State:', { finishedGoods, loading, error });
 
+  const handleBOMCreated = (materialId) => {
+    setShowCreateModal(false);
+    window.location.href = `/bom/${materialId}`;
+  };
+
+  // ERROR STATE
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 flex items-center justify-center p-6">
+        <div className="bg-white rounded-2xl border-2 border-red-200 p-8 max-w-md text-center">
+          <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
+            <AlertCircle size={32} className="text-red-600" />
+          </div>
+          <h2 className="text-xl font-bold text-slate-900 mb-2">Error Loading BOMs</h2>
+          <p className="text-slate-600 mb-4">{error.message || 'Failed to load Bill of Materials'}</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="px-4 py-2 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // LOADING STATE
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-10 h-10 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-slate-500">Loading Bill of Materials...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // EMPTY STATE - NO MATERIALS
+  if (!finishedGoods || finishedGoods.length === 0) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 p-6">
+        <div className="max-w-7xl mx-auto">
+          
+          {/* Header */}
+          <div className="flex items-center gap-3 mb-8">
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center shadow-lg">
+              <Layers size={24} className="text-white" />
+            </div>
+            <div>
+              <h1 className="text-4xl font-bold text-slate-900">Bill of Materials</h1>
+              <p className="text-slate-500 text-sm">Multi-level BOM management</p>
+            </div>
+          </div>
+
+          {/* Empty State Card */}
+          <div className="bg-white rounded-2xl border-2 border-dashed border-slate-300 p-16 text-center">
+            <div className="max-w-md mx-auto">
+              <div className="w-20 h-20 rounded-full bg-gradient-to-br from-indigo-100 to-blue-100 flex items-center justify-center mx-auto mb-6">
+                <Layers size={40} className="text-indigo-600" />
+              </div>
+              
+              <h2 className="text-2xl font-bold text-slate-900 mb-3">
+                No Finished Goods Found
+              </h2>
+              
+              <p className="text-slate-600 mb-8">
+                You need to create finished goods first before you can manage Bill of Materials.
+                <br />
+                Start by creating your material hierarchy: Raw Materials → Semi-Finished → Finished Goods
+              </p>
+
+              <div className="flex flex-col gap-3">
+                
+                  < a href="/materials"
+                  className="px-6 py-3 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all inline-flex items-center justify-center gap-2"
+                >
+                  <Package size={18} />
+                  Go to Materials Master
+                </a>
+                
+                <div className="text-sm text-slate-500">
+                  Or follow these steps:
+                </div>
+              </div>
+
+              {/* Step-by-step guide */}
+              <div className="mt-8 bg-slate-50 rounded-xl p-6 text-left">
+                <div className="text-sm font-semibold text-slate-700 uppercase tracking-wider mb-4">
+                  Quick Start Guide
+                </div>
+                
+                <div className="space-y-4">
+                  <div className="flex gap-3">
+                    <div className="w-8 h-8 rounded-full bg-amber-500 text-white flex items-center justify-center font-bold text-sm flex-shrink-0">
+                      1
+                    </div>
+                    <div>
+                      <div className="font-semibold text-slate-900">Create Raw Materials</div>
+                      <div className="text-xs text-slate-600">e.g., Polypropylene, Masterbatch, Additives</div>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-3">
+                    <div className="w-8 h-8 rounded-full bg-violet-500 text-white flex items-center justify-center font-bold text-sm flex-shrink-0">
+                      2
+                    </div>
+                    <div>
+                      <div className="font-semibold text-slate-900">Create Semi-Finished Materials</div>
+                      <div className="text-xs text-slate-600">Add raw materials as components (e.g., BOPP Film)</div>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-3">
+                    <div className="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold text-sm flex-shrink-0">
+                      3
+                    </div>
+                    <div>
+                      <div className="font-semibold text-slate-900">Create Finished Goods</div>
+                      <div className="text-xs text-slate-600">Add semi-finished materials as components</div>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-3">
+                    <div className="w-8 h-8 rounded-full bg-indigo-500 text-white flex items-center justify-center font-bold text-sm flex-shrink-0">
+                      4
+                    </div>
+                    <div>
+                      <div className="font-semibold text-slate-900">BOM Auto-Created!</div>
+                      <div className="text-xs text-slate-600">View your multi-level BOM here</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // NORMAL STATE - HAS MATERIALS
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 p-6">
       <div className="max-w-7xl mx-auto space-y-6">
@@ -30,7 +166,7 @@ export default function BOMManagement() {
             </div>
             <div>
               <h1 className="text-4xl font-bold text-slate-900">Bill of Materials</h1>
-              <p className="text-slate-500 text-sm">Multi-level BOM configuration & management</p>
+              <p className="text-slate-500 text-sm">Multi-level BOM management for {finishedGoods.length} products</p>
             </div>
           </div>
           <button
@@ -41,114 +177,117 @@ export default function BOMManagement() {
           </button>
         </div>
 
-        {/* Search */}
-        <div className="relative">
-          <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            placeholder="Search finished goods..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+        {/* Stats */}
+        <div className="grid grid-cols-4 gap-4">
+          <StatCard 
+            label="Total BOMs" 
+            value={finishedGoods.length} 
+            icon={Layers}
+            color="indigo" 
+          />
+          <StatCard 
+            label="Active BOMs" 
+            value={finishedGoods.length}
+            icon={CheckCircle}
+            color="emerald" 
+          />
+          <StatCard 
+            label="Draft BOMs" 
+            value={0}
+            icon={Clock}
+            color="amber" 
+          />
+          <StatCard 
+            label="Under Review" 
+            value={0}
+            icon={AlertCircle}
+            color="blue" 
           />
         </div>
 
         {/* BOM Cards Grid */}
-        {loading ? (
-          <div className="text-center py-16">
-            <div className="w-10 h-10 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-            <p className="text-slate-500">Loading finished goods...</p>
-          </div>
-        ) : filteredGoods.length === 0 ? (
-          <div className="text-center py-16 bg-white rounded-2xl border border-slate-200">
-            <Package size={48} className="mx-auto text-slate-300 mb-4" />
-            <p className="text-slate-500">No finished goods found</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredGoods.map((fg) => (
-              <BOMCard
-                key={fg.id}
-                finishedGood={fg}
-                onClick={() => navigate(`/bom/${fg.id}`)}
-              />
-            ))}
-          </div>
-        )}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {finishedGoods.map((fg) => (
+            <BOMCard
+              key={fg.id}
+              material={fg}
+              onClick={() => window.location.href = `/bom/${fg.id}`}
+            />
+          ))}
+        </div>
       </div>
 
       {/* Create BOM Modal */}
       {showCreateModal && (
         <CreateBOMModal
           onClose={() => setShowCreateModal(false)}
-          onSuccess={(bomId) => {
-            setShowCreateModal(false);
-            navigate(`/bom/${bomId}`);
-          }}
+          onSuccess={handleBOMCreated}
         />
       )}
     </div>
   );
 }
 
-function BOMCard({ finishedGood, onClick }) {
+// Stat Card Component
+function StatCard({ label, value, icon: Icon, color }) {
+  const colorClasses = {
+    indigo: 'from-indigo-600 to-blue-600',
+    emerald: 'from-emerald-600 to-teal-600',
+    amber: 'from-amber-600 to-orange-600',
+    blue: 'from-blue-600 to-indigo-600',
+  };
+
   return (
-    <div
-      onClick={onClick}
-      className="bg-white rounded-2xl border border-slate-200 p-6 hover:shadow-xl hover:border-indigo-300 transition-all cursor-pointer group"
-    >
-      {/* Header */}
-      <div className="flex items-start justify-between mb-4">
-        <div>
-          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
-            {finishedGood.code}
-          </p>
-          <h3 className="text-lg font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">
-            {finishedGood.name}
-          </h3>
-        </div>
-        <StatusBadge status="FG" />
+    <div className={`bg-gradient-to-br ${colorClasses[color]} rounded-2xl p-6 text-white shadow-lg`}>
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-sm font-medium opacity-90">{label}</span>
+        <Icon size={20} />
       </div>
-
-      {/* Image */}
-      {finishedGood.image_url && (
-        <div className="mb-4 rounded-xl overflow-hidden border border-slate-200">
-          <img
-            src={finishedGood.image_url}
-            alt={finishedGood.name}
-            className="w-full h-32 object-cover"
-          />
-        </div>
-      )}
-
-      {/* Details */}
-      <div className="space-y-2 mb-4">
-        <div className="flex justify-between text-sm">
-          <span className="text-slate-500">Base UOM:</span>
-          <span className="font-semibold text-slate-900">{finishedGood.base_uom}</span>
-        </div>
-        <div className="flex justify-between text-sm">
-          <span className="text-slate-500">Standard Cost:</span>
-          <span className="font-mono font-bold text-emerald-600">
-            {formatCurrency(finishedGood.standard_cost)}
-          </span>
-        </div>
-        <div className="flex justify-between text-sm">
-          <span className="text-slate-500">BOM Status:</span>
-          <span className={`font-semibold ${finishedGood.has_bom ? 'text-emerald-600' : 'text-amber-600'}`}>
-            {finishedGood.has_bom ? 'Configured' : 'Not Configured'}
-          </span>
-        </div>
-      </div>
-
-      {/* Action */}
-      <button className="w-full px-4 py-2.5 bg-gradient-to-r from-slate-100 to-slate-50 hover:from-indigo-600 hover:to-blue-600 text-slate-900 hover:text-white rounded-xl font-semibold transition-all flex items-center justify-center gap-2 group-hover:shadow-lg">
-        <Eye size={16} /> View BOM Tree
-      </button>
+      <div className="text-3xl font-bold">{value}</div>
     </div>
   );
 }
 
+// BOM Card Component
+function BOMCard({ material, onClick }) {
+  return (
+    <div
+      onClick={onClick}
+      className="bg-white rounded-2xl border border-slate-200 p-6 hover:shadow-lg transition-all cursor-pointer group"
+    >
+      <div className="flex items-start justify-between mb-4">
+        <div className="flex-1">
+          <h3 className="text-lg font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">
+            {material.name}
+          </h3>
+          <p className="text-sm text-slate-500">{material.code}</p>
+        </div>
+        <StatusBadge status={material.material_type} />
+      </div>
+
+      <div className="space-y-2">
+        <div className="flex justify-between text-sm">
+          <span className="text-slate-600">Standard Cost</span>
+          <span className="font-mono font-bold text-slate-900">
+            {formatCurrency(material.standard_cost || 0)}
+          </span>
+        </div>
+        <div className="flex justify-between text-sm">
+          <span className="text-slate-600">Base UOM</span>
+          <span className="font-semibold text-slate-700">{material.base_uom}</span>
+        </div>
+      </div>
+
+      <div className="mt-4 pt-4 border-t border-slate-200">
+        <div className="text-xs text-slate-500 text-center">
+          Click to view BOM details
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Create BOM Modal Component
 function CreateBOMModal({ onClose, onSuccess }) {
   const { materials: allMaterials } = useMaterials();
   const [formData, setFormData] = useState({
@@ -160,17 +299,13 @@ function CreateBOMModal({ onClose, onSuccess }) {
   });
   const [selectedMaterialType, setSelectedMaterialType] = useState('');
 
-  // Filter finished goods only
-  const finishedGoods = allMaterials.filter(m => m.material_type === 'FG');
+  const finishedGoods = (allMaterials || []).filter(m => m.material_type === 'FG');
   
-  // Get available components based on selected material type
   const getAvailableComponents = () => {
     if (selectedMaterialType === 'FG') {
-      // Finished Goods can only use Semi-Finished materials
-      return allMaterials.filter(m => m.material_type === 'SF');
+      return (allMaterials || []).filter(m => m.material_type === 'SF');
     } else if (selectedMaterialType === 'SF') {
-      // Semi-Finished can only use Raw Materials
-      return allMaterials.filter(m => m.material_type === 'RM');
+      return (allMaterials || []).filter(m => m.material_type === 'RM' || m.material_type === 'SF');
     }
     return [];
   };
@@ -183,7 +318,7 @@ function CreateBOMModal({ onClose, onSuccess }) {
       ...formData,
       material_id: materialId,
       output_uom: material?.base_uom || 'KG',
-      components: [] // Reset components when material changes
+      components: []
     });
     setSelectedMaterialType(material?.material_type || '');
   };
@@ -215,7 +350,6 @@ function CreateBOMModal({ onClose, onSuccess }) {
     e.preventDefault();
     
     try {
-      // Validate
       if (!formData.material_id) {
         alert('Please select a finished good');
         return;
@@ -232,7 +366,6 @@ function CreateBOMModal({ onClose, onSuccess }) {
         return;
       }
 
-      // Clean data
       const cleanedData = {
         material_id: parseInt(formData.material_id),
         output_qty: parseFloat(formData.output_qty),
@@ -249,7 +382,7 @@ function CreateBOMModal({ onClose, onSuccess }) {
       };
 
       const result = await bomService.createBOM(cleanedData);
-      onSuccess(result.material_id); // Navigate to the material's BOM view
+      onSuccess(result.material_id);
       
     } catch (error) {
       console.error('BOM creation error:', error);
@@ -261,7 +394,6 @@ function CreateBOMModal({ onClose, onSuccess }) {
     <Modal isOpen={true} onClose={onClose} title="Create Bill of Materials" size="xl">
       <form onSubmit={handleSubmit} className="space-y-6">
         
-        {/* Material Selection */}
         <div className="bg-indigo-50 border-2 border-indigo-200 rounded-xl p-4">
           <div className="grid grid-cols-3 gap-4">
             <div className="col-span-2">
@@ -300,12 +432,11 @@ function CreateBOMModal({ onClose, onSuccess }) {
           </div>
         </div>
 
-        {/* Components Section */}
         <div className="border-t border-slate-200 pt-6">
           <div className="flex items-center justify-between mb-4">
             <div>
               <label className="text-sm font-semibold text-slate-700 uppercase tracking-wider">
-                BOM Components (Semi-Finished Materials) <span className="text-red-500">*</span>
+                BOM Components <span className="text-red-500">*</span>
               </label>
               <p className="text-xs text-slate-500 mt-1">
                 Select semi-finished materials that make up this finished good
@@ -340,7 +471,7 @@ function CreateBOMModal({ onClose, onSuccess }) {
                       className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
                       required
                     >
-                      <option value="">Select Semi-Finished Material</option>
+                      <option value="">Select Component</option>
                       {availableComponents.map(c => (
                         <option key={c.id} value={c.id}>
                           {c.code} - {c.name}
@@ -396,7 +527,6 @@ function CreateBOMModal({ onClose, onSuccess }) {
           )}
         </div>
 
-        {/* Process Scrap Notes */}
         <div>
           <label className="block text-sm font-semibold text-slate-700 mb-2">
             Process Scrap Notes
@@ -410,7 +540,6 @@ function CreateBOMModal({ onClose, onSuccess }) {
           />
         </div>
 
-        {/* Actions */}
         <div className="flex gap-3 pt-4 border-t border-slate-200">
           <button
             type="button"

@@ -7,30 +7,32 @@ export function useBOMTree(materialId) {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    if (!materialId) {
-      setLoading(false);
-      return;
-    }
+    const fetchBOMTree = async () => {
+      if (!materialId) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        setLoading(true);
+        setError(null);
+        console.log('Fetching BOM tree for material:', materialId);
+        
+        const data = await bomService.getBOMTree(materialId);
+        console.log('BOM tree fetched:', data);
+        
+        setBomTree(data);
+      } catch (err) {
+        console.error('Error fetching BOM tree:', err);
+        setError(err);
+        setBomTree(null);
+      } finally {
+        setLoading(false);
+      }
+    };
 
     fetchBOMTree();
   }, [materialId]);
 
-  const fetchBOMTree = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const data = await bomService.getBOMTree(materialId);
-      setBomTree(data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const refresh = () => {
-    fetchBOMTree();
-  };
-
-  return { bomTree, loading, error, refresh };
+  return { bomTree, loading, error };
 }

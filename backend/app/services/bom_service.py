@@ -10,7 +10,7 @@ class BOMService:
         self.db = db
 
     def create_bom(self, bom_data: BOMCreate, user_id: int) -> BOMHeader:
-        """Create BOM with hierarchy validation"""
+        """Create BOM with flexible hierarchy validation"""
         
         # Get the main material
         material = self.db.query(Material).filter(Material.id == bom_data.material_id).first()
@@ -22,19 +22,39 @@ class BOMService:
         if existing:
             raise ValueError(f"BOM already exists for material {material.code}")
 
-        # VALIDATE HIERARCHY RULES
+        # UPDATED VALIDATION - FLEXIBLE HIERARCHY
         for comp in bom_data.components:
             comp_material = self.db.query(Material).filter(Material.id == comp.component_id).first()
             if not comp_material:
                 raise ValueError(f"Component material {comp.component_id} not found")
             
-            # Enforce hierarchy: FG can only use SF, SF can only use RM
-            if material.material_type == 'FG' and comp_material.material_type != 'SF':
-                raise ValueError(f"Finished Goods can only use Semi-Finished materials as components. {comp_material.code} is {comp_material.material_type}")
-            elif material.material_type == 'SF' and comp_material.material_type != 'RM':
-                raise ValueError(f"Semi-Finished materials can only use Raw Materials as components. {comp_material.code} is {comp_material.material_type}")
+            # Prevent using the same material as a component (circular reference)
+            if comp_material.id == material.id:
+                raise ValueError(f"Cannot add material as its own component")
+            
+            # Enforce hierarchy rules:
+            # - FG can only use SF
+            # - SF can use RM OR SF (multi-level allowed)
+            # - RM cannot have components
+            if material.material_type == 'FG':
+                if comp_material.material_type != 'SF':
+                    raise ValueError(
+                        f"Finished Goods can only use Semi-Finished materials. "
+                        f"{comp_material.code} is {comp_material.material_type}"
+                    )
+            elif material.material_type == 'SF':
+                if comp_material.material_type not in ['RM', 'SF']:
+                    raise ValueError(
+                        f"Semi-Finished materials can use Raw Materials or other Semi-Finished materials. "
+                        f"{comp_material.code} is {comp_material.material_type}"
+                    )
+                # Check for circular dependency
+                if self._check_circular_dependency(comp_material.id, material.id):
+                    raise ValueError(
+                        f"Circular dependency detected: {comp_material.code} cannot be used as it would create a loop"
+                    )
             elif material.material_type == 'RM':
-                raise ValueError(f"Raw Materials cannot have components")
+                raise ValueError("Raw Materials cannot have components")
 
         # Generate BOM number
         bom_number = self._generate_bom_number()
@@ -71,6 +91,42 @@ class BOMService:
         self.db.refresh(bom)
         return bom
 
+    def _check_circular_dependency(self, component_id: int, parent_id: int) -> bool:
+        """
+        Check if adding component_id would create a circular dependency.
+        Traverses the BOM tree to see if parent_id appears anywhere in component_id's BOM.
+        """
+        visited = set()
+        
+        def has_in_tree(mat_id: int) -> bool:
+            if mat_id in visited:
+                return False
+            visited.add(mat_id)
+            
+            # Check if this material has the parent in its BOM
+            bom = self.db.query(BOMHeader).filter(
+                BOMHeader.material_id == mat_id,
+                BOMHeader.is_active == True
+            ).first()
+            
+            if not bom:
+                return False
+            
+            components = self.db.query(BOMComponent).filter(
+                BOMComponent.bom_id == bom.id
+            ).all()
+            
+            for comp in components:
+                if comp.component_id == parent_id:
+                    return True
+                # Recursively check this component's BOM
+                if has_in_tree(comp.component_id):
+                    return True
+            
+            return False
+        
+        return has_in_tree(component_id)
+
     def get_bom_tree_recursive(self, material_id: int) -> Dict:
         """Build complete BOM tree with recursive component resolution"""
         material = self.db.query(Material).filter(Material.id == material_id).first()
@@ -79,8 +135,26 @@ class BOMService:
 
         return self._build_tree_node(material, depth=0)
 
-    def _build_tree_node(self, material: Material, depth: int = 0) -> Dict:
-        """Recursively build BOM tree node"""
+    def _build_tree_node(self, material: Material, depth: int = 0, visited: set = None) -> Dict:
+        """Recursively build BOM tree node with circular dependency protection"""
+        if visited is None:
+            visited = set()
+        
+        # Prevent infinite loops
+        if material.id in visited:
+            return {
+                "id": material.id,
+                "code": material.code,
+                "name": material.name + " [CIRCULAR REFERENCE]",
+                "materialType": material.material_type,
+                "baseUOM": material.base_uom,
+                "standardCost": 0,
+                "level": depth,
+                "components": []
+            }
+        
+        visited.add(material.id)
+        
         node = {
             "id": material.id,
             "code": material.code,
@@ -114,8 +188,8 @@ class BOMService:
             for comp_item in components:
                 comp_material = comp_item.component
                 
-                # Recursively build component tree
-                comp_node = self._build_tree_node(comp_material, depth + 1)
+                # Recursively build component tree with visited set
+                comp_node = self._build_tree_node(comp_material, depth + 1, visited.copy())
                 
                 # Add component-specific info
                 comp_node.update({

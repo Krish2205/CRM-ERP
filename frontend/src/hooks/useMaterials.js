@@ -1,52 +1,73 @@
 import { useState, useEffect } from 'react';
 import { materialService } from '../services/materialService';
 
-export function useMaterials(type = null) {
+export function useMaterials(materialType = null) {
   const [materials, setMaterials] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-
-  useEffect(() => {
-    fetchMaterials();
-  }, [type]);
 
   const fetchMaterials = async () => {
     try {
       setLoading(true);
       setError(null);
-      const data = await materialService.getMaterials(type);
-      setMaterials(data);
+      console.log('Fetching materials with type:', materialType);
+      
+      const data = await materialService.getMaterials(materialType);
+      console.log('Materials fetched:', data);
+      
+      setMaterials(data || []);
     } catch (err) {
-      setError(err.message);
+      console.error('Error fetching materials:', err);
+      setError(err);
+      setMaterials([]);
     } finally {
       setLoading(false);
     }
   };
 
+  useEffect(() => {
+    fetchMaterials();
+  }, [materialType]);
+
   const createMaterial = async (materialData) => {
-    const newMaterial = await materialService.createMaterial(materialData);
-    setMaterials([...materials, newMaterial]);
-    return newMaterial;
+    try {
+      const newMaterial = await materialService.createMaterial(materialData);
+      await fetchMaterials();
+      return newMaterial;
+    } catch (err) {
+      console.error('Error creating material:', err);
+      throw err;
+    }
   };
 
-  const updateMaterial = async (materialId, updates) => {
-    const updated = await materialService.updateMaterial(materialId, updates);
-    setMaterials(materials.map(m => m.id === materialId ? updated : m));
-    return updated;
+  const updateMaterial = async (id, materialData) => {
+    try {
+      const updated = await materialService.updateMaterial(id, materialData);
+      await fetchMaterials();
+      return updated;
+    } catch (err) {
+      console.error('Error updating material:', err);
+      throw err;
+    }
   };
 
-  const deleteMaterial = async (materialId) => {
-    await materialService.deleteMaterial(materialId);
-    setMaterials(materials.filter(m => m.id !== materialId));
+  const deleteMaterial = async (id) => {
+    try {
+      await materialService.deleteMaterial(id);
+      await fetchMaterials();
+    } catch (err) {
+      console.error('Error deleting material:', err);
+      throw err;
+    }
   };
 
   return {
     materials,
     loading,
     error,
-    refresh: fetchMaterials,
     createMaterial,
     updateMaterial,
     deleteMaterial,
+    refresh: fetchMaterials,
   };
 }
