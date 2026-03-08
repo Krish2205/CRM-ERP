@@ -1,6 +1,6 @@
-from typing import Dict, List
+from typing import Dict, List, Optional
 from sqlalchemy.orm import Session
-from app.models.bom import BOMHeader, BOMComponent, LayerComposition
+from app.models.bom import BOMHeader, BOMComponent
 from app.models.material import Material
 from app.schemas.bom import BOMCreate
 from datetime import datetime
@@ -10,7 +10,9 @@ class BOMService:
         self.db = db
 
     def create_bom(self, bom_data: BOMCreate, user_id: int) -> BOMHeader:
-        # Validate material exists
+        """Create BOM with hierarchy validation"""
+        
+        # Get the main material
         material = self.db.query(Material).filter(Material.id == bom_data.material_id).first()
         if not material:
             raise ValueError(f"Material {bom_data.material_id} not found")
@@ -19,6 +21,20 @@ class BOMService:
         existing = self.db.query(BOMHeader).filter(BOMHeader.material_id == bom_data.material_id).first()
         if existing:
             raise ValueError(f"BOM already exists for material {material.code}")
+
+        # VALIDATE HIERARCHY RULES
+        for comp in bom_data.components:
+            comp_material = self.db.query(Material).filter(Material.id == comp.component_id).first()
+            if not comp_material:
+                raise ValueError(f"Component material {comp.component_id} not found")
+            
+            # Enforce hierarchy: FG can only use SF, SF can only use RM
+            if material.material_type == 'FG' and comp_material.material_type != 'SF':
+                raise ValueError(f"Finished Goods can only use Semi-Finished materials as components. {comp_material.code} is {comp_material.material_type}")
+            elif material.material_type == 'SF' and comp_material.material_type != 'RM':
+                raise ValueError(f"Semi-Finished materials can only use Raw Materials as components. {comp_material.code} is {comp_material.material_type}")
+            elif material.material_type == 'RM':
+                raise ValueError(f"Raw Materials cannot have components")
 
         # Generate BOM number
         bom_number = self._generate_bom_number()
@@ -29,7 +45,7 @@ class BOMService:
             material_id=bom_data.material_id,
             version="1.0",
             output_qty=bom_data.output_qty,
-            output_uom=bom_data.output_uom,
+            output_uom=bom_data.output_uom or material.base_uom,
             process_scrap_notes=bom_data.process_scrap_notes,
             status="Draft",
             created_by=user_id
@@ -46,68 +62,76 @@ class BOMService:
                 quantity=comp_data.quantity,
                 uom=comp_data.uom,
                 scrap_percent=comp_data.scrap_percent,
-                is_optional=comp_data.is_optional,
-                notes=comp_data.notes
+                is_optional=comp_data.is_optional if hasattr(comp_data, 'is_optional') else False,
+                notes=comp_data.notes if hasattr(comp_data, 'notes') else None
             )
             self.db.add(component)
-
-        # Add layer composition
-        if bom_data.layer_composition:
-            for idx, layer_data in enumerate(bom_data.layer_composition):
-                layer = LayerComposition(
-                    bom_id=bom.id,
-                    layer_name=layer_data.layer_name,
-                    material_id=layer_data.material_id,
-                    percentage=layer_data.percentage,
-                    sequence=idx + 1
-                )
-                self.db.add(layer)
 
         self.db.commit()
         self.db.refresh(bom)
         return bom
 
-    def get_bom_tree(self, material_id: int) -> Dict:
+    def get_bom_tree_recursive(self, material_id: int) -> Dict:
+        """Build complete BOM tree with recursive component resolution"""
         material = self.db.query(Material).filter(Material.id == material_id).first()
         if not material:
             raise ValueError(f"Material {material_id} not found")
 
-        def build_tree(mat: Material, depth: int = 0) -> Dict:
-            node = {
-                "id": mat.id,
-                "code": mat.code,
-                "name": mat.name,
-                "materialType": mat.material_type,
-                "baseUOM": mat.base_uom,
-                "standardCost": mat.standard_cost,
-                "level": depth,
-                "components": []
-            }
+        return self._build_tree_node(material, depth=0)
 
-            if mat.bom_header:
-                bom = mat.bom_header
-                node["bomId"] = bom.id
-                node["bomNumber"] = bom.bom_number
-                node["outputQty"] = bom.output_qty
-                node["outputUOM"] = bom.output_uom
-                node["status"] = bom.status
+    def _build_tree_node(self, material: Material, depth: int = 0) -> Dict:
+        """Recursively build BOM tree node"""
+        node = {
+            "id": material.id,
+            "code": material.code,
+            "name": material.name,
+            "materialType": material.material_type,
+            "baseUOM": material.base_uom,
+            "standardCost": float(material.standard_cost) if material.standard_cost else 0,
+            "level": depth,
+            "components": []
+        }
 
-                for comp_item in bom.components:
-                    comp_material = comp_item.component
-                    comp_node = build_tree(comp_material, depth + 1)
-                    comp_node.update({
-                        "quantity": comp_item.quantity,
-                        "uom": comp_item.uom,
-                        "scrapPercent": comp_item.scrap_percent,
-                        "notes": comp_item.notes
-                    })
-                    node["components"].append(comp_node)
+        # Get BOM for this material
+        bom = self.db.query(BOMHeader).filter(
+            BOMHeader.material_id == material.id,
+            BOMHeader.is_active == True
+        ).first()
 
-            return node
+        if bom:
+            node["bomId"] = bom.id
+            node["bomNumber"] = bom.bom_number
+            node["outputQty"] = float(bom.output_qty)
+            node["outputUOM"] = bom.output_uom
+            node["status"] = bom.status
+            node["processScrapNotes"] = bom.process_scrap_notes
 
-        return build_tree(material)
+            # Get components and recursively build their trees
+            components = self.db.query(BOMComponent).filter(
+                BOMComponent.bom_id == bom.id
+            ).order_by(BOMComponent.sequence).all()
+
+            for comp_item in components:
+                comp_material = comp_item.component
+                
+                # Recursively build component tree
+                comp_node = self._build_tree_node(comp_material, depth + 1)
+                
+                # Add component-specific info
+                comp_node.update({
+                    "quantity": float(comp_item.quantity),
+                    "uom": comp_item.uom,
+                    "scrapPercent": float(comp_item.scrap_percent) if comp_item.scrap_percent else 0,
+                    "isOptional": comp_item.is_optional,
+                    "notes": comp_item.notes
+                })
+                
+                node["components"].append(comp_node)
+
+        return node
 
     def _generate_bom_number(self) -> str:
+        """Generate unique BOM number"""
         year = datetime.utcnow().year
         count = self.db.query(BOMHeader).count() + 1
         return f"BOM-{year}-{count:04d}"

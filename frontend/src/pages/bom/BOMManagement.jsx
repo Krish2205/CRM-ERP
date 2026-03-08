@@ -156,17 +156,45 @@ function CreateBOMModal({ onClose, onSuccess }) {
     output_qty: 1.0,
     output_uom: '',
     process_scrap_notes: '',
-    components: [{ component_id: '', quantity: 1, uom: 'KG', scrap_percent: 0 }],
-    layer_composition: [],
+    components: [],
   });
+  const [selectedMaterialType, setSelectedMaterialType] = useState('');
 
+  // Filter finished goods only
   const finishedGoods = allMaterials.filter(m => m.material_type === 'FG');
-  const components = allMaterials.filter(m => m.material_type !== 'FG');
+  
+  // Get available components based on selected material type
+  const getAvailableComponents = () => {
+    if (selectedMaterialType === 'FG') {
+      // Finished Goods can only use Semi-Finished materials
+      return allMaterials.filter(m => m.material_type === 'SF');
+    } else if (selectedMaterialType === 'SF') {
+      // Semi-Finished can only use Raw Materials
+      return allMaterials.filter(m => m.material_type === 'RM');
+    }
+    return [];
+  };
+
+  const availableComponents = getAvailableComponents();
+
+  const handleMaterialChange = (materialId) => {
+    const material = finishedGoods.find(fg => fg.id === parseInt(materialId));
+    setFormData({
+      ...formData,
+      material_id: materialId,
+      output_uom: material?.base_uom || 'KG',
+      components: [] // Reset components when material changes
+    });
+    setSelectedMaterialType(material?.material_type || '');
+  };
 
   const addComponent = () => {
     setFormData({
       ...formData,
-      components: [...formData.components, { component_id: '', quantity: 1, uom: 'KG', scrap_percent: 0 }]
+      components: [
+        ...formData.components,
+        { component_id: '', quantity: 1, uom: 'KG', scrap_percent: 0 }
+      ]
     });
   };
 
@@ -185,115 +213,175 @@ function CreateBOMModal({ onClose, onSuccess }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    
     try {
-      const result = await bomService.createBOM(formData);
-      onSuccess(result.id);
+      // Validate
+      if (!formData.material_id) {
+        alert('Please select a finished good');
+        return;
+      }
+
+      if (formData.components.length === 0) {
+        alert('Please add at least one component');
+        return;
+      }
+
+      const hasInvalidComponents = formData.components.some(c => !c.component_id);
+      if (hasInvalidComponents) {
+        alert('Please select all components');
+        return;
+      }
+
+      // Clean data
+      const cleanedData = {
+        material_id: parseInt(formData.material_id),
+        output_qty: parseFloat(formData.output_qty),
+        output_uom: formData.output_uom || null,
+        process_scrap_notes: formData.process_scrap_notes || null,
+        components: formData.components.map(c => ({
+          component_id: parseInt(c.component_id),
+          quantity: parseFloat(c.quantity),
+          uom: c.uom,
+          scrap_percent: parseFloat(c.scrap_percent) || 0,
+          is_optional: false,
+          notes: null
+        }))
+      };
+
+      const result = await bomService.createBOM(cleanedData);
+      onSuccess(result.material_id); // Navigate to the material's BOM view
+      
     } catch (error) {
-      alert('Error creating BOM: ' + error.message);
+      console.error('BOM creation error:', error);
+      alert('Error creating BOM: ' + (error.response?.data?.detail || error.message));
     }
   };
 
   return (
-    <Modal isOpen={true} onClose={onClose} title="Create BOM" size="xl">
+    <Modal isOpen={true} onClose={onClose} title="Create Bill of Materials" size="xl">
       <form onSubmit={handleSubmit} className="space-y-6">
         
-        {/* Basic Info */}
-        <div className="grid grid-cols-3 gap-4">
-          <div className="col-span-2">
-            <label className="block text-sm font-semibold text-slate-700 mb-2">
-              Finished Good <span className="text-red-500">*</span>
-            </label>
-            <select
-              value={formData.material_id}
-              onChange={(e) => setFormData({ ...formData, material_id: e.target.value })}
-              className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
-              required
-            >
-              <option value="">Select Finished Good</option>
-              {finishedGoods.map(fg => (
-                <option key={fg.id} value={fg.id}>{fg.code} - {fg.name}</option>
-              ))}
-            </select>
-          </div>
+        {/* Material Selection */}
+        <div className="bg-indigo-50 border-2 border-indigo-200 rounded-xl p-4">
+          <div className="grid grid-cols-3 gap-4">
+            <div className="col-span-2">
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Finished Good <span className="text-red-500">*</span>
+              </label>
+              <select
+                value={formData.material_id}
+                onChange={(e) => handleMaterialChange(e.target.value)}
+                className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
+                required
+              >
+                <option value="">Select Finished Good</option>
+                {finishedGoods.map(fg => (
+                  <option key={fg.id} value={fg.id}>{fg.code} - {fg.name}</option>
+                ))}
+              </select>
+              {selectedMaterialType === 'FG' && (
+                <p className="text-xs text-indigo-600 mt-1">
+                  ℹ️ You can only add Semi-Finished materials as components
+                </p>
+              )}
+            </div>
 
-          <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-2">Output Qty</label>
-            <input
-              type="number"
-              step="0.01"
-              value={formData.output_qty}
-              onChange={(e) => setFormData({ ...formData, output_qty: parseFloat(e.target.value) })}
-              className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
-            />
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">Output Qty</label>
+              <input
+                type="number"
+                step="0.01"
+                value={formData.output_qty}
+                onChange={(e) => setFormData({ ...formData, output_qty: e.target.value })}
+                className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
+                required
+              />
+            </div>
           </div>
         </div>
 
-        {/* Components */}
+        {/* Components Section */}
         <div className="border-t border-slate-200 pt-6">
           <div className="flex items-center justify-between mb-4">
-            <label className="text-sm font-semibold text-slate-700 uppercase tracking-wider">
-              BOM Components <span className="text-red-500">*</span>
-            </label>
+            <div>
+              <label className="text-sm font-semibold text-slate-700 uppercase tracking-wider">
+                BOM Components (Semi-Finished Materials) <span className="text-red-500">*</span>
+              </label>
+              <p className="text-xs text-slate-500 mt-1">
+                Select semi-finished materials that make up this finished good
+              </p>
+            </div>
             <button
               type="button"
               onClick={addComponent}
-              className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 flex items-center gap-1"
+              disabled={!formData.material_id}
+              className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Plus size={14} /> Add Component
             </button>
           </div>
 
-          <div className="space-y-3 max-h-96 overflow-y-auto">
-            {formData.components.map((comp, idx) => (
-              <div key={idx} className="grid grid-cols-12 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
-                <div className="col-span-5">
-                  <select
-                    value={comp.component_id}
-                    onChange={(e) => updateComponent(idx, 'component_id', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                    required
-                  >
-                    <option value="">Select Component</option>
-                    {components.map(c => (
-                      <option key={c.id} value={c.id}>{c.code} - {c.name}</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="col-span-2">
-                  <input
-                    type="number"
-                    step="0.001"
-                    placeholder="Qty"
-                    value={comp.quantity}
-                    onChange={(e) => updateComponent(idx, 'quantity', parseFloat(e.target.value))}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                    required
-                  />
-                </div>
-                <div className="col-span-2">
-                  <select
-                    value={comp.uom}
-                    onChange={(e) => updateComponent(idx, 'uom', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                  >
-                    <option value="KG">KG</option>
-                    <option value="Meter">Meter</option>
-                    <option value="NOS">NOS</option>
-                    <option value="Liter">Liter</option>
-                  </select>
-                </div>
-                <div className="col-span-2">
-                  <input
-                    type="number"
-                    step="0.1"
-                    placeholder="Scrap %"
-                    value={comp.scrap_percent}
-                    onChange={(e) => updateComponent(idx, 'scrap_percent', parseFloat(e.target.value))}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                  />
-                </div>
-                <div className="col-span-1 flex items-center justify-center">
-                  {formData.components.length > 1 && (
+          {!formData.material_id ? (
+            <div className="bg-slate-50 rounded-xl p-6 text-center text-sm text-slate-500">
+              Please select a finished good first
+            </div>
+          ) : formData.components.length === 0 ? (
+            <div className="bg-slate-50 rounded-xl p-6 text-center text-sm text-slate-500">
+              No components added. Click "Add Component" to start building the BOM.
+            </div>
+          ) : (
+            <div className="space-y-3 max-h-96 overflow-y-auto">
+              {formData.components.map((comp, idx) => (
+                <div key={idx} className="grid grid-cols-12 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                  <div className="col-span-5">
+                    <select
+                      value={comp.component_id}
+                      onChange={(e) => updateComponent(idx, 'component_id', e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                      required
+                    >
+                      <option value="">Select Semi-Finished Material</option>
+                      {availableComponents.map(c => (
+                        <option key={c.id} value={c.id}>
+                          {c.code} - {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="col-span-2">
+                    <input
+                      type="number"
+                      step="0.001"
+                      placeholder="Quantity"
+                      value={comp.quantity}
+                      onChange={(e) => updateComponent(idx, 'quantity', e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                      required
+                    />
+                  </div>
+                  <div className="col-span-2">
+                    <select
+                      value={comp.uom}
+                      onChange={(e) => updateComponent(idx, 'uom', e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    >
+                      <option value="KG">KG</option>
+                      <option value="Meter">Meter</option>
+                      <option value="NOS">NOS</option>
+                      <option value="Liter">Liter</option>
+                    </select>
+                  </div>
+                  <div className="col-span-2">
+                    <input
+                      type="number"
+                      step="0.1"
+                      placeholder="Scrap %"
+                      value={comp.scrap_percent}
+                      onChange={(e) => updateComponent(idx, 'scrap_percent', e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    />
+                  </div>
+                  <div className="col-span-1 flex items-center justify-center">
                     <button
                       type="button"
                       onClick={() => removeComponent(idx)}
@@ -301,11 +389,11 @@ function CreateBOMModal({ onClose, onSuccess }) {
                     >
                       <Trash2 size={16} />
                     </button>
-                  )}
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Process Scrap Notes */}
@@ -317,7 +405,7 @@ function CreateBOMModal({ onClose, onSuccess }) {
             rows={2}
             value={formData.process_scrap_notes}
             onChange={(e) => setFormData({ ...formData, process_scrap_notes: e.target.value })}
-            placeholder="e.g., 2-3% edge trim, startup loss"
+            placeholder="e.g., 2-3% edge trim during assembly, 1% startup loss"
             className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
           />
         </div>
@@ -333,7 +421,8 @@ function CreateBOMModal({ onClose, onSuccess }) {
           </button>
           <button
             type="submit"
-            className="flex-1 px-4 py-3 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl text-sm font-semibold shadow-lg hover:shadow-xl transition-all"
+            disabled={formData.components.length === 0 || !formData.material_id}
+            className="flex-1 px-4 py-3 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl text-sm font-semibold shadow-lg hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Create BOM
           </button>

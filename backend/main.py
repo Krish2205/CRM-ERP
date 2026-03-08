@@ -5,7 +5,7 @@ from app.api.v1.endpoints.api import api_router
 from app.db.base import Base
 from app.db.session import engine
 
-# Import all models for alembic
+# Import all models for table creation
 from app.models import material, bom, routing, production, approval, user
 
 # Create tables
@@ -13,10 +13,15 @@ Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title=settings.PROJECT_NAME)
 
-# CORS
+# CORS Configuration - VERY IMPORTANT
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.origins,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5173",
+        "http://127.0.0.1:5174",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

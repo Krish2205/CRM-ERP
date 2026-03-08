@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from typing import List
+from typing import List, Dict, Any
 from app.db.session import get_db
 from app.services.bom_service import BOMService
 from app.schemas.bom import BOMCreate, BOMResponse
@@ -26,10 +26,12 @@ def get_bom_tree(
     material_id: int,
     db: Session = Depends(get_db)
 ):
+    """Get complete BOM tree with recursive component resolution"""
     try:
         service = BOMService(db)
-        tree = service.get_bom_tree(material_id)
+        tree = service.get_bom_tree_recursive(material_id)
         
+        # Calculate total cost
         from app.services.cost_engine import CostEngine
         cost_engine = CostEngine(db)
         tree["totalCost"] = cost_engine.calculate_bom_cost(tree)

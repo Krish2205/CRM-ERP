@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Layers, ArrowLeft, Calculator } from 'lucide-react';
+import { Layers, ArrowLeft, Calculator, ChevronDown, ChevronRight, Package, Factory } from 'lucide-react';
 import { useBOMTree } from '../../hooks/useBOM';
-import BOMTreeRenderer from '../../components/bom/BOMTreeRenderer';
 import CostSimulationDrawer from '../../components/bom/CostSimulationDrawer';
+import StatusBadge from '../../components/shared/StatusBadge';
 import { formatCurrency } from '../../utils/formatters';
+import BOMTreeRenderer from '../../components/bom/BOMTreeRenderer';
 
 export default function BOMDetails() {
   const { id } = useParams();
@@ -62,7 +63,7 @@ export default function BOMDetails() {
               <p className="text-slate-500 text-sm">
                 {bomTree.code} • BOM: {bomTree.bomNumber || 'Not Assigned'}
               </p>
-            </div>
+            </div>x
           </div>
 
           <button
@@ -78,8 +79,7 @@ export default function BOMDetails() {
           {[
             { id: 'tree', label: 'BOM Tree' },
             { id: 'components', label: 'Components' },
-            { id: 'routing', label: 'Routing' },
-            { id: 'costing', label: 'Costing' },
+            { id: 'costing', label: 'Costing Analysis' },
           ].map(tab => (
             <button
               key={tab.id}
@@ -99,10 +99,10 @@ export default function BOMDetails() {
         <div className="space-y-6">
           {activeTab === 'tree' && (
             <>
-              <BOMTreeRenderer node={bomTree} depth={0} />
+              <BOMTreeRenderer node={bomTree} />
               
               {/* Cost Summary */}
-              <div className="bg-gradient-to-br from-indigo-50 to-blue-50 rounded-2xl p-6 border-2 border-indigo-200">
+              <div className="bg-linear-to-br from-indigo-50 to-blue-50 rounded-2xl p-6 border-2 border-indigo-200">
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">
@@ -127,14 +127,8 @@ export default function BOMDetails() {
             <ComponentsTable components={bomTree.components || []} />
           )}
 
-          {activeTab === 'routing' && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-16 text-center">
-              <p className="text-slate-500">Routing configuration coming soon</p>
-            </div>
-          )}
-
           {activeTab === 'costing' && (
-            <CostBreakdown bomTree={bomTree} />
+            <EnhancedCostingSection bomTree={bomTree} />
           )}
         </div>
       </div>
@@ -149,6 +143,139 @@ export default function BOMDetails() {
   );
 }
 
+// Interactive Multi-Level BOM Tree with Expandable Rows
+function InteractiveBOMTree({ node }) {
+  return (
+    <div className="space-y-4">
+      <BOMNode node={node} level={0} />
+    </div>
+  );
+}
+
+function BOMNode({ node, level }) {
+  const [expanded, setExpanded] = useState(level < 2); // Auto-expand first 2 levels
+  const hasChildren = node.components && node.components.length > 0;
+
+  const levelColors = {
+    0: { bg: 'bg-gradient-to-r from-slate-800 to-slate-700', text: 'text-white', border: 'border-slate-700' },
+    1: { bg: 'bg-gradient-to-r from-indigo-600 to-blue-600', text: 'text-white', border: 'border-indigo-600' },
+    2: { bg: 'bg-gradient-to-r from-violet-600 to-purple-600', text: 'text-white', border: 'border-violet-600' },
+    3: { bg: 'bg-gradient-to-r from-amber-600 to-orange-600', text: 'text-white', border: 'border-amber-600' },
+  };
+
+  const colors = levelColors[Math.min(level, 3)];
+  const indent = level * 40;
+
+  return (
+    <div className="space-y-2" style={{ marginLeft: `${indent}px` }}>
+      {/* Node Header - Clickable */}
+      <div
+        className={`${colors.bg} rounded-xl shadow-lg overflow-hidden cursor-pointer transition-all hover:shadow-xl`}
+        onClick={() => hasChildren && setExpanded(!expanded)}
+      >
+        <div className="px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3 flex-1">
+            {/* Expand/Collapse Icon */}
+            <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center">
+              {hasChildren ? (
+                expanded ? <ChevronDown size={18} className={colors.text} /> : <ChevronRight size={18} className={colors.text} />
+              ) : (
+                level === 0 ? <Package size={18} className={colors.text} /> : <Factory size={18} className={colors.text} />
+              )}
+            </div>
+
+            {/* Material Info */}
+            <div className="flex-1">
+              <div className="flex items-center gap-3">
+                <h3 className={`text-lg font-bold ${colors.text}`}>
+                  LEVEL {level} — {node.name?.toUpperCase()}
+                </h3>
+                <StatusBadge status={node.materialType} />
+              </div>
+              <p className={`text-sm opacity-75 ${colors.text} mt-0.5`}>
+                {node.code} • {node.baseUOM}
+              </p>
+            </div>
+
+            {/* Cost Badge */}
+            <div className="text-right">
+              <div className="text-xs opacity-75 mb-1">Unit Cost</div>
+              <div className="text-xl font-bold">{formatCurrency(node.standardCost || 0)}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Expanded Content - Components Table */}
+      {expanded && hasChildren && (
+        <div className="bg-white rounded-xl border-2 border-slate-200 overflow-hidden ml-12 shadow-sm">
+          <div className="bg-slate-50 px-6 py-3 border-b border-slate-200">
+            <h4 className="text-sm font-bold text-slate-700 uppercase tracking-wider">
+              Components Required
+            </h4>
+          </div>
+          
+          <table className="w-full">
+            <thead className="bg-slate-100 border-b border-slate-200">
+              <tr className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <th className="px-6 py-3">Material</th>
+                <th className="px-6 py-3">Type</th>
+                <th className="px-6 py-3 text-right">Quantity</th>
+                <th className="px-6 py-3">UOM</th>
+                <th className="px-6 py-3 text-right">Scrap %</th>
+                <th className="px-6 py-3 text-right">Unit Cost</th>
+                <th className="px-6 py-3 text-right">Extended Cost</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {node.components.map((comp) => {
+                const extCost = (comp.standardCost || 0) * comp.quantity;
+                return (
+                  <tr key={comp.id} className="hover:bg-slate-50 transition-colors">
+                    <td className="px-6 py-4">
+                      <div className="font-semibold text-slate-900">{comp.name}</div>
+                      <div className="text-xs text-slate-500">{comp.code}</div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <StatusBadge status={comp.materialType} />
+                    </td>
+                    <td className="px-6 py-4 text-right font-mono font-bold text-indigo-600">
+                      {comp.quantity}
+                    </td>
+                    <td className="px-6 py-4 text-slate-600">{comp.uom}</td>
+                    <td className="px-6 py-4 text-right">
+                      {comp.scrapPercent > 0 ? (
+                        <span className="font-semibold text-amber-600">{comp.scrapPercent}%</span>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 text-right font-mono text-sm text-slate-700">
+                      {formatCurrency(comp.standardCost)}
+                    </td>
+                    <td className="px-6 py-4 text-right font-mono font-bold text-emerald-600">
+                      {formatCurrency(extCost)}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+
+          {/* Recursively render child components */}
+          <div className="p-4 space-y-4">
+            {node.components.map((child) =>
+              child.components && child.components.length > 0 ? (
+                <BOMNode key={child.id} node={child} level={level + 1} />
+              ) : null
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ComponentsTable({ components }) {
   if (!components || components.length === 0) {
     return (
@@ -159,7 +286,7 @@ function ComponentsTable({ components }) {
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+    <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
       <table className="w-full">
         <thead className="bg-slate-50 border-b border-slate-200">
           <tr className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
@@ -206,8 +333,8 @@ function ComponentsTable({ components }) {
   );
 }
 
-function CostBreakdown({ bomTree }) {
-  // Calculate costs recursively
+// Enhanced Costing Section (Preview - Full version in Part 3)
+function EnhancedCostingSection({ bomTree }) {
   const calculateCosts = (node) => {
     let materialCost = 0;
     
@@ -226,45 +353,47 @@ function CostBreakdown({ bomTree }) {
   const costs = calculateCosts(bomTree);
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-      <div className="bg-white rounded-2xl border border-slate-200 p-6">
-        <h3 className="text-lg font-bold text-slate-900 mb-4">Cost Breakdown</h3>
-        <div className="space-y-4">
-          <div className="flex justify-between items-center pb-4 border-b border-slate-200">
-            <span className="text-slate-600">Material Cost</span>
-            <span className="text-xl font-bold text-slate-900">
-              {formatCurrency(costs.materialCost)}
-            </span>
-          </div>
-          <div className="flex justify-between items-center pb-4 border-b border-slate-200">
-            <span className="text-slate-600">Process Cost</span>
-            <span className="text-xl font-bold text-slate-900">
-              {formatCurrency(0)}
-            </span>
-          </div>
-          <div className="flex justify-between items-center pt-4 border-t-2 border-slate-300">
-            <span className="text-lg font-bold text-slate-900">Total Cost</span>
-            <span className="text-2xl font-bold text-indigo-600">
-              {formatCurrency(costs.materialCost)}
-            </span>
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="bg-white rounded-2xl border border-slate-200 p-6">
+          <h3 className="text-lg font-bold text-slate-900 mb-4">Cost Breakdown</h3>
+          <div className="space-y-4">
+            <div className="flex justify-between items-center pb-4 border-b border-slate-200">
+              <span className="text-slate-600">Material Cost</span>
+              <span className="text-xl font-bold text-slate-900">
+                {formatCurrency(costs.materialCost)}
+              </span>
+            </div>
+            <div className="flex justify-between items-center pb-4 border-b border-slate-200">
+              <span className="text-slate-600">Process Cost</span>
+              <span className="text-xl font-bold text-slate-900">
+                {formatCurrency(0)}
+              </span>
+            </div>
+            <div className="flex justify-between items-center pt-4 border-t-2 border-slate-300">
+              <span className="text-lg font-bold text-slate-900">Total Cost</span>
+              <span className="text-2xl font-bold text-indigo-600">
+                {formatCurrency(costs.materialCost)}
+              </span>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-2xl border-2 border-emerald-200 p-6">
-        <h3 className="text-lg font-bold text-slate-900 mb-4">Cost Metrics</h3>
-        <div className="space-y-4">
-          <div>
-            <p className="text-sm text-slate-600 mb-1">Cost per {bomTree.baseUOM}</p>
-            <p className="text-3xl font-bold text-emerald-700">
-              {formatCurrency(costs.materialCost / (bomTree.outputQty || 1))}
-            </p>
-          </div>
-          <div>
-            <p className="text-sm text-slate-600 mb-1">Output Quantity</p>
-            <p className="text-2xl font-bold text-slate-900">
-              {bomTree.outputQty} {bomTree.baseUOM}
-            </p>
+        <div className="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-2xl border-2 border-emerald-200 p-6">
+          <h3 className="text-lg font-bold text-slate-900 mb-4">Cost Metrics</h3>
+          <div className="space-y-4">
+            <div>
+              <p className="text-sm text-slate-600 mb-1">Cost per {bomTree.baseUOM}</p>
+              <p className="text-3xl font-bold text-emerald-700">
+                {formatCurrency(costs.materialCost / (bomTree.outputQty || 1))}
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-slate-600 mb-1">Output Quantity</p>
+              <p className="text-2xl font-bold text-slate-900">
+                {bomTree.outputQty} {bomTree.baseUOM}
+              </p>
+            </div>
           </div>
         </div>
       </div>
