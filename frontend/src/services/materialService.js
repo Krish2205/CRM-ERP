@@ -29,7 +29,7 @@ export const materialService = {
     return response.data;
   },
 
-  async updateMaterial(id, materialData) {
+ async updateMaterial(id, materialData) {
     const cleanData = {
       code: String(materialData.code).trim().toUpperCase(),
       name: String(materialData.name).trim(),
@@ -42,6 +42,8 @@ export const materialService = {
       image_url: materialData.image_url || null,
       notes: materialData.notes || null,
     };
+
+    console.log('Material service - updating:', id, cleanData);
 
     const response = await api.put(`/materials/${id}`, cleanData);
     return response.data;

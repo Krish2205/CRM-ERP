@@ -9,7 +9,7 @@ import { bomService } from '../../services/bomService';
 export default function MaterialMaster() {
   console.log('MaterialMaster rendering');
   const [filterType, setFilterType] = useState('ALL');
-  const { materials, loading, error } = useMaterials(filterType === 'ALL' ? null : filterType);
+  const { materials, loading, error, createMaterial, updateMaterial, deleteMaterial } = useMaterials(filterType === 'ALL' ? null : filterType);
   
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -100,31 +100,31 @@ export default function MaterialMaster() {
 
 const handleUpdate = async (materialData) => {
   try {
-    // Extract components (not sent to material update)
-    const components = materialData.components || [];
-    
-    // Update material WITHOUT components
     const materialPayload = {
       code: materialData.code,
       name: materialData.name,
       material_type: materialData.material_type,
       category: materialData.category,
       base_uom: materialData.base_uom,
-      standard_cost: materialData.standard_cost,
-      scrap_percent: materialData.scrap_percent,
-      lead_time_days: materialData.lead_time_days,
+      standard_cost: parseFloat(materialData.standard_cost) || 0,
+      scrap_percent: parseFloat(materialData.scrap_percent) || 0,
+      lead_time_days: parseInt(materialData.lead_time_days) || 0,
       image_url: materialData.image_url,
       notes: materialData.notes,
     };
     
+    console.log('Updating material:', selectedMaterial.id, materialPayload);
+    
+    // Update the material
     await updateMaterial(selectedMaterial.id, materialPayload);
     
-    // Note: BOM updates should be done separately in BOM management
-    // Not implementing BOM update here to avoid complexity
-    
-    alert('✅ Material updated successfully!');
+    // Close modal and clear state FIRST
     setShowEditModal(false);
     setSelectedMaterial(null);
+    
+    // Show success message
+    alert('✅ Material updated successfully!');
+    
   } catch (error) {
     console.error('Material update error:', error);
     const errorMessage = error.response?.data?.detail 
@@ -133,6 +133,36 @@ const handleUpdate = async (materialData) => {
     alert('❌ Error updating material: ' + errorMessage);
   }
 };
+
+
+const handleEdit = (material) => {
+  console.log('Editing material:', material);
+  
+  // Always load fresh data from the materials array
+  const freshMaterial = materials.find(m => m.id === material.id) || material;
+  
+  // Create safe copy of material data
+  const safeData = {
+    id: freshMaterial.id,
+    code: freshMaterial.code || '',
+    name: freshMaterial.name || '',
+    material_type: freshMaterial.material_type || 'RM',
+    category: freshMaterial.category || '',
+    base_uom: freshMaterial.base_uom || 'KG',
+    standard_cost: parseFloat(freshMaterial.standard_cost) || 0,
+    scrap_percent: parseFloat(freshMaterial.scrap_percent) || 0,
+    lead_time_days: parseInt(freshMaterial.lead_time_days) || 0,
+    image_url: freshMaterial.image_url || '',
+    notes: freshMaterial.notes || '',
+    components: [], // Components loaded from BOM, not from material
+  };
+  
+  console.log('Opening edit modal with data:', safeData);
+  
+  setSelectedMaterial(safeData);
+  setShowEditModal(true);
+};
+
 
   const handleDelete = async (materialId) => {
     if (!confirm('Are you sure you want to delete this material?')) return;

@@ -42,6 +42,7 @@ export function useMaterials(materialType = null) {
 
   const updateMaterial = async (id, materialData) => {
     try {
+      console.log('useMaterials hook - updating material:', id, materialData);
       const updated = await materialService.updateMaterial(id, materialData);
       await fetchMaterials();
       return updated;
@@ -50,7 +51,6 @@ export function useMaterials(materialType = null) {
       throw err;
     }
   };
-
   const deleteMaterial = async (id) => {
     try {
       await materialService.deleteMaterial(id);

@@ -41,20 +41,45 @@ def create_material(
 @router.put("/{material_id}", response_model=MaterialResponse)
 def update_material(
     material_id: int,
-    material: MaterialUpdate,
+    material_update: MaterialCreate,
     db: Session = Depends(get_db),
     current_user: int = Depends(get_current_user)
 ):
-    db_material = db.query(Material).filter(Material.id == material_id).first()
-    if not db_material:
+    """Update a material"""
+    material = db.query(Material).filter(Material.id == material_id).first()
+    if not material:
         raise HTTPException(status_code=404, detail="Material not found")
     
-    for field, value in material.dict(exclude_unset=True).items():
-        setattr(db_material, field, value)
+    # Check if code is being changed and if new code already exists
+    if material_update.code != material.code:
+        existing = db.query(Material).filter(
+            Material.code == material_update.code,
+            Material.id != material_id
+        ).first()
+        if existing:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Material code '{material_update.code}' already exists"
+            )
+    
+    # Update fields
+    material.code = material_update.code
+    material.name = material_update.name
+    material.material_type = material_update.material_type
+    material.category = material_update.category
+    material.base_uom = material_update.base_uom
+    material.standard_cost = material_update.standard_cost
+    material.scrap_percent = material_update.scrap_percent if material_update.scrap_percent else 0
+    material.lead_time_days = material_update.lead_time_days if material_update.lead_time_days else 0
+    material.image_url = material_update.image_url
+    material.notes = material_update.notes
     
     db.commit()
-    db.refresh(db_material)
-    return db_material
+    db.refresh(material)  # ← IMPORTANT: Refresh to get latest data from DB
+    
+    print(f"Material updated: {material.code} - {material.name}")  # Debug log
+    
+    return material  # ← IMPORTANT: Return the updated material
 
 @router.delete("/{material_id}")
 def delete_material(
