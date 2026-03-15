@@ -1,18 +1,40 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Layers, ArrowLeft, Calculator, ChevronDown, ChevronRight, Package, Factory } from 'lucide-react';
+import { Layers, ArrowLeft, Calculator, ChevronDown, ChevronRight, Package, Factory, Edit3, Clock } from 'lucide-react';
 import { useBOMTree } from '../../hooks/useBOM';
 import CostSimulationDrawer from '../../components/bom/CostSimulationDrawer';
+import BOMEditor from '../../components/bom/BOMEditor';
+import BOMRevisionHistory from '../../components/bom/BOMRevisionHistory';
 import StatusBadge from '../../components/shared/StatusBadge';
 import { formatCurrency } from '../../utils/formatters';
 import BOMTreeRenderer from '../../components/bom/BOMTreeRenderer';
+import { bomService } from '../../services/bomService';
 
 export default function BOMDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { bomTree, loading, error } = useBOMTree(id);
-  const [activeTab, setActiveTab] = useState('tree');
+  const [activeTab, setActiveTab] = useState('editor');
   const [showSimulation, setShowSimulation] = useState(false);
+  const [bomDetails, setBomDetails] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  // Load full BOM details
+  useEffect(() => {
+    const loadBomDetails = async () => {
+      try {
+        const details = await bomService.getBOMByMaterialId(id);
+        if (details) {
+          setBomDetails(details);
+        }
+      } catch (err) {
+        console.error('Error loading BOM details:', err);
+      }
+    };
+    if (bomTree?.material_id) {
+      loadBomDetails();
+    }
+  }, [bomTree?.material_id, id]);
 
   if (loading) {
     return (
@@ -59,11 +81,11 @@ export default function BOMDetails() {
               <Layers size={24} className="text-white" />
             </div>
             <div>
-              <h1 className="text-4xl font-bold text-slate-900">{bomTree.name}</h1>
+              <h1 className="text-4xl font-bold text-slate-900">{bomTree.material_name}</h1>
               <p className="text-slate-500 text-sm">
-                {bomTree.code} • BOM: {bomTree.bomNumber || 'Not Assigned'}
+                {bomTree.material_code} • Rev {bomDetails?.revision || 'A'}
               </p>
-            </div>x
+            </div>
           </div>
 
           <button
@@ -74,48 +96,61 @@ export default function BOMDetails() {
           </button>
         </div>
 
-        {/* Tabs */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-2 flex gap-2">
+        {/* Tabs with Icons */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-2 flex gap-2 overflow-x-auto">
           {[
-            { id: 'tree', label: 'BOM Tree' },
-            { id: 'components', label: 'Components' },
-            { id: 'costing', label: 'Costing Analysis' },
-          ].map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 px-4 py-2 rounded-xl font-semibold transition-all ${
-                activeTab === tab.id
-                  ? 'bg-indigo-600 text-white shadow-lg'
-                  : 'text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+            { id: 'editor', label: 'Component Editor', icon: Edit3 },
+            { id: 'tree', label: 'BOM Tree', icon: Package },
+            { id: 'revisions', label: 'Revision History', icon: Clock },
+            { id: 'costing', label: 'Costing Analysis', icon: Calculator },
+          ].map(tab => {
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`px-4 py-2 rounded-xl font-semibold transition-all flex items-center gap-2 whitespace-nowrap ${
+                  activeTab === tab.id
+                    ? 'bg-indigo-600 text-white shadow-lg'
+                    : 'text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                <Icon size={16} />
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
         {/* Tab Content */}
         <div className="space-y-6">
+          {activeTab === 'editor' && bomDetails && (
+            <BOMEditor
+              bomId={bomDetails.id}
+              bom={bomDetails}
+              onComponentsChanged={() => setRefreshKey(prev => prev + 1)}
+            />
+          )}
+
           {activeTab === 'tree' && (
             <>
               <BOMTreeRenderer node={bomTree} />
               
               {/* Cost Summary */}
-              <div className="bg-linear-to-br from-indigo-50 to-blue-50 rounded-2xl p-6 border-2 border-indigo-200">
+              <div className="bg-gradient-to-br from-indigo-50 to-blue-50 rounded-2xl p-6 border-2 border-indigo-200">
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">
                       Total Cost Rollup
                     </h3>
                     <div className="text-4xl font-bold text-indigo-900">
-                      {formatCurrency(bomTree.totalCost || 0)}
+                      {formatCurrency(bomTree.extended_cost || 0)}
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="text-sm text-slate-600 mb-1">Cost per {bomTree.baseUOM}</p>
+                    <p className="text-sm text-slate-600 mb-1">Level 0 Quantity</p>
                     <p className="text-2xl font-bold text-slate-900">
-                      {formatCurrency((bomTree.totalCost || 0) / (bomTree.outputQty || 1))}
+                      {bomTree.quantity} {bomTree.uom}
                     </p>
                   </div>
                 </div>
@@ -123,8 +158,11 @@ export default function BOMDetails() {
             </>
           )}
 
-          {activeTab === 'components' && (
-            <ComponentsTable components={bomTree.components || []} />
+          {activeTab === 'revisions' && bomDetails && (
+            <BOMRevisionHistory
+              bomId={bomDetails.id}
+              currentRevision={bomDetails.revision}
+            />
           )}
 
           {activeTab === 'costing' && (
@@ -137,7 +175,7 @@ export default function BOMDetails() {
       <CostSimulationDrawer
         isOpen={showSimulation}
         onClose={() => setShowSimulation(false)}
-        bomData={{ bomId: bomTree.bomId, ...bomTree }}
+        bomData={{ bomId: bomDetails?.id, ...bomTree }}
       />
     </div>
   );

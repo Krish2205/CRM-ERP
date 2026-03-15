@@ -153,6 +153,21 @@ export default function BOMManagement() {
     );
   }
 
+  // Navigate to BOM details
+  const handleBOMCardClick = async (material) => {
+    try {
+      const bom = await bomService.getBOMByMaterialId(material.id);
+      if (bom) {
+        window.location.href = `/bom/${bom.id}`;
+      } else {
+        alert(`No BOM found for ${material.name}. Create one first.`);
+      }
+    } catch (err) {
+      console.error('Error loading BOM:', err);
+      alert('Error loading BOM. Please try again.');
+    }
+  };
+
   // NORMAL STATE - HAS MATERIALS
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 p-6">
@@ -211,7 +226,7 @@ export default function BOMManagement() {
             <BOMCard
               key={fg.id}
               material={fg}
-              onClick={() => window.location.href = `/bom/${fg.id}`}
+              onClick={() => handleBOMCardClick(fg)}
             />
           ))}
         </div>

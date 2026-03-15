@@ -115,7 +115,7 @@ export default function Login() {
             {/* Submit */}
             <button
               type="submit" disabled={loading}
-              className="mt-2 w-full rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 py-3
+              className="mt-2 w-full rounded-xl bg-linear-to-r from-indigo-600 to-blue-600 py-3
                          text-sm font-semibold text-white shadow-lg shadow-indigo-200
                          hover:shadow-xl hover:scale-[1.02] active:scale-[0.98]
                          transition-all duration-200

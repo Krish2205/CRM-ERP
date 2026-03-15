@@ -53,16 +53,24 @@ export default function MaterialMaster() {
         && components.length > 0) {
       
       try {
+        // Validate components have required fields
+        const invalidComponents = components.filter(c => !c.id);
+        if (invalidComponents.length > 0) {
+          throw new Error(`${invalidComponents.length} component(s) are missing ID`);
+        }
+        
         // Auto-create BOM with the components
         const bomData = {
           material_id: newMaterial.id,
+          bom_number: newMaterial.code + '-BOM',  // Auto-generate BOM number
           output_qty: 1.0,
           output_uom: newMaterial.base_uom,
           process_scrap_notes: materialData.notes || null,
-          components: components.map(c => ({
+          components: components.map((c, idx) => ({
             component_id: c.id,
-            quantity: parseFloat(c.quantity),
-            uom: c.uom,
+            sequence: (idx + 1) * 10,  // Sequence: 10, 20, 30, etc.
+            quantity: parseFloat(c.quantity) || 1.0,
+            uom: c.uom || newMaterial.base_uom,
             scrap_percent: 0,
             is_optional: false,
             notes: null
@@ -76,7 +84,25 @@ export default function MaterialMaster() {
       } catch (bomError) {
         console.error('BOM creation failed:', bomError);
         console.error('BOM error details:', bomError.response?.data);
-        alert('⚠️ Material created, but BOM creation failed: ' + (bomError.response?.data?.detail || bomError.message));
+        
+        // Extract error message properly
+        let errorMessage = 'Unknown error';
+        if (bomError.response?.data?.detail) {
+          // Handle both string and array errors
+          if (typeof bomError.response.data.detail === 'string') {
+            errorMessage = bomError.response.data.detail;
+          } else if (Array.isArray(bomError.response.data.detail)) {
+            errorMessage = bomError.response.data.detail.join(', ');
+          } else {
+            errorMessage = JSON.stringify(bomError.response.data.detail);
+          }
+        } else if (bomError.response?.data?.message) {
+          errorMessage = bomError.response.data.message;
+        } else if (bomError.message) {
+          errorMessage = bomError.message;
+        }
+        
+        alert('⚠️ Material created, but BOM creation failed:\n' + errorMessage);
       }
     } else {
       alert('✅ Material created successfully!');

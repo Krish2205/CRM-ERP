@@ -4,6 +4,7 @@ from typing import List
 from app.db.session import get_db
 from app.models.material import Material
 from app.schemas.material import MaterialCreate, MaterialUpdate, MaterialResponse
+from typing import Optional
 from app.core.security import get_current_user
 
 router = APIRouter()
@@ -32,7 +33,7 @@ def create_material(
     if existing:
         raise HTTPException(status_code=400, detail="Material code already exists")
     
-    db_material = Material(**material.dict())
+    db_material = Material(**material.dict(), created_by=current_user)
     db.add(db_material)
     db.commit()
     db.refresh(db_material)
@@ -41,7 +42,7 @@ def create_material(
 @router.put("/{material_id}", response_model=MaterialResponse)
 def update_material(
     material_id: int,
-    material_update: MaterialCreate,
+    material_update: MaterialUpdate,
     db: Session = Depends(get_db),
     current_user: int = Depends(get_current_user)
 ):
@@ -50,8 +51,8 @@ def update_material(
     if not material:
         raise HTTPException(status_code=404, detail="Material not found")
     
-    # Check if code is being changed and if new code already exists
-    if material_update.code != material.code:
+    # If code is being changed, check for duplicates
+    if material_update.code and material_update.code != material.code:
         existing = db.query(Material).filter(
             Material.code == material_update.code,
             Material.id != material_id
@@ -62,24 +63,17 @@ def update_material(
                 detail=f"Material code '{material_update.code}' already exists"
             )
     
-    # Update fields
-    material.code = material_update.code
-    material.name = material_update.name
-    material.material_type = material_update.material_type
-    material.category = material_update.category
-    material.base_uom = material_update.base_uom
-    material.standard_cost = material_update.standard_cost
-    material.scrap_percent = material_update.scrap_percent if material_update.scrap_percent else 0
-    material.lead_time_days = material_update.lead_time_days if material_update.lead_time_days else 0
-    material.image_url = material_update.image_url
-    material.notes = material_update.notes
+    # Update only provided fields
+    update_data = material_update.dict(exclude_unset=True)
+    
+    for field, value in update_data.items():
+        if value is not None:
+            setattr(material, field, value)
     
     db.commit()
-    db.refresh(material)  # ← IMPORTANT: Refresh to get latest data from DB
+    db.refresh(material)
     
-    print(f"Material updated: {material.code} - {material.name}")  # Debug log
-    
-    return material  # ← IMPORTANT: Return the updated material
+    return material
 
 @router.delete("/{material_id}")
 def delete_material(

@@ -18,8 +18,11 @@ class MaterialCreate(MaterialBase):
     pass
 
 class MaterialUpdate(BaseModel):
+    code: Optional[str] = None
     name: Optional[str] = None
+    material_type: Optional[str] = None
     category: Optional[str] = None
+    base_uom: Optional[str] = None
     standard_cost: Optional[float] = None
     scrap_percent: Optional[float] = None
     lead_time_days: Optional[int] = None
@@ -30,7 +33,7 @@ class MaterialResponse(MaterialBase):
     id: int
     is_active: bool
     created_at: datetime
-    updated_at: datetime
+    updated_at: Optional[datetime]
 
     class Config:
         from_attributes = True

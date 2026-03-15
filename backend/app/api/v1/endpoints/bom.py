@@ -1,41 +1,749 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-from typing import List, Dict, Any
+from typing import List, Optional
 from app.db.session import get_db
-from app.services.bom_service import BOMService
-from app.schemas.bom import BOMCreate, BOMResponse
 from app.core.security import get_current_user
+from app.schemas.bom import (
+    BOMHeaderCreate, BOMHeaderUpdate, BOMHeaderResponse, 
+    BOMHeaderDetailResponse, BOMTreeNode, BOMRevisionCreate,
+    BOMRevisionResponse, BOMComparisonResult, BOMWhereUsedResponse
+)
+from app.services.bom_service import BOMService
 
 router = APIRouter()
 
-@router.post("/", response_model=BOMResponse)
-def create_bom(
-    bom: BOMCreate,
+# ==================== BOM HEADER ENDPOINTS ====================
+
+@router.get("/", response_model=List[BOMHeaderResponse])
+def get_boms(
+    skip: int = 0,
+    limit: int = 100,
+    material_id: Optional[int] = Query(None),
+    status: Optional[str] = Query(None),
+    bom_type: Optional[str] = Query(None),
+    is_active: Optional[bool] = Query(None),
     db: Session = Depends(get_db),
     current_user: int = Depends(get_current_user)
 ):
+    """Get all BOMs with optional filters"""
+    service = BOMService(db)
+    boms = service.get_boms(
+        skip=skip,
+        limit=limit,
+        material_id=material_id,
+        status=status,
+        bom_type=bom_type,
+        is_active=is_active
+    )
+    
+    # Enrich response with material data
+    result = []
+    for bom in boms:
+        bom_dict = {
+            "id": bom.id,
+            "bom_number": bom.bom_number,
+            "revision": bom.revision,
+            "bom_name": bom.bom_name,
+            "material_id": bom.material_id,
+            "material_code": bom.material.code if bom.material else None,
+            "material_name": bom.material.name if bom.material else None,
+            "bom_type": bom.bom_type,
+            "status": bom.status,
+            "output_qty": bom.output_qty,
+            "output_uom": bom.output_uom,
+            "batch_size": bom.batch_size,
+            "effectivity_type": bom.effectivity_type,
+            "effective_from": bom.effective_from,
+            "effective_to": bom.effective_to,
+            "serial_from": bom.serial_from,
+            "serial_to": bom.serial_to,
+            "process_scrap_percent": bom.process_scrap_percent,
+            "setup_time_hours": bom.setup_time_hours,
+            "cycle_time_hours": bom.cycle_time_hours,
+            "drawing_number": bom.drawing_number,
+            "drawing_revision": bom.drawing_revision,
+            "specification": bom.specification,
+            "notes": bom.notes,
+            "process_notes": bom.process_notes,
+            "is_primary": bom.is_primary,
+            "is_configurable": bom.is_configurable,
+            "is_phantom": bom.is_phantom,
+            "standard_cost": bom.standard_cost,
+            "is_active": bom.is_active,
+            "created_at": bom.created_at,
+            "updated_at": bom.updated_at,
+            "approved_at": bom.approved_at
+        }
+        result.append(bom_dict)
+    
+    return result
+
+
+@router.get("/{bom_id}", response_model=BOMHeaderDetailResponse)
+def get_bom(
+    bom_id: int,
+    db: Session = Depends(get_db),
+    current_user: int = Depends(get_current_user)
+):
+    """Get BOM by ID with full details"""
+    service = BOMService(db)
+    bom = service.get_bom_by_id(bom_id)
+    
+    if not bom:
+        raise HTTPException(status_code=404, detail="BOM not found")
+    
+    # Build detailed response
+    components_data = []
+    total_cost = 0.0
+    
+    for comp in bom.components:
+        comp_dict = {
+            "id": comp.id,
+            "bom_id": comp.bom_id,
+            "component_id": comp.component_id,
+            "component_code": comp.component.code if comp.component else None,
+            "component_name": comp.component.name if comp.component else None,
+            "component_material_type": comp.component.material_type if comp.component else None,
+            "sequence": comp.sequence,
+            "find_number": comp.find_number,
+            "reference_designator": comp.reference_designator,
+            "quantity": comp.quantity,
+            "uom": comp.uom,
+            "scrap_percent": comp.scrap_percent,
+            "yield_percent": comp.yield_percent,
+            "is_critical": comp.is_critical,
+            "is_optional": comp.is_optional,
+            "is_phantom": comp.is_phantom,
+            "component_type": comp.component_type,
+            "unit_cost": comp.unit_cost,
+            "extended_cost": comp.extended_cost,
+            "notes": comp.notes,
+            "specification_notes": comp.specification_notes,
+            "effective_from": comp.effective_from,
+            "effective_to": comp.effective_to,
+            "alternates": [],
+            "substitutes": []
+        }
+        
+        if comp.extended_cost:
+            total_cost += comp.extended_cost
+        
+        # Add alternates
+        for alt in comp.alternates:
+            comp_dict["alternates"].append({
+                "id": alt.id,
+                "alternate_material_id": alt.alternate_material_id,
+                "alternate_material_code": alt.alternate_material.code if alt.alternate_material else None,
+                "alternate_material_name": alt.alternate_material.name if alt.alternate_material else None,
+                "priority": alt.priority,
+                "notes": alt.notes
+            })
+        
+        # Add substitutes
+        for sub in comp.substitutes:
+            comp_dict["substitutes"].append({
+                "id": sub.id,
+                "substitute_material_id": sub.substitute_material_id,
+                "substitute_material_code": sub.substitute_material.code if sub.substitute_material else None,
+                "substitute_material_name": sub.substitute_material.name if sub.substitute_material else None,
+                "conversion_factor": sub.conversion_factor,
+                "notes": sub.notes,
+                "effective_from": sub.effective_from,
+                "effective_to": sub.effective_to
+            })
+        
+        components_data.append(comp_dict)
+    
+    return {
+        "id": bom.id,
+        "bom_number": bom.bom_number,
+        "revision": bom.revision,
+        "bom_name": bom.bom_name,
+        "material_id": bom.material_id,
+        "material_code": bom.material.code if bom.material else None,
+        "material_name": bom.material.name if bom.material else None,
+        "bom_type": bom.bom_type,
+        "status": bom.status,
+        "output_qty": bom.output_qty,
+        "output_uom": bom.output_uom,
+        "batch_size": bom.batch_size,
+        "effectivity_type": bom.effectivity_type,
+        "effective_from": bom.effective_from,
+        "effective_to": bom.effective_to,
+        "serial_from": bom.serial_from,
+        "serial_to": bom.serial_to,
+        "process_scrap_percent": bom.process_scrap_percent,
+        "setup_time_hours": bom.setup_time_hours,
+        "cycle_time_hours": bom.cycle_time_hours,
+        "drawing_number": bom.drawing_number,
+        "drawing_revision": bom.drawing_revision,
+        "specification": bom.specification,
+        "notes": bom.notes,
+        "process_notes": bom.process_notes,
+        "is_primary": bom.is_primary,
+        "is_configurable": bom.is_configurable,
+        "is_phantom": bom.is_phantom,
+        "standard_cost": bom.standard_cost,
+        "is_active": bom.is_active,
+        "created_at": bom.created_at,
+        "updated_at": bom.updated_at,
+        "approved_at": bom.approved_at,
+        "components": components_data,
+        "component_count": len(components_data),
+        "total_cost": total_cost
+    }
+
+
+@router.post("/", response_model=BOMHeaderResponse, status_code=201)
+def create_bom(
+    bom_data: BOMHeaderCreate,
+    db: Session = Depends(get_db),
+    current_user: int = Depends(get_current_user)
+):
+    """Create new BOM"""
     try:
         service = BOMService(db)
-        result = service.create_bom(bom, current_user)
-        return result
+        bom = service.create_bom(bom_data, created_by=current_user)
+    except HTTPException as e:
+        # Re-raise validation errors from BOMService
+        raise e
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        import traceback
+        print(f"❌ BOM creation error: {str(e)}")
+        print(traceback.format_exc())
+        raise HTTPException(status_code=500, detail=f"BOM creation failed: {str(e)}")
+    
+    return {
+        "id": bom.id,
+        "bom_number": bom.bom_number,
+        "revision": bom.revision,
+        "bom_name": bom.bom_name,
+        "material_id": bom.material_id,
+        "material_code": bom.material.code if bom.material else None,
+        "material_name": bom.material.name if bom.material else None,
+        "bom_type": bom.bom_type,
+        "status": bom.status,
+        "output_qty": bom.output_qty,
+        "output_uom": bom.output_uom,
+        "batch_size": bom.batch_size,
+        "effectivity_type": bom.effectivity_type,
+        "effective_from": bom.effective_from,
+        "effective_to": bom.effective_to,
+        "serial_from": bom.serial_from,
+        "serial_to": bom.serial_to,
+        "process_scrap_percent": bom.process_scrap_percent,
+        "setup_time_hours": bom.setup_time_hours,
+        "cycle_time_hours": bom.cycle_time_hours,
+        "drawing_number": bom.drawing_number,
+        "drawing_revision": bom.drawing_revision,
+        "specification": bom.specification,
+        "notes": bom.notes,
+        "process_notes": bom.process_notes,
+        "is_primary": bom.is_primary,
+        "is_configurable": bom.is_configurable,
+        "is_phantom": bom.is_phantom,
+        "standard_cost": bom.standard_cost,
+        "is_active": bom.is_active,
+        "created_at": bom.created_at,
+        "updated_at": bom.updated_at,
+        "approved_at": bom.approved_at
+    }
 
-@router.get("/{material_id}/tree")
-def get_bom_tree(
-    material_id: int,
-    db: Session = Depends(get_db)
+
+@router.put("/{bom_id}", response_model=BOMHeaderResponse)
+def update_bom(
+    bom_id: int,
+    bom_update: BOMHeaderUpdate,
+    db: Session = Depends(get_db),
+    current_user: int = Depends(get_current_user)
 ):
-    """Get complete BOM tree with recursive component resolution"""
+    """Update BOM header (not components)"""
+    service = BOMService(db)
+    bom = service.get_bom_by_id(bom_id)
+    
+    if not bom:
+        raise HTTPException(status_code=404, detail="BOM not found")
+    
+    # Update only provided fields
+    update_data = bom_update.dict(exclude_unset=True)
+    for field, value in update_data.items():
+        setattr(bom, field, value)
+    
+    db.commit()
+    db.refresh(bom)
+    
+    return {
+        "id": bom.id,
+        "bom_number": bom.bom_number,
+        "revision": bom.revision,
+        "bom_name": bom.bom_name,
+        "material_id": bom.material_id,
+        "material_code": bom.material.code if bom.material else None,
+        "material_name": bom.material.name if bom.material else None,
+        "bom_type": bom.bom_type,
+        "status": bom.status,
+        "output_qty": bom.output_qty,
+        "output_uom": bom.output_uom,
+        "batch_size": bom.batch_size,
+        "effectivity_type": bom.effectivity_type,
+        "effective_from": bom.effective_from,
+        "effective_to": bom.effective_to,
+        "serial_from": bom.serial_from,
+        "serial_to": bom.serial_to,
+        "process_scrap_percent": bom.process_scrap_percent,
+        "setup_time_hours": bom.setup_time_hours,
+        "cycle_time_hours": bom.cycle_time_hours,
+        "drawing_number": bom.drawing_number,
+        "drawing_revision": bom.drawing_revision,
+        "specification": bom.specification,
+        "notes": bom.notes,
+        "process_notes": bom.process_notes,
+        "is_primary": bom.is_primary,
+        "is_configurable": bom.is_configurable,
+        "is_phantom": bom.is_phantom,
+        "standard_cost": bom.standard_cost,
+        "is_active": bom.is_active,
+        "created_at": bom.created_at,
+        "updated_at": bom.updated_at,
+        "approved_at": bom.approved_at
+    }
+
+
+# ==================== COMPONENT MANAGEMENT WITH REVISIONS ====================
+
+@router.post("/{bom_id}/components", status_code=200)
+def update_bom_components(
+    bom_id: int,
+    update_request: dict,
+    db: Session = Depends(get_db),
+    current_user: int = Depends(get_current_user)
+):
+    """Update BOM components and auto-create revision"""
     try:
         service = BOMService(db)
-        tree = service.get_bom_tree_recursive(material_id)
         
-        # Calculate total cost
-        from app.services.cost_engine import CostEngine
-        cost_engine = CostEngine(db)
-        tree["totalCost"] = cost_engine.calculate_bom_cost(tree)
+        bom = service.get_bom_by_id(bom_id)
+        if not bom:
+            raise HTTPException(status_code=404, detail="BOM not found")
         
-        return tree
-    except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+        # Get components from request
+        new_components = update_request.get("components", [])
+        change_description = update_request.get("change_description", "Component updates")
+        
+        # Calculate what changed
+        old_components = {c.id: c for c in bom.components}
+        
+        # Delete removed components
+        for comp_id, comp in old_components.items():
+            if not any(nc.get("id") == comp_id for nc in new_components if "id" in nc):
+                db.delete(comp)
+        
+        # Update or add components
+        for comp_data in new_components:
+            if "id" in comp_data and comp_data["id"]:
+                # Update existing
+                comp = old_components.get(comp_data["id"])
+                if comp:
+                    comp.quantity = comp_data.get("quantity", comp.quantity)
+                    comp.uom = comp_data.get("uom", comp.uom)
+                    comp.scrap_percent = comp_data.get("scrap_percent", comp.scrap_percent)
+                    comp.is_optional = comp_data.get("is_optional", comp.is_optional)
+                    comp.notes = comp_data.get("notes", comp.notes)
+                    comp.sequence = comp_data.get("sequence", comp.sequence)
+            else:
+                # Add new
+                new_comp = BOMComponent(
+                    bom_id=bom_id,
+                    component_id=comp_data.get("component_id"),
+                    sequence=(max(c.sequence for c in bom.components) or 0) + 10 if bom.components else 10,
+                    quantity=comp_data.get("quantity", 1),
+                    uom=comp_data.get("uom", "PC"),
+                    scrap_percent=comp_data.get("scrap_percent", 0),
+                    is_optional=comp_data.get("is_optional", False),
+                    notes=comp_data.get("notes")
+                )
+                db.add(new_comp)
+        
+        # Create revision
+        next_revision = chr(ord(bom.revision) + 1) if len(bom.revision) == 1 else bom.revision + ".1"
+        bom.revision = next_revision
+        db.commit()
+        
+        # Record change
+        service._create_revision_record(
+            bom_id=bom_id,
+            revision=next_revision,
+            change_description=change_description,
+            created_by=current_user
+        )
+        
+        db.refresh(bom)
+        
+        return {
+            "id": bom.id,
+            "revision": bom.revision,
+            "status": "✅ Components updated and revision created",
+            "new_revision": next_revision
+        }
+    
+    except Exception as e:
+        import traceback
+        print(f"❌ Component update error: {str(e)}")
+        print(traceback.format_exc())
+        raise HTTPException(status_code=500, detail=f"Failed to update components: {str(e)}")
+
+
+@router.get("/{bom_id}/revisions", response_model=List[dict])
+def get_bom_revisions(
+    bom_id: int,
+    db: Session = Depends(get_db),
+    current_user: int = Depends(get_current_user)
+):
+    """Get all revisions for a BOM"""
+    try:
+        service = BOMService(db)
+        revisions = service.get_bom_revisions(bom_id)
+        
+        result = []
+        for rev in revisions:
+            result.append({
+                "id": rev.id,
+                "bom_id": rev.bom_id,
+                "revision": rev.revision,
+                "change_description": rev.change_description,
+                "created_at": rev.created_at,
+                "created_by": rev.created_by,
+                "created_by_name": rev.created_by_user.username if rev.created_by_user else "System",
+                "component_count": len(rev.bom.components) if rev.bom else 0,
+                "total_cost": sum(c.extended_cost or 0 for c in rev.bom.components) if rev.bom else 0,
+                "avg_scrap_percent": (
+                    sum(c.scrap_percent for c in rev.bom.components) / len(rev.bom.components)
+                    if rev.bom and rev.bom.components
+                    else 0
+                )
+            })
+        
+        return result
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get revisions: {str(e)}")
+
+
+@router.post("/{bom_id}/compare-revisions")
+def compare_bom_revisions(
+    bom_id: int,
+    compare_data: dict,
+    db: Session = Depends(get_db),
+    current_user: int = Depends(get_current_user)
+):
+    """Compare two BOM revisions and show changes"""
+    try:
+        rev1 = compare_data.get("revision_1")
+        rev2 = compare_data.get("revision_2")
+        
+        if not rev1 or not rev2:
+            raise HTTPException(status_code=400, detail="Both revision_1 and revision_2 required")
+        
+        service = BOMService(db)
+        
+        # Get BOMs for each revision
+        bom1 = db.query(BOMHeader).filter(
+            and_(BOMHeader.bom_id == bom_id, BOMHeader.revision == rev1)
+        ).first()
+        
+        bom2 = db.query(BOMHeader).filter(
+            and_(BOMHeader.bom_id == bom_id, BOMHeader.revision == rev2)
+        ).first()
+        
+        if not bom1 or not bom2:
+            raise HTTPException(status_code=404, detail="One or both revisions not found")
+        
+        # Compare components
+        comps1 = {c.component_id: c for c in bom1.components}
+        comps2 = {c.component_id: c for c in bom2.components}
+        
+        added = []
+        removed = []
+        modified = []
+        
+        # Find added and modified
+        for comp_id, comp in comps2.items():
+            if comp_id not in comps1:
+                added.append({
+                    "component_name": comp.component.name,
+                    "quantity": comp.quantity,
+                    "uom": comp.uom
+                })
+            else:
+                old_comp = comps1[comp_id]
+                changes = []
+                if old_comp.quantity != comp.quantity:
+                    changes.append({
+                        "field": "Quantity",
+                        "old_value": f"{old_comp.quantity} {old_comp.uom}",
+                        "new_value": f"{comp.quantity} {comp.uom}"
+                    })
+                if old_comp.scrap_percent != comp.scrap_percent:
+                    changes.append({
+                        "field": "Scrap %",
+                        "old_value": str(old_comp.scrap_percent),
+                        "new_value": str(comp.scrap_percent)
+                    })
+                if changes:
+                    modified.append({
+                        "component_name": comp.component.name,
+                        "changes": changes
+                    })
+        
+        # Find removed
+        for comp_id, comp in comps1.items():
+            if comp_id not in comps2:
+                removed.append({
+                    "component_name": comp.component.name,
+                    "quantity": comp.quantity,
+                    "uom": comp.uom
+                })
+        
+        return {
+            "revision_1": rev1,
+            "revision_2": rev2,
+            "added_components": added,
+            "removed_components": removed,
+            "modified_components": modified
+        }
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Comparison failed: {str(e)}")
+
+
+@router.delete("/{bom_id}", status_code=204)
+def delete_bom(
+    bom_id: int,
+    db: Session = Depends(get_db),
+    current_user: int = Depends(get_current_user)
+):
+    """Delete BOM (soft delete - set is_active=False)"""
+    service = BOMService(db)
+    bom = service.get_bom_by_id(bom_id)
+    
+    if not bom:
+        raise HTTPException(status_code=404, detail="BOM not found")
+    
+    bom.is_active = False
+    bom.status = "Inactive"
+    db.commit()
+    
+    return None
+
+
+# ==================== BOM TREE & EXPLOSION ====================
+
+@router.get("/{bom_id}/tree", response_model=BOMTreeNode)
+def get_bom_tree(
+    bom_id: int,
+    max_levels: int = Query(default=10, ge=1, le=20),
+    db: Session = Depends(get_db),
+    current_user: int = Depends(get_current_user)
+):
+    """Get complete multi-level BOM tree"""
+    service = BOMService(db)
+    tree = service.get_bom_tree(bom_id, max_levels=max_levels)
+    return tree
+
+
+# ==================== REVISION MANAGEMENT ====================
+
+@router.post("/{bom_id}/revisions", response_model=BOMHeaderResponse)
+def create_bom_revision(
+    bom_id: int,
+    revision_data: BOMRevisionCreate,
+    new_revision: str = Query(..., description="New revision name (e.g., B, C, 2.0)"),
+    db: Session = Depends(get_db),
+    current_user: int = Depends(get_current_user)
+):
+    """Create new BOM revision"""
+    service = BOMService(db)
+    new_bom = service.create_new_revision(
+        bom_id=bom_id,
+        revision_data=revision_data,
+        new_revision_name=new_revision,
+        created_by=current_user
+    )
+    
+    return {
+        "id": new_bom.id,
+        "bom_number": new_bom.bom_number,
+        "revision": new_bom.revision,
+        "bom_name": new_bom.bom_name,
+        "material_id": new_bom.material_id,
+        "material_code": new_bom.material.code if new_bom.material else None,
+        "material_name": new_bom.material.name if new_bom.material else None,
+        "bom_type": new_bom.bom_type,
+        "status": new_bom.status,
+        "output_qty": new_bom.output_qty,
+        "output_uom": new_bom.output_uom,
+        "batch_size": new_bom.batch_size,
+        "effectivity_type": new_bom.effectivity_type,
+        "effective_from": new_bom.effective_from,
+        "effective_to": new_bom.effective_to,
+        "serial_from": new_bom.serial_from,
+        "serial_to": new_bom.serial_to,
+        "process_scrap_percent": new_bom.process_scrap_percent,
+        "setup_time_hours": new_bom.setup_time_hours,
+        "cycle_time_hours": new_bom.cycle_time_hours,
+        "drawing_number": new_bom.drawing_number,
+        "drawing_revision": new_bom.drawing_revision,
+        "specification": new_bom.specification,
+        "notes": new_bom.notes,
+        "process_notes": new_bom.process_notes,
+        "is_primary": new_bom.is_primary,
+        "is_configurable": new_bom.is_configurable,
+        "is_phantom": new_bom.is_phantom,
+        "standard_cost": new_bom.standard_cost,
+        "is_active": new_bom.is_active,
+        "created_at": new_bom.created_at,
+        "updated_at": new_bom.updated_at,
+        "approved_at": new_bom.approved_at
+    }
+
+
+@router.get("/number/{bom_number}/revisions", response_model=List[BOMHeaderResponse])
+def get_bom_revisions(
+    bom_number: str,
+    db: Session = Depends(get_db),
+    current_user: int = Depends(get_current_user)
+):
+    """Get all revisions of a BOM"""
+    service = BOMService(db)
+    revisions = service.get_revision_history(bom_number)
+    
+    result = []
+    for bom in revisions:
+        result.append({
+            "id": bom.id,
+            "bom_number": bom.bom_number,
+            "revision": bom.revision,
+            "bom_name": bom.bom_name,
+            "material_id": bom.material_id,
+            "material_code": bom.material.code if bom.material else None,
+            "material_name": bom.material.name if bom.material else None,
+            "bom_type": bom.bom_type,
+            "status": bom.status,
+            "output_qty": bom.output_qty,
+            "output_uom": bom.output_uom,
+            "batch_size": bom.batch_size,
+            "effectivity_type": bom.effectivity_type,
+            "effective_from": bom.effective_from,
+            "effective_to": bom.effective_to,
+            "serial_from": bom.serial_from,
+            "serial_to": bom.serial_to,
+            "process_scrap_percent": bom.process_scrap_percent,
+            "setup_time_hours": bom.setup_time_hours,
+            "cycle_time_hours": bom.cycle_time_hours,
+            "drawing_number": bom.drawing_number,
+            "drawing_revision": bom.drawing_revision,
+            "specification": bom.specification,
+            "notes": bom.notes,
+            "process_notes": bom.process_notes,
+            "is_primary": bom.is_primary,
+            "is_configurable": bom.is_configurable,
+            "is_phantom": bom.is_phantom,
+            "standard_cost": bom.standard_cost,
+            "is_active": bom.is_active,
+            "created_at": bom.created_at,
+            "updated_at": bom.updated_at,
+            "approved_at": bom.approved_at
+        })
+    
+    return result
+
+
+# ==================== WHERE-USED ANALYSIS ====================
+
+@router.get("/material/{material_id}/where-used")
+def get_material_where_used(
+    material_id: int,
+    db: Session = Depends(get_db),
+    current_user: int = Depends(get_current_user)
+):
+    """Get where-used report for a material"""
+    service = BOMService(db)
+    return service.get_where_used(material_id)
+
+
+# ==================== BOM COMPARISON ====================
+
+@router.get("/compare/{bom_id_1}/{bom_id_2}", response_model=BOMComparisonResult)
+def compare_boms(
+    bom_id_1: int,
+    bom_id_2: int,
+    db: Session = Depends(get_db),
+    current_user: int = Depends(get_current_user)
+):
+    """Compare two BOMs (e.g., different revisions)"""
+    service = BOMService(db)
+    return service.compare_boms(bom_id_1, bom_id_2)
+
+
+# ==================== BOM APPROVAL ====================
+
+@router.post("/{bom_id}/approve", response_model=BOMHeaderResponse)
+def approve_bom(
+    bom_id: int,
+    db: Session = Depends(get_db),
+    current_user: int = Depends(get_current_user)
+):
+    """Approve BOM and set to Active status"""
+    service = BOMService(db)
+    bom = service.get_bom_by_id(bom_id)
+    
+    if not bom:
+        raise HTTPException(status_code=404, detail="BOM not found")
+    
+    if bom.status == "Active":
+        raise HTTPException(status_code=400, detail="BOM is already approved")
+    
+    bom.status = "Active"
+    bom.approved_by = current_user
+    bom.approved_at = db.execute("SELECT CURRENT_TIMESTAMP").scalar()
+    
+    db.commit()
+    db.refresh(bom)
+    
+    return {
+        "id": bom.id,
+        "bom_number": bom.bom_number,
+        "revision": bom.revision,
+        "bom_name": bom.bom_name,
+        "material_id": bom.material_id,
+        "material_code": bom.material.code if bom.material else None,
+        "material_name": bom.material.name if bom.material else None,
+        "bom_type": bom.bom_type,
+        "status": bom.status,
+        "output_qty": bom.output_qty,
+        "output_uom": bom.output_uom,
+        "batch_size": bom.batch_size,
+        "effectivity_type": bom.effectivity_type,
+        "effective_from": bom.effective_from,
+        "effective_to": bom.effective_to,
+        "serial_from": bom.serial_from,
+        "serial_to": bom.serial_to,
+        "process_scrap_percent": bom.process_scrap_percent,
+        "setup_time_hours": bom.setup_time_hours,
+        "cycle_time_hours": bom.cycle_time_hours,
+        "drawing_number": bom.drawing_number,
+        "drawing_revision": bom.drawing_revision,
+        "specification": bom.specification,
+        "notes": bom.notes,
+        "process_notes": bom.process_notes,
+        "is_primary": bom.is_primary,
+        "is_configurable": bom.is_configurable,
+        "is_phantom": bom.is_phantom,
+        "standard_cost": bom.standard_cost,
+        "is_active": bom.is_active,
+        "created_at": bom.created_at,
+        "updated_at": bom.updated_at,
+        "approved_at": bom.approved_at
+    }

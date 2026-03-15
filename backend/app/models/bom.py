@@ -1,88 +1,246 @@
-from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, Text, ForeignKey, UniqueConstraint
+from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, Text, ForeignKey, Date
 from sqlalchemy.orm import relationship
-from datetime import datetime
+from sqlalchemy.sql import func
 from app.db.base import Base
 
 class BOMHeader(Base):
+    """Enhanced BOM Header with Revision Control"""
     __tablename__ = "bom_headers"
 
     id = Column(Integer, primary_key=True, index=True)
-    bom_number = Column(String(50), unique=True, nullable=False, index=True)
-    material_id = Column(Integer, ForeignKey("materials.id"), nullable=False, unique=True)
-    version = Column(String(20), default="1.0")
-    output_qty = Column(Float, default=1.0)
-    output_uom = Column(String(20))
-    process_scrap_notes = Column(Text)
-    status = Column(String(20), default="Draft")
-    effective_date = Column(DateTime)
+    
+    # Basic Info
+    bom_number = Column(String(50), nullable=False, index=True)
+    revision = Column(String(20), nullable=False, default="A")
+    bom_name = Column(String(200), nullable=True)
+    material_id = Column(Integer, ForeignKey("materials.id"), nullable=False)
+    
+    # BOM Classification
+    bom_type = Column(String(50), default="Manufacturing", nullable=False)
+    status = Column(String(50), default="Draft", nullable=False)
+    
+    # Output Specifications
+    output_qty = Column(Float, nullable=False, default=1.0)
+    output_uom = Column(String(20), nullable=True)
+    batch_size = Column(Float, nullable=True)
+    
+    # Effectivity Control
+    effectivity_type = Column(String(50), default="Immediate")
+    effective_from = Column(Date, nullable=True)
+    effective_to = Column(Date, nullable=True)
+    serial_from = Column(String(50), nullable=True)
+    serial_to = Column(String(50), nullable=True)
+    
+    # Costing & Planning
+    standard_cost = Column(Float, nullable=True)
+    process_scrap_percent = Column(Float, default=0)
+    setup_time_hours = Column(Float, nullable=True)
+    cycle_time_hours = Column(Float, nullable=True)
+    
+    # Documentation
+    drawing_number = Column(String(100), nullable=True)
+    drawing_revision = Column(String(20), nullable=True)
+    specification = Column(String(200), nullable=True)
+    notes = Column(Text, nullable=True)
+    process_notes = Column(Text, nullable=True)
+    
+    # Change Management
+    change_order_id = Column(Integer, nullable=True)
+    superseded_by_id = Column(Integer, nullable=True)
+    supersedes_id = Column(Integer, nullable=True)
+    
+    # Flags
+    is_primary = Column(Boolean, default=True)
+    is_configurable = Column(Boolean, default=False)
+    is_phantom = Column(Boolean, default=False)
     is_active = Column(Boolean, default=True)
-    created_by = Column(Integer, ForeignKey("users.id"))
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    # Audit Trail
+    created_at = Column(DateTime, server_default=func.now(), nullable=False)
+    updated_at = Column(DateTime, onupdate=func.now(), nullable=True)
+    created_by = Column(Integer, nullable=True)
+    approved_by = Column(Integer, nullable=True)
+    approved_at = Column(DateTime, nullable=True)
 
-    # Relationships
-    product = relationship("Material", back_populates="bom_header")
-    components = relationship("BOMComponent", back_populates="bom", cascade="all, delete-orphan")
-    layer_composition = relationship("LayerComposition", back_populates="bom", cascade="all, delete-orphan")
-    routing_steps = relationship("RoutingStep", back_populates="bom", cascade="all, delete-orphan")
-    scrap_config = relationship("ScrapConfiguration", back_populates="bom", cascade="all, delete-orphan")
-    versions = relationship("BOMVersion", back_populates="bom", cascade="all, delete-orphan")
-    approval_log = relationship("ApprovalLog", back_populates="bom", cascade="all, delete-orphan")
+    # Relationships with overlaps parameter to silence warnings
+    material = relationship("Material", foreign_keys=[material_id])
+    components = relationship(
+        "BOMComponent", 
+        foreign_keys="BOMComponent.bom_id", 
+        cascade="all, delete-orphan",
+        overlaps="bom_header"
+    )
+    routing_steps = relationship(
+        "RoutingStep",
+        foreign_keys="RoutingStep.bom_id",
+        cascade="all, delete-orphan",
+        back_populates="bom"
+    )
+
+    def __repr__(self):
+        return f"<BOMHeader(number='{self.bom_number}', rev='{self.revision}')>"
 
 
 class BOMComponent(Base):
+    """Enhanced BOM Component Line"""
     __tablename__ = "bom_components"
 
     id = Column(Integer, primary_key=True, index=True)
-    bom_id = Column(Integer, ForeignKey("bom_headers.id"), nullable=False)
+    bom_id = Column(Integer, ForeignKey("bom_headers.id"), nullable=False, index=True)
+    
+    # Component Info
     component_id = Column(Integer, ForeignKey("materials.id"), nullable=False)
-    sequence = Column(Integer, default=0)
+    sequence = Column(Integer, nullable=False)
+    find_number = Column(String(50), nullable=True)
+    reference_designator = Column(String(200), nullable=True)
+    
+    # Quantity & UOM
     quantity = Column(Float, nullable=False)
     uom = Column(String(20), nullable=False)
-    scrap_percent = Column(Float, default=0.0)
+    quantity_per_assembly = Column(Float, nullable=True)
+    
+    # Loss & Yield
+    scrap_percent = Column(Float, default=0)
+    yield_percent = Column(Float, default=100)
+    
+    # Component Properties
+    is_critical = Column(Boolean, default=False)
     is_optional = Column(Boolean, default=False)
-    notes = Column(Text)
+    is_phantom = Column(Boolean, default=False)
+    component_type = Column(String(50), nullable=True)
+    
+    # Cost
+    unit_cost = Column(Float, nullable=True)
+    extended_cost = Column(Float, nullable=True)
+    
+    # Effectivity
+    effective_from = Column(Date, nullable=True)
+    effective_to = Column(Date, nullable=True)
+    
+    # Engineering Info
+    notes = Column(Text, nullable=True)
+    specification_notes = Column(Text, nullable=True)
+    
+    # Change tracking
+    change_order_id = Column(Integer, nullable=True)
+    change_type = Column(String(50), nullable=True)
 
-    # Relationships
-    bom = relationship("BOMHeader", back_populates="components")
+    # Relationships with overlaps parameter
+    bom_header = relationship("BOMHeader", foreign_keys=[bom_id], overlaps="components")
     component = relationship("Material", foreign_keys=[component_id])
+    alternates = relationship(
+        "BOMAlternate", 
+        foreign_keys="BOMAlternate.component_line_id", 
+        cascade="all, delete-orphan",
+        overlaps="component_line"
+    )
+    substitutes = relationship(
+        "BOMSubstitute", 
+        foreign_keys="BOMSubstitute.component_line_id", 
+        cascade="all, delete-orphan",
+        overlaps="component_line"
+    )
+
+    def __repr__(self):
+        return f"<BOMComponent(seq={self.sequence}, qty={self.quantity})>"
 
 
-class LayerComposition(Base):
-    __tablename__ = "layer_compositions"
+class BOMRevisionHistory(Base):
+    """Track BOM Revision History"""
+    __tablename__ = "bom_revision_history"
 
     id = Column(Integer, primary_key=True, index=True)
     bom_id = Column(Integer, ForeignKey("bom_headers.id"), nullable=False)
-    layer_name = Column(String(10), nullable=False)
-    material_id = Column(Integer, ForeignKey("materials.id"), nullable=False)
-    percentage = Column(Float, nullable=False)
-    calculated_weight = Column(Float)
-    sequence = Column(Integer, default=0)
+    
+    revision_number = Column(String(20), nullable=False)
+    revision_date = Column(DateTime, server_default=func.now())
+    
+    change_description = Column(Text, nullable=False)
+    reason_for_change = Column(Text, nullable=True)
+    
+    changed_by = Column(Integer, nullable=True)
+    approved_by = Column(Integer, nullable=True)
+    
+    changes_summary = Column(Text, nullable=True)
+    
+    # Relationship
+    bom_header = relationship("BOMHeader", foreign_keys=[bom_id])
 
-    # Relationships
-    bom = relationship("BOMHeader", back_populates="layer_composition")
-    material = relationship("Material")
 
-    __table_args__ = (
-        UniqueConstraint('bom_id', 'layer_name', name='_bom_layer_uc'),
-    )
-
-
-class BOMVersion(Base):
-    __tablename__ = "bom_versions"
+class BOMChangeOrder(Base):
+    """Engineering Change Order (ECO/ECN)"""
+    __tablename__ = "bom_change_orders"
 
     id = Column(Integer, primary_key=True, index=True)
-    bom_id = Column(Integer, ForeignKey("bom_headers.id"), nullable=False)
-    version = Column(String(20), nullable=False)
-    changes_summary = Column(Text)
-    effective_date = Column(DateTime)
-    is_active = Column(Boolean, default=False)
-    created_by = Column(Integer, ForeignKey("users.id"))
-    created_at = Column(DateTime, default=datetime.utcnow)
+    
+    eco_number = Column(String(50), unique=True, nullable=False, index=True)
+    eco_type = Column(String(50), default="ECO")
+    
+    title = Column(String(200), nullable=False)
+    description = Column(Text, nullable=True)
+    reason = Column(Text, nullable=True)
+    
+    status = Column(String(50), default="Proposed")
+    priority = Column(String(20), default="Medium")
+    
+    affected_bom_count = Column(Integer, default=0)
+    
+    proposed_date = Column(Date, nullable=True)
+    target_implementation_date = Column(Date, nullable=True)
+    actual_implementation_date = Column(Date, nullable=True)
+    
+    initiated_by = Column(Integer, nullable=True)
+    assigned_to = Column(Integer, nullable=True)
+    approved_by = Column(Integer, nullable=True)
+    
+    created_at = Column(DateTime, server_default=func.now())
+    updated_at = Column(DateTime, onupdate=func.now())
 
-    # Relationships
-    bom = relationship("BOMHeader", back_populates="versions")
 
-    __table_args__ = (
-        UniqueConstraint('bom_id', 'version', name='_bom_version_uc'),
-    )
+class BOMAlternate(Base):
+    """Alternate Components"""
+    __tablename__ = "bom_alternates"
+
+    id = Column(Integer, primary_key=True, index=True)
+    component_line_id = Column(Integer, ForeignKey("bom_components.id"), nullable=False)
+    alternate_material_id = Column(Integer, ForeignKey("materials.id"), nullable=False)
+    
+    priority = Column(Integer, default=1)
+    notes = Column(Text, nullable=True)
+    
+    # Relationships with overlaps
+    component_line = relationship("BOMComponent", foreign_keys=[component_line_id], overlaps="alternates")
+    alternate_material = relationship("Material", foreign_keys=[alternate_material_id])
+
+
+class BOMSubstitute(Base):
+    """Substitute Components"""
+    __tablename__ = "bom_substitutes"
+
+    id = Column(Integer, primary_key=True, index=True)
+    component_line_id = Column(Integer, ForeignKey("bom_components.id"), nullable=False)
+    substitute_material_id = Column(Integer, ForeignKey("materials.id"), nullable=False)
+    
+    conversion_factor = Column(Float, default=1.0)
+    notes = Column(Text, nullable=True)
+    
+    effective_from = Column(Date, nullable=True)
+    effective_to = Column(Date, nullable=True)
+    
+    # Relationships with overlaps
+    component_line = relationship("BOMComponent", foreign_keys=[component_line_id], overlaps="substitutes")
+    substitute_material = relationship("Material", foreign_keys=[substitute_material_id])
+
+
+class BOMWhereUsed(Base):
+    """Where-Used Cache"""
+    __tablename__ = "bom_where_used"
+
+    id = Column(Integer, primary_key=True, index=True)
+    component_id = Column(Integer, ForeignKey("materials.id"), nullable=False, index=True)
+    parent_bom_id = Column(Integer, ForeignKey("bom_headers.id"), nullable=False, index=True)
+    
+    level = Column(Integer, default=1)
+    quantity_required = Column(Float, nullable=True)
+    
+    last_updated = Column(DateTime, server_default=func.now())

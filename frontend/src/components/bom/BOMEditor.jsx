@@ -1,0 +1,531 @@
+import { useState, useCallback } from 'react';
+import { Plus, Trash2, Edit2, Save, X, ChevronDown, TrendingUp } from 'lucide-react';
+import { bomService } from '../../services/bomService';
+import Modal from '../shared/Modal';
+import StatusBadge from '../shared/StatusBadge';
+import { formatCurrency } from '../../utils/formatters';
+
+export default function BOMEditor({ bomId, bom, onComponentsChanged, readOnly = false }) {
+  const [components, setComponents] = useState(bom?.components || []);
+  const [editingId, setEditingId] = useState(null);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [editFormData, setEditFormData] = useState(null);
+  const [expandedComponent, setExpandedComponent] = useState(null);
+  const [allMaterials, setAllMaterials] = useState([]);
+  const [loadingMaterials, setLoadingMaterials] = useState(false);
+  const [unsavedChanges, setUnsavedChanges] = useState(false);
+
+  // Load available materials for dropdown
+  const loadMaterials = useCallback(async () => {
+    if (loadingMaterials || allMaterials.length > 0) return;
+    setLoadingMaterials(true);
+    try {
+      // Would load from API - using mock for now
+      console.log('Loading materials list...');
+    } catch (err) {
+      console.error('Error loading materials:', err);
+    } finally {
+      setLoadingMaterials(false);
+    }
+  }, [loadingMaterials, allMaterials.length]);
+
+  // Add new component
+  const handleAddComponent = async (formData) => {
+    try {
+      const newComponent = {
+        component_id: formData.component_id,
+        sequence: (Math.max(...components.map(c => c.sequence || 0)) || 0) + 10,
+        quantity: parseFloat(formData.quantity),
+        uom: formData.uom,
+        scrap_percent: parseFloat(formData.scrap_percent) || 0,
+        is_optional: formData.is_optional || false,
+        notes: formData.notes || null,
+        alternates: [],
+        substitutes: []
+      };
+
+      const updatedComponents = [...components, newComponent];
+      setComponents(updatedComponents);
+      setUnsavedChanges(true);
+      setShowAddModal(false);
+
+      // Save to backend
+      await saveComponentChanges(updatedComponents);
+    } catch (err) {
+      console.error('Error adding component:', err);
+      alert('Error adding component: ' + err.message);
+    }
+  };
+
+  // Edit component
+  const handleEditComponent = (component) => {
+    setEditingId(component.id || component.component_id);
+    setEditFormData({ ...component });
+  };
+
+  // Save edited component
+  const handleSaveEdit = async (updatedData) => {
+    try {
+      const updatedComponents = components.map(c =>
+        (c.id === editingId || c.component_id === editingId)
+          ? { ...c, ...updatedData }
+          : c
+      );
+      setComponents(updatedComponents);
+      setEditingId(null);
+      setEditFormData(null);
+      setUnsavedChanges(true);
+
+      // Save to backend
+      await saveComponentChanges(updatedComponents);
+    } catch (err) {
+      console.error('Error saving component:', err);
+      alert('Error saving component: ' + err.message);
+    }
+  };
+
+  // Remove component
+  const handleRemoveComponent = async (componentId) => {
+    if (!window.confirm('Remove this component from BOM?')) return;
+
+    try {
+      const updatedComponents = components.filter(c => c.id !== componentId && c.component_id !== componentId);
+      setComponents(updatedComponents);
+      setUnsavedChanges(true);
+
+      // Save to backend
+      await saveComponentChanges(updatedComponents);
+    } catch (err) {
+      console.error('Error removing component:', err);
+      alert('Error removing component: ' + err.message);
+    }
+  };
+
+  // Save all changes to backend
+  const saveComponentChanges = async (updatedComponents) => {
+    try {
+      const bomUpdate = {
+        components: updatedComponents.map(c => ({
+          component_id: c.component_id,
+          sequence: c.sequence,
+          quantity: c.quantity,
+          uom: c.uom,
+          scrap_percent: c.scrap_percent,
+          is_optional: c.is_optional,
+          notes: c.notes
+        }))
+      };
+
+      // Call backend to update BOM and create revision
+      await bomService.updateBOM(bomId, bomUpdate);
+      setUnsavedChanges(false);
+
+      if (onComponentsChanged) {
+        onComponentsChanged(updatedComponents);
+      }
+
+      alert('✅ BOM updated and revision saved!');
+    } catch (err) {
+      console.error('Error saving changes:', err);
+      throw err;
+    }
+  };
+
+  // Calculate component cost
+  const calculateComponentCost = (component) => {
+    const qty = component.quantity || 1;
+    const scrapAdjusted = quantity * (1 + (component.scrap_percent || 0) / 100);
+    const unitCost = component.unit_cost || 0;
+    return scrapAdjusted * unitCost;
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header with unsaved indicator */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold text-slate-900">BOM Components</h2>
+          {unsavedChanges && (
+            <p className="text-sm text-amber-600 font-medium">Unsaved changes (will auto-save)</p>
+          )}
+        </div>
+        {!readOnly && (
+          <button
+            onClick={() => {
+              loadMaterials();
+              setShowAddModal(true);
+            }}
+            className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all flex items-center gap-2"
+          >
+            <Plus size={16} /> Add Component
+          </button>
+        )}
+      </div>
+
+      {/* Components Table */}
+      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+        {components.length === 0 ? (
+          <div className="p-8 text-center text-slate-500">
+            <p>No components in this BOM yet. Click "Add Component" to get started.</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-gradient-to-r from-slate-50 to-slate-100 border-b border-slate-200">
+                <tr>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-slate-900">Seq</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-slate-900">Component</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-slate-900">Quantity</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-slate-900">Scrap %</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-slate-900">Type</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-slate-900">Unit Cost</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-slate-900">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {components.map((comp, idx) => (
+                  <tr key={comp.id || idx} className="hover:bg-slate-50 transition-colors">
+                    <td className="px-6 py-4 text-sm font-mono text-slate-600">{comp.sequence}</td>
+                    <td className="px-6 py-4 text-sm">
+                      <button
+                        onClick={() => setExpandedComponent(expandedComponent === idx ? null : idx)}
+                        className="flex items-center gap-2 text-indigo-600 hover:text-indigo-700 font-medium"
+                      >
+                        {comp.component_code} - {comp.component_name}
+                        <ChevronDown size={16} className={expandedComponent === idx ? 'rotate-180' : ''} />
+                      </button>
+                    </td>
+                    <td className="px-6 py-4 text-sm font-semibold text-slate-900">
+                      {comp.quantity} {comp.uom}
+                    </td>
+                    <td className="px-6 py-4 text-sm">
+                      <span className={comp.scrap_percent > 0 ? 'text-amber-600 font-medium' : 'text-slate-600'}>
+                        {comp.scrap_percent}%
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 text-sm">
+                      <StatusBadge status={comp.component_material_type} />
+                    </td>
+                    <td className="px-6 py-4 text-sm font-mono font-bold">
+                      {formatCurrency(comp.unit_cost || 0)}
+                    </td>
+                    <td className="px-6 py-4 text-sm">
+                      {!readOnly ? (
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => handleEditComponent(comp)}
+                            className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                            title="Edit component"
+                          >
+                            <Edit2 size={16} />
+                          </button>
+                          <button
+                            onClick={() => handleRemoveComponent(comp.id)}
+                            className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            title="Remove component"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-slate-500 text-xs">Read-only</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Expanded Component Details */}
+      {expandedComponent !== null && components[expandedComponent] && (
+        <ComponentDetails
+          component={components[expandedComponent]}
+          onEdit={() => handleEditComponent(components[expandedComponent])}
+          onClose={() => setExpandedComponent(null)}
+        />
+      )}
+
+      {/* Add Component Modal */}
+      {showAddModal && (
+        <AddComponentModal
+          onClose={() => setShowAddModal(false)}
+          onAdd={handleAddComponent}
+          existingComponents={components}
+        />
+      )}
+
+      {/* Edit Component Modal */}
+      {editingId && editFormData && (
+        <EditComponentModal
+          component={editFormData}
+          onClose={() => {
+            setEditingId(null);
+            setEditFormData(null);
+          }}
+          onSave={handleSaveEdit}
+        />
+      )}
+
+      {/* BOM Summary */}
+      <div className="grid grid-cols-3 gap-4">
+        <div className="bg-gradient-to-br from-indigo-50 to-indigo-100 rounded-xl p-4 border border-indigo-200">
+          <p className="text-sm text-indigo-700 font-medium">Total Components</p>
+          <p className="text-2xl font-bold text-indigo-900">{components.length}</p>
+        </div>
+        <div className="bg-gradient-to-br from-amber-50 to-amber-100 rounded-xl p-4 border border-amber-200">
+          <p className="text-sm text-amber-700 font-medium">Avg Scrap %</p>
+          <p className="text-2xl font-bold text-amber-900">
+            {components.length > 0
+              ? (components.reduce((sum, c) => sum + (c.scrap_percent || 0), 0) / components.length).toFixed(1)
+              : '0'}%
+          </p>
+        </div>
+        <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 rounded-xl p-4 border border-emerald-200">
+          <p className="text-sm text-emerald-700 font-medium">Total Material Cost</p>
+          <p className="text-2xl font-bold text-emerald-900">
+            {formatCurrency(
+              components.reduce((sum, c) => sum + (c.unit_cost || 0) * (c.quantity || 1), 0)
+            )}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Component Details Panel
+function ComponentDetails({ component, onEdit, onClose }) {
+  return (
+    <div className="bg-gradient-to-r from-indigo-50 to-blue-50 rounded-2xl border-2 border-indigo-200 p-6">
+      <div className="flex items-start justify-between mb-4">
+        <div>
+          <h3 className="text-lg font-bold text-slate-900">{component.component_name}</h3>
+          <p className="text-sm text-slate-600">{component.component_code}</p>
+        </div>
+        <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
+          <X size={20} />
+        </button>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <p className="text-xs text-slate-600 font-semibold uppercase">Quantity</p>
+          <p className="text-lg font-bold text-slate-900">{component.quantity} {component.uom}</p>
+        </div>
+        <div>
+          <p className="text-xs text-slate-600 font-semibold uppercase">Material Type</p>
+          <p className="text-lg font-bold text-slate-900">{component.component_material_type}</p>
+        </div>
+        <div>
+          <p className="text-xs text-slate-600 font-semibold uppercase">Scrap %</p>
+          <p className="text-lg font-bold text-slate-900">{component.scrap_percent}%</p>
+        </div>
+        <div>
+          <p className="text-xs text-slate-600 font-semibold uppercase">Unit Cost</p>
+          <p className="text-lg font-bold text-slate-900">{formatCurrency(component.unit_cost || 0)}</p>
+        </div>
+      </div>
+
+      {component.notes && (
+        <div className="mt-4 p-4 bg-white rounded-lg border border-slate-200">
+          <p className="text-xs text-slate-600 font-semibold uppercase mb-2">Notes</p>
+          <p className="text-slate-700">{component.notes}</p>
+        </div>
+      )}
+
+      <div className="mt-4 flex gap-2">
+        <button
+          onClick={onEdit}
+          className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
+        >
+          <Edit2 size={16} /> Edit Component
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// Add Component Modal
+function AddComponentModal({ onClose, onAdd, existingComponents }) {
+  const [formData, setFormData] = useState({
+    component_id: '',
+    quantity: 1,
+    uom: 'PC',
+    scrap_percent: 0,
+    is_optional: false,
+    notes: ''
+  });
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    onAdd(formData);
+  };
+
+  return (
+    <Modal isOpen={true} onClose={onClose}>
+      <div className="bg-white rounded-2xl p-8 max-w-lg w-full">
+        <h2 className="text-2xl font-bold text-slate-900 mb-6">Add Component</h2>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">
+              Component Material
+            </label>
+            <input
+              type="text"
+              placeholder="Search material..."
+              value={formData.component_id}
+              onChange={(e) => setFormData({ ...formData, component_id: e.target.value })}
+              className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Quantity</label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={formData.quantity}
+                onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
+                className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">UOM</label>
+              <input
+                type="text"
+                value={formData.uom}
+                onChange={(e) => setFormData({ ...formData, uom: e.target.value })}
+                className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">Scrap %</label>
+            <input
+              type="number"
+              step="0.1"
+              min="0"
+              max="100"
+              value={formData.scrap_percent}
+              onChange={(e) => setFormData({ ...formData, scrap_percent: e.target.value })}
+              className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">Notes</label>
+            <textarea
+              value={formData.notes}
+              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+              className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              rows="3"
+            />
+          </div>
+
+          <div className="flex gap-3 pt-4">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 px-4 py-2 border border-slate-200 text-slate-700 rounded-lg font-medium hover:bg-slate-50 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2"
+            >
+              <Plus size={16} /> Add Component
+            </button>
+          </div>
+        </form>
+      </div>
+    </Modal>
+  );
+}
+
+// Edit Component Modal
+function EditComponentModal({ component, onClose, onSave }) {
+  const [formData, setFormData] = useState(component);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    onSave(formData);
+  };
+
+  return (
+    <Modal isOpen={true} onClose={onClose}>
+      <div className="bg-white rounded-2xl p-8 max-w-lg w-full">
+        <h2 className="text-2xl font-bold text-slate-900 mb-6">Edit Component</h2>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
+            <p className="text-sm text-slate-600 font-medium">{component.component_name}</p>
+            <p className="text-xs text-slate-500">{component.component_code}</p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Quantity</label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={formData.quantity}
+                onChange={(e) => setFormData({ ...formData, quantity: parseFloat(e.target.value) })}
+                className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Scrap %</label>
+              <input
+                type="number"
+                step="0.1"
+                min="0"
+                max="100"
+                value={formData.scrap_percent}
+                onChange={(e) => setFormData({ ...formData, scrap_percent: parseFloat(e.target.value) })}
+                className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">Notes</label>
+            <textarea
+              value={formData.notes || ''}
+              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+              className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              rows="3"
+            />
+          </div>
+
+          <div className="flex gap-3 pt-4">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 px-4 py-2 border border-slate-200 text-slate-700 rounded-lg font-medium hover:bg-slate-50 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
+            >
+              <Save size={16} /> Save Changes
+            </button>
+          </div>
+        </form>
+      </div>
+    </Modal>
+  );
+}

@@ -34,8 +34,9 @@ function App() {
         {/* REMOVED <BrowserRouter> - it's in main.jsx instead */}
         <Routes>
           <Route path="/login" element={<Login />} />
-          
-          <Route path="/" element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
+          <Route path="/" element={
+              <DashboardLayout />
+          }>
             <Route index element={<Dashboard />} />
             <Route path="home" element={<Home />} />
             <Route path="leads" element={<Leads />} />

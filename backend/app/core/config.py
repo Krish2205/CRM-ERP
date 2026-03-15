@@ -1,37 +1,34 @@
 from pydantic_settings import BaseSettings
-from typing import List
-from pydantic import ConfigDict
-
+from typing import Optional
 
 class Settings(BaseSettings):
-    PROJECT_NAME: str = "BOPP ERP System"
-    API_V1_PREFIX: str = "/api/v1"
+    """Application settings"""
     
     # Database
-    database_host: str
-    database_port: int
-    database_name: str
-    database_user: str
-    database_password: str
-
-    DATABASE_URL: str
+    DATABASE_URL: str = "sqlite:///./bopp_erp.db"
+    
+    # PostgreSQL specific (optional for SQLite)
+    DATABASE_HOST: Optional[str] = None
+    DATABASE_PORT: Optional[int] = None
+    DATABASE_NAME: Optional[str] = None
+    DATABASE_USER: Optional[str] = None
+    DATABASE_PASSWORD: Optional[str] = None
     
     # Security
-    SECRET_KEY: str
+    SECRET_KEY: str = "your-secret-key-here-change-in-production"
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     
     # CORS
-    ALLOWED_ORIGINS: str
+    ALLOWED_ORIGINS: str = "http://localhost:5173"
+    
+    # Application
+    APP_NAME: str = "BOPP ERP System"
+    DEBUG: bool = True
+    
+    class Config:
+        env_file = ".env"
+        case_sensitive = False
 
-    model_config = ConfigDict(
-        env_file=".env",
-        extra="ignore"
-    )
-
-    @property
-    def origins(self) -> List[str]:
-        return [origin.strip() for origin in self.ALLOWED_ORIGINS.split(",")]
-
-
+# Create settings instance
 settings = Settings()
