@@ -17,6 +17,7 @@ class Material(Base):
     image_url = Column(String(500), nullable=True)
     notes = Column(Text, nullable=True)
     is_active = Column(Boolean, default=True, nullable=False)
+    is_configurable = Column(Boolean, default=False, nullable=False)  # Can this product be configured?
     
     created_at = Column(DateTime, server_default=func.now(), nullable=False)
     updated_at = Column(DateTime, onupdate=func.now(), nullable=True)

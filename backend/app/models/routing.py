@@ -18,7 +18,7 @@ class RoutingStep(Base):
     is_active = Column(Boolean, default=True)
 
     # Relationships
-    bom = relationship("BOMHeader", back_populates="routing_steps")
+    bom = relationship("BOMHeader")
     work_center = relationship("WorkCenter")
     machine = relationship("Machine")
 

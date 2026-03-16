@@ -70,12 +70,8 @@ class BOMHeader(Base):
         cascade="all, delete-orphan",
         overlaps="bom_header"
     )
-    routing_steps = relationship(
-        "RoutingStep",
-        foreign_keys="RoutingStep.bom_id",
-        cascade="all, delete-orphan",
-        back_populates="bom"
-    )
+    # routing_steps relationship will be added after RoutingStep is imported
+    # This avoids circular import issues
 
     def __repr__(self):
         return f"<BOMHeader(number='{self.bom_number}', rev='{self.revision}')>"

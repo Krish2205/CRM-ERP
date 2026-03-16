@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { Plus, Trash2, Edit2, Save, X, ChevronDown, TrendingUp } from 'lucide-react';
+import { Plus, Trash2, Edit2, Save, X, ChevronDown, TrendingUp, Settings } from 'lucide-react';
 import { bomService } from '../../services/bomService';
 import Modal from '../shared/Modal';
 import StatusBadge from '../shared/StatusBadge';
@@ -356,7 +356,8 @@ function AddComponentModal({ onClose, onAdd, existingComponents }) {
     uom: 'PC',
     scrap_percent: 0,
     is_optional: false,
-    notes: ''
+    notes: '',
+    characteristics: {}
   });
 
   const handleSubmit = (e) => {
@@ -366,50 +367,54 @@ function AddComponentModal({ onClose, onAdd, existingComponents }) {
 
   return (
     <Modal isOpen={true} onClose={onClose}>
-      <div className="bg-white rounded-2xl p-8 max-w-lg w-full">
+      <div className="bg-white rounded-2xl p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         <h2 className="text-2xl font-bold text-slate-900 mb-6">Add Component</h2>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Material Selection */}
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">
-              Component Material
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
+              📦 Component Material
             </label>
             <input
               type="text"
-              placeholder="Search material..."
+              placeholder="Material code or name..."
               value={formData.component_id}
               onChange={(e) => setFormData({ ...formData, component_id: e.target.value })}
-              className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
               required
             />
+            <p className="text-xs text-slate-500 mt-1">Example: RM-PP-001, SF-FILM-001</p>
           </div>
 
+          {/* Quantity and UOM */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">Quantity</label>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">Quantity</label>
               <input
                 type="number"
                 step="0.01"
                 min="0"
                 value={formData.quantity}
                 onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
-                className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                 required
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">UOM</label>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">UOM</label>
               <input
                 type="text"
                 value={formData.uom}
                 onChange={(e) => setFormData({ ...formData, uom: e.target.value })}
-                className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
               />
             </div>
           </div>
 
+          {/* Scrap Percentage */}
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">Scrap %</label>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">Scrap %</label>
             <input
               type="number"
               step="0.1"
@@ -417,31 +422,57 @@ function AddComponentModal({ onClose, onAdd, existingComponents }) {
               max="100"
               value={formData.scrap_percent}
               onChange={(e) => setFormData({ ...formData, scrap_percent: e.target.value })}
-              className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
             />
           </div>
 
+          {/* Characteristics Section */}
+          <div className="border-t-2 border-slate-200 pt-6">
+            <h3 className="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
+              <Settings size={16} className="text-indigo-600" />
+              Component Characteristics
+            </h3>
+            <CharacteristicsSelector
+              characteristics={formData.characteristics}
+              onChange={(chars) => setFormData({ ...formData, characteristics: chars })}
+            />
+          </div>
+
+          {/* Notes */}
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">Notes</label>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">Notes</label>
             <textarea
               value={formData.notes}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-              className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              rows="3"
+              className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              rows="2"
+              placeholder="Optional notes about this component..."
             />
           </div>
 
-          <div className="flex gap-3 pt-4">
+          {/* Optional Flag */}
+          <label className="flex items-center gap-3">
+            <input
+              type="checkbox"
+              checked={formData.is_optional}
+              onChange={(e) => setFormData({ ...formData, is_optional: e.target.checked })}
+              className="w-4 h-4 accent-indigo-600 rounded"
+            />
+            <span className="text-sm font-medium text-slate-700">Optional Component</span>
+          </label>
+
+          {/* Actions */}
+          <div className="flex gap-3 pt-4 border-t border-slate-200">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 px-4 py-2 border border-slate-200 text-slate-700 rounded-lg font-medium hover:bg-slate-50 transition-colors"
+              className="flex-1 px-4 py-3 border border-slate-300 text-slate-700 rounded-lg font-medium hover:bg-slate-50 transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2"
+              className="flex-1 px-4 py-3 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-lg font-medium hover:shadow-lg transition-all flex items-center justify-center gap-2"
             >
               <Plus size={16} /> Add Component
             </button>

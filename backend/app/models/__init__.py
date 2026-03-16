@@ -8,6 +8,16 @@ from app.models.bom import (
     BOMSubstitute,
     BOMWhereUsed
 )
+from app.models.characteristics import (
+    Characteristic,
+    CharacteristicValue,
+    ProductCharacteristic,
+    SuperBOM,
+    SuperBOMComponent,
+    BOMConfiguration,
+    ConfigurationBOM,
+    ConfigurationBOMComponent
+)
 from app.models.user import User
 
 __all__ = [
@@ -19,5 +29,13 @@ __all__ = [
     "BOMAlternate",
     "BOMSubstitute",
     "BOMWhereUsed",
+    "Characteristic",
+    "CharacteristicValue",
+    "ProductCharacteristic",
+    "SuperBOM",
+    "SuperBOMComponent",
+    "BOMConfiguration",
+    "ConfigurationBOM",
+    "ConfigurationBOMComponent",
     "User"
 ]
