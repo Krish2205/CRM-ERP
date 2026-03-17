@@ -1,6 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
+from sqlalchemy import and_
 from typing import List, Optional
+from datetime import datetime
 from app.db.session import get_db
 from app.core.security import get_current_user
 from app.schemas.bom import (
@@ -8,6 +10,7 @@ from app.schemas.bom import (
     BOMHeaderDetailResponse, BOMTreeNode, BOMRevisionCreate,
     BOMRevisionResponse, BOMComparisonResult, BOMWhereUsedResponse
 )
+from app.models import BOMHeader, BOMComponent, BOMRevisionHistory
 from app.services.bom_service import BOMService
 
 router = APIRouter()
@@ -747,3 +750,394 @@ def approve_bom(
         "updated_at": bom.updated_at,
         "approved_at": bom.approved_at
     }
+
+
+# ==================== BOM VERSIONING & MODIFICATION ====================
+
+@router.post("/{bom_id}/create-version", response_model=dict)
+def create_new_bom_version(
+    bom_id: int,
+    version_request: dict,
+    db: Session = Depends(get_db),
+    current_user: int = Depends(get_current_user)
+):
+    """
+    Create a new version of an existing BOM by cloning it.
+    Use this when you want to modify an existing BOM while keeping revision history.
+    """
+    try:
+        bom = db.query(BOMHeader).filter(BOMHeader.id == bom_id).first()
+        
+        if not bom:
+            raise HTTPException(status_code=404, detail="BOM not found")
+        
+        # Calculate next revision letter
+        if len(bom.revision) == 1 and bom.revision.isalpha():
+            next_revision = chr(ord(bom.revision) + 1)
+        else:
+            next_revision = bom.revision + ".1"
+        
+        # Create new BOM version
+        new_bom = BOMHeader(
+            bom_number=bom.bom_number,
+            revision=next_revision,
+            bom_name=bom.bom_name,
+            material_id=bom.material_id,
+            bom_type=bom.bom_type,
+            status="Draft",
+            output_qty=bom.output_qty,
+            output_uom=bom.output_uom,
+            batch_size=bom.batch_size,
+            effectivity_type=bom.effectivity_type,
+            effective_from=bom.effective_from,
+            effective_to=bom.effective_to,
+            serial_from=bom.serial_from,
+            serial_to=bom.serial_to,
+            standard_cost=bom.standard_cost,
+            process_scrap_percent=bom.process_scrap_percent,
+            setup_time_hours=bom.setup_time_hours,
+            cycle_time_hours=bom.cycle_time_hours,
+            drawing_number=bom.drawing_number,
+            drawing_revision=bom.drawing_revision,
+            specification=bom.specification,
+            notes=bom.notes,
+            process_notes=bom.process_notes,
+            is_primary=False,  # New version is not primary until approved
+            is_configurable=bom.is_configurable,
+            is_phantom=bom.is_phantom,
+            is_active=True,
+            created_by=current_user
+        )
+        
+        db.add(new_bom)
+        db.flush()
+        
+        # Clone components
+        for comp in bom.components:
+            new_comp = BOMComponent(
+                bom_id=new_bom.id,
+                component_id=comp.component_id,
+                sequence=comp.sequence,
+                find_number=comp.find_number,
+                reference_designator=comp.reference_designator,
+                quantity=comp.quantity,
+                uom=comp.uom,
+                quantity_per_assembly=comp.quantity_per_assembly,
+                scrap_percent=comp.scrap_percent,
+                yield_percent=comp.yield_percent,
+                is_critical=comp.is_critical,
+                is_optional=comp.is_optional,
+                is_phantom=comp.is_phantom,
+                component_type=comp.component_type,
+                unit_cost=comp.unit_cost,
+                extended_cost=comp.extended_cost,
+                effective_from=comp.effective_from,
+                effective_to=comp.effective_to,
+                notes=comp.notes,
+                specification_notes=comp.specification_notes
+            )
+            db.add(new_comp)
+        
+        db.commit()
+        db.refresh(new_bom)
+        
+        # Record revision history
+        revision_record = BOMRevisionHistory(
+            bom_id=bom_id,
+            revision_number=next_revision,
+            change_description=version_request.get("change_description", f"Created version {next_revision}"),
+            reason_for_change=version_request.get("reason_for_change", ""),
+            changed_by=current_user,
+            changes_summary=f"Cloned from revision {bom.revision}"
+        )
+        db.add(revision_record)
+        db.commit()
+        
+        return {
+            "status": "✅ New version created",
+            "new_bom_id": new_bom.id,
+            "new_revision": next_revision,
+            "message": f"BOM {bom.bom_number} version {next_revision} created from {bom.revision}"
+        }
+    
+    except HTTPException as e:
+        raise e
+    except Exception as e:
+        import traceback
+        print(f"❌ Version creation error: {str(e)}")
+        print(traceback.format_exc())
+        raise HTTPException(status_code=500, detail=f"Failed to create version: {str(e)}")
+
+
+@router.post("/{bom_id}/modify-components", response_model=dict)
+def modify_bom_components(
+    bom_id: int,
+    modification_request: dict,
+    db: Session = Depends(get_db),
+    current_user: int = Depends(get_current_user)
+):
+    """
+    Modify components of a BOM and auto-save revision history.
+    The BOM must be in Draft status to be modified.
+    """
+    try:
+        bom = db.query(BOMHeader).filter(BOMHeader.id == bom_id).first()
+        
+        if not bom:
+            raise HTTPException(status_code=404, detail="BOM not found")
+        
+        if bom.status != "Draft":
+            raise HTTPException(status_code=400, detail=f"Cannot modify BOM with status {bom.status}. Only Draft BOMs can be modified.")
+        
+        changes = modification_request.get("changes", [])
+        change_description = modification_request.get("change_description", "Component modifications")
+        
+        if not changes:
+            raise HTTPException(status_code=400, detail="No changes provided")
+        
+        summary_changes = []
+        
+        # Process each change
+        for change in changes:
+            action = change.get("action")  # "add", "update", "delete"
+            comp_id = change.get("component_id")
+            line_id = change.get("line_id")  # For existing components
+            
+            if action == "add":
+                # Add new component
+                max_seq = max([c.sequence for c in bom.components], default=0) or 0
+                new_component = BOMComponent(
+                    bom_id=bom_id,
+                    component_id=comp_id,
+                    sequence=max_seq + 10,
+                    quantity=change.get("quantity", 1),
+                    uom=change.get("uom", "PC"),
+                    scrap_percent=change.get("scrap_percent", 0),
+                    is_optional=change.get("is_optional", False),
+                    notes=change.get("notes", "")
+                )
+                db.add(new_component)
+                summary_changes.append(f"Added component ID {comp_id}")
+            
+            elif action == "update" and line_id:
+                # Update existing component
+                comp = db.query(BOMComponent).filter(BOMComponent.id == line_id).first()
+                if comp:
+                    if "quantity" in change:
+                        old_qty = comp.quantity
+                        comp.quantity = change["quantity"]
+                        summary_changes.append(f"Updated component quantity: {old_qty} → {comp.quantity}")
+                    
+                    if "scrap_percent" in change:
+                        old_scrap = comp.scrap_percent
+                        comp.scrap_percent = change["scrap_percent"]
+                        summary_changes.append(f"Updated scrap %: {old_scrap} → {comp.scrap_percent}")
+                    
+                    if "is_optional" in change:
+                        comp.is_optional = change["is_optional"]
+                        summary_changes.append(f"Updated optional flag: {comp.is_optional}")
+                    
+                    if "notes" in change:
+                        comp.notes = change["notes"]
+                        summary_changes.append(f"Updated notes")
+            
+            elif action == "delete" and line_id:
+                # Delete component
+                comp = db.query(BOMComponent).filter(BOMComponent.id == line_id).first()
+                if comp:
+                    comp_name = comp.component.name if comp.component else f"ID {comp_id}"
+                    db.delete(comp)
+                    summary_changes.append(f"Deleted component: {comp_name}")
+        
+        db.commit()
+        
+        # Record in revision history
+        revision_record = BOMRevisionHistory(
+            bom_id=bom_id,
+            revision_number=bom.revision,
+            change_description=change_description,
+            reason_for_change=modification_request.get("reason_for_change", ""),
+            changed_by=current_user,
+            changes_summary=" | ".join(summary_changes)
+        )
+        db.add(revision_record)
+        db.commit()
+        
+        return {
+            "status": "✅ Components modified",
+            "bom_id": bom_id,
+            "revision": bom.revision,
+            "changes_count": len(changes),
+            "summary": " | ".join(summary_changes)
+        }
+    
+    except HTTPException as e:
+        raise e
+    except Exception as e:
+        import traceback
+        print(f"❌ Modification error: {str(e)}")
+        print(traceback.format_exc())
+        raise HTTPException(status_code=500, detail=f"Failed to modify components: {str(e)}")
+
+
+@router.get("/{bom_id}/revision-history", response_model=List[dict])
+def get_revision_history(
+    bom_id: int,
+    db: Session = Depends(get_db),
+    current_user: int = Depends(get_current_user)
+):
+    """Get complete revision history for a BOM"""
+    try:
+        revisions = db.query(BOMRevisionHistory).filter(
+            BOMRevisionHistory.bom_id == bom_id
+        ).order_by(BOMRevisionHistory.revision_date.desc()).all()
+        
+        result = []
+        for rev in revisions:
+            result.append({
+                "id": rev.id,
+                "revision": rev.revision_number,
+                "date": rev.revision_date,
+                "change_description": rev.change_description,
+                "reason": rev.reason_for_change,
+                "changed_by": rev.changed_by,
+                "changes_summary": rev.changes_summary,
+                "approved_by": rev.approved_by,
+                "timestamp": rev.revision_date.isoformat() if rev.revision_date else None
+            })
+        
+        return result
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to get revision history: {str(e)}")
+
+
+@router.post("/{bom_id}/rollback-to-revision", response_model=dict)
+def rollback_to_revision(
+    bom_id: int,
+    rollback_request: dict,
+    db: Session = Depends(get_db),
+    current_user: int = Depends(get_current_user)
+):
+    """
+    Create a new version of the BOM based on a previous revision.
+    Useful for reverting to a previous configuration when needed.
+    """
+    try:
+        source_revision = rollback_request.get("source_revision")
+        
+        if not source_revision:
+            raise HTTPException(status_code=400, detail="source_revision required")
+        
+        # Get current BOM to get basic info
+        current_bom = db.query(BOMHeader).filter(BOMHeader.id == bom_id).first()
+        if not current_bom:
+            raise HTTPException(status_code=404, detail="Current BOM not found")
+        
+        # Get source revision BOM
+        source_bom = db.query(BOMHeader).filter(
+            and_(
+                BOMHeader.bom_number == current_bom.bom_number,
+                BOMHeader.revision == source_revision
+            )
+        ).first()
+        
+        if not source_bom:
+            raise HTTPException(status_code=404, detail=f"Source revision {source_revision} not found")
+        
+        # Calculate new revision
+        if len(current_bom.revision) == 1 and current_bom.revision.isalpha():
+            new_revision = chr(ord(current_bom.revision) + 1)
+        else:
+            new_revision = current_bom.revision + ".1"
+        
+        # Create new BOM from source
+        new_bom = BOMHeader(
+            bom_number=current_bom.bom_number,
+            revision=new_revision,
+            bom_name=current_bom.bom_name,
+            material_id=current_bom.material_id,
+            bom_type=current_bom.bom_type,
+            status="Draft",
+            output_qty=source_bom.output_qty,
+            output_uom=source_bom.output_uom,
+            batch_size=source_bom.batch_size,
+            effectivity_type=source_bom.effectivity_type,
+            effective_from=source_bom.effective_from,
+            effective_to=source_bom.effective_to,
+            serial_from=source_bom.serial_from,
+            serial_to=source_bom.serial_to,
+            standard_cost=source_bom.standard_cost,
+            process_scrap_percent=source_bom.process_scrap_percent,
+            setup_time_hours=source_bom.setup_time_hours,
+            cycle_time_hours=source_bom.cycle_time_hours,
+            drawing_number=source_bom.drawing_number,
+            drawing_revision=source_bom.drawing_revision,
+            specification=source_bom.specification,
+            notes=source_bom.notes,
+            process_notes=source_bom.process_notes,
+            is_primary=False,
+            is_configurable=source_bom.is_configurable,
+            is_phantom=source_bom.is_phantom,
+            is_active=True,
+            created_by=current_user
+        )
+        
+        db.add(new_bom)
+        db.flush()
+        
+        # Clone components from source
+        for comp in source_bom.components:
+            new_comp = BOMComponent(
+                bom_id=new_bom.id,
+                component_id=comp.component_id,
+                sequence=comp.sequence,
+                find_number=comp.find_number,
+                reference_designator=comp.reference_designator,
+                quantity=comp.quantity,
+                uom=comp.uom,
+                quantity_per_assembly=comp.quantity_per_assembly,
+                scrap_percent=comp.scrap_percent,
+                yield_percent=comp.yield_percent,
+                is_critical=comp.is_critical,
+                is_optional=comp.is_optional,
+                is_phantom=comp.is_phantom,
+                component_type=comp.component_type,
+                unit_cost=comp.unit_cost,
+                extended_cost=comp.extended_cost,
+                effective_from=comp.effective_from,
+                effective_to=comp.effective_to,
+                notes=comp.notes,
+                specification_notes=comp.specification_notes
+            )
+            db.add(new_comp)
+        
+        db.commit()
+        db.refresh(new_bom)
+        
+        # Record rollback
+        revision_record = BOMRevisionHistory(
+            bom_id=bom_id,
+            revision_number=new_revision,
+            change_description=f"Rollback to revision {source_revision}",
+            reason_for_change=rollback_request.get("reason", ""),
+            changed_by=current_user,
+            changes_summary=f"Recreated from revision {source_revision}"
+        )
+        db.add(revision_record)
+        db.commit()
+        
+        return {
+            "status": "✅ Rollback successful",
+            "new_bom_id": new_bom.id,
+            "new_revision": new_revision,
+            "message": f"Created version {new_revision} from {source_revision}"
+        }
+    
+    except HTTPException as e:
+        raise e
+    except Exception as e:
+        import traceback
+        print(f"❌ Rollback error: {str(e)}")
+        print(traceback.format_exc())
+        raise HTTPException(status_code=500, detail=f"Rollback failed: {str(e)}")

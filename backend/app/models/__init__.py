@@ -18,6 +18,13 @@ from app.models.characteristics import (
     ConfigurationBOM,
     ConfigurationBOMComponent
 )
+from app.models.bom_characteristics import (
+    BOMCharacteristic,
+    BOMCharacteristicValue,
+    BOMVersion,
+    BOMVersionRevision,
+    BOMVersionComponent
+)
 from app.models.user import User
 
 __all__ = [
@@ -28,6 +35,12 @@ __all__ = [
     "BOMChangeOrder",
     "BOMAlternate",
     "BOMSubstitute",
+    "BOMWhereUsed",
+    "BOMCharacteristic",
+    "BOMCharacteristicValue",
+    "BOMVersion",
+    "BOMVersionRevision",
+    "BOMVersionComponent",
     "BOMWhereUsed",
     "Characteristic",
     "CharacteristicValue",

@@ -642,3 +642,317 @@ class BOMService:
             modified_components=modified,
             unchanged_count=unchanged
         )
+    
+    # ==================== BOM VERSIONING & REVISION MANAGEMENT ====================
+    
+    def get_bom_revisions(self, bom_number: str) -> List[BOMHeader]:
+        """Get all revisions of a BOM by number"""
+        return self.db.query(BOMHeader).filter(
+            BOMHeader.bom_number == bom_number
+        ).order_by(BOMHeader.revision.desc()).all()
+    
+    def get_revision_history(self, bom_id: int) -> List[BOMRevisionHistory]:
+        """Get revision history for a specific BOM"""
+        return self.db.query(BOMRevisionHistory).filter(
+            BOMRevisionHistory.bom_id == bom_id
+        ).order_by(BOMRevisionHistory.revision_date.desc()).all()
+    
+    def create_new_version(
+        self, 
+        source_bom_id: int,
+        change_description: str,
+        reason_for_change: Optional[str] = None,
+        created_by: Optional[int] = None
+    ) -> BOMHeader:
+        """Create a new version of an existing BOM"""
+        
+        source_bom = self.get_bom_by_id(source_bom_id)
+        if not source_bom:
+            raise HTTPException(status_code=404, detail="Source BOM not found")
+        
+        # Calculate next revision
+        next_revision = self._get_next_revision(source_bom.revision)
+        
+        # Create new BOM header
+        new_bom = BOMHeader(
+            bom_number=source_bom.bom_number,
+            revision=next_revision,
+            bom_name=source_bom.bom_name,
+            material_id=source_bom.material_id,
+            bom_type=source_bom.bom_type,
+            status="Draft",
+            output_qty=source_bom.output_qty,
+            output_uom=source_bom.output_uom,
+            batch_size=source_bom.batch_size,
+            effectivity_type=source_bom.effectivity_type,
+            effective_from=source_bom.effective_from,
+            effective_to=source_bom.effective_to,
+            serial_from=source_bom.serial_from,
+            serial_to=source_bom.serial_to,
+            process_scrap_percent=source_bom.process_scrap_percent,
+            setup_time_hours=source_bom.setup_time_hours,
+            cycle_time_hours=source_bom.cycle_time_hours,
+            drawing_number=source_bom.drawing_number,
+            drawing_revision=source_bom.drawing_revision,
+            specification=source_bom.specification,
+            notes=source_bom.notes,
+            process_notes=source_bom.process_notes,
+            is_primary=False,
+            is_configurable=source_bom.is_configurable,
+            is_phantom=source_bom.is_phantom,
+            is_active=True,
+            created_by=created_by
+        )
+        
+        self.db.add(new_bom)
+        self.db.flush()
+        
+        # Clone all components
+        for comp in source_bom.components:
+            new_comp = BOMComponent(
+                bom_id=new_bom.id,
+                component_id=comp.component_id,
+                sequence=comp.sequence,
+                find_number=comp.find_number,
+                reference_designator=comp.reference_designator,
+                quantity=comp.quantity,
+                uom=comp.uom,
+                quantity_per_assembly=comp.quantity_per_assembly,
+                scrap_percent=comp.scrap_percent,
+                yield_percent=comp.yield_percent,
+                is_critical=comp.is_critical,
+                is_optional=comp.is_optional,
+                is_phantom=comp.is_phantom,
+                component_type=comp.component_type,
+                unit_cost=comp.unit_cost,
+                extended_cost=comp.extended_cost,
+                effective_from=comp.effective_from,
+                effective_to=comp.effective_to,
+                notes=comp.notes,
+                specification_notes=comp.specification_notes,
+                change_order_id=comp.change_order_id
+            )
+            self.db.add(new_comp)
+        
+        self.db.commit()
+        self.db.refresh(new_bom)
+        
+        # Record revision history
+        self._create_revision_record(
+            bom_id=source_bom.id,
+            revision=next_revision,
+            change_description=change_description,
+            reason_for_change=reason_for_change,
+            created_by=created_by,
+            changes_summary=f"Created new version {next_revision}"
+        )
+        
+        return new_bom
+    
+    def _get_next_revision(self, current_revision: str) -> str:
+        """Calculate next revision letter or number"""
+        if len(current_revision) == 1 and current_revision.isalpha():
+            return chr(ord(current_revision) + 1)
+        elif "." in current_revision:
+            parts = current_revision.split(".")
+            base = parts[0]
+            sub = int(parts[1]) + 1 if len(parts) > 1 else 1
+            return f"{base}.{sub}"
+        else:
+            return chr(ord(current_revision) + 1)
+    
+    def _create_revision_record(
+        self,
+        bom_id: int,
+        revision: str,
+        change_description: str,
+        created_by: Optional[int] = None,
+        reason_for_change: Optional[str] = None,
+        changes_summary: Optional[str] = None
+    ) -> BOMRevisionHistory:
+        """Create a revision history record"""
+        
+        record = BOMRevisionHistory(
+            bom_id=bom_id,
+            revision_number=revision,
+            change_description=change_description,
+            reason_for_change=reason_for_change,
+            changed_by=created_by,
+            changes_summary=changes_summary
+        )
+        
+        self.db.add(record)
+        self.db.commit()
+        self.db.refresh(record)
+        
+        return record
+    
+    def compare_versions(self, bom_id_1: int, bom_id_2: int) -> Dict[str, Any]:
+        """Compare two BOM versions in detail"""
+        
+        bom1 = self.get_bom_by_id(bom_id_1)
+        bom2 = self.get_bom_by_id(bom_id_2)
+        
+        if not bom1 or not bom2:
+            raise HTTPException(status_code=404, detail="One or both BOMs not found")
+        
+        # Component comparison
+        comps1 = {c.component_id: c for c in bom1.components}
+        comps2 = {c.component_id: c for c in bom2.components}
+        
+        added = []
+        removed = []
+        modified = []
+        unchanged = 0
+        
+        # Find added
+        for comp_id in set(comps2.keys()) - set(comps1.keys()):
+            added.append({
+                "component_id": comp_id,
+                "material_code": comps2[comp_id].component.code,
+                "material_name": comps2[comp_id].component.name,
+                "quantity": comps2[comp_id].quantity,
+                "uom": comps2[comp_id].uom
+            })
+        
+        # Find removed
+        for comp_id in set(comps1.keys()) - set(comps2.keys()):
+            removed.append({
+                "component_id": comp_id,
+                "material_code": comps1[comp_id].component.code,
+                "material_name": comps1[comp_id].component.name,
+                "quantity": comps1[comp_id].quantity,
+                "uom": comps1[comp_id].uom
+            })
+        
+        # Find modified
+        for comp_id in set(comps1.keys()) & set(comps2.keys()):
+            c1, c2 = comps1[comp_id], comps2[comp_id]
+            
+            if (c1.quantity != c2.quantity or 
+                c1.uom != c2.uom or
+                c1.scrap_percent != c2.scrap_percent or
+                c1.is_optional != c2.is_optional):
+                
+                modified.append({
+                    "component_id": comp_id,
+                    "material_code": c1.component.code,
+                    "material_name": c1.component.name,
+                    "quantity_change": f"{c1.quantity} → {c2.quantity}",
+                    "scrap_change": f"{c1.scrap_percent}% → {c2.scrap_percent}%",
+                    "optional_change": f"{c1.is_optional} → {c2.is_optional}"
+                })
+            else:
+                unchanged += 1
+        
+        return {
+            "bom1_revision": bom1.revision,
+            "bom2_revision": bom2.revision,
+            "added_count": len(added),
+            "removed_count": len(removed),
+            "modified_count": len(modified),
+            "unchanged_count": unchanged,
+            "added": added,
+            "removed": removed,
+            "modified": modified,
+            "total_change_impact": len(added) + len(removed) + len(modified)
+        }
+    
+    def rollback_to_version(
+        self,
+        bom_number: str,
+        source_revision: str,
+        created_by: Optional[int] = None
+    ) -> BOMHeader:
+        """Create a new version based on a previous revision (rollback)"""
+        
+        source_bom = self.db.query(BOMHeader).filter(
+            and_(
+                BOMHeader.bom_number == bom_number,
+                BOMHeader.revision == source_revision
+            )
+        ).first()
+        
+        if not source_bom:
+            raise HTTPException(status_code=404, detail=f"BOM {bom_number} revision {source_revision} not found")
+        
+        # Get the primary/latest version to calculate next revision
+        latest = self.db.query(BOMHeader).filter(
+            BOMHeader.bom_number == bom_number
+        ).order_by(BOMHeader.revision.desc()).first()
+        
+        next_revision = self._get_next_revision(latest.revision if latest else source_revision)
+        
+        # Create new version from source
+        new_bom = BOMHeader(
+            bom_number=source_bom.bom_number,
+            revision=next_revision,
+            bom_name=source_bom.bom_name,
+            material_id=source_bom.material_id,
+            bom_type=source_bom.bom_type,
+            status="Draft",
+            output_qty=source_bom.output_qty,
+            output_uom=source_bom.output_uom,
+            batch_size=source_bom.batch_size,
+            effectivity_type=source_bom.effectivity_type,
+            effective_from=source_bom.effective_from,
+            effective_to=source_bom.effective_to,
+            serial_from=source_bom.serial_from,
+            serial_to=source_bom.serial_to,
+            process_scrap_percent=source_bom.process_scrap_percent,
+            setup_time_hours=source_bom.setup_time_hours,
+            cycle_time_hours=source_bom.cycle_time_hours,
+            drawing_number=source_bom.drawing_number,
+            drawing_revision=source_bom.drawing_revision,
+            specification=source_bom.specification,
+            notes=source_bom.notes,
+            process_notes=source_bom.process_notes,
+            is_primary=False,
+            is_configurable=source_bom.is_configurable,
+            is_phantom=source_bom.is_phantom,
+            is_active=True,
+            created_by=created_by
+        )
+        
+        self.db.add(new_bom)
+        self.db.flush()
+        
+        # Clone components from source
+        for comp in source_bom.components:
+            new_comp = BOMComponent(
+                bom_id=new_bom.id,
+                component_id=comp.component_id,
+                sequence=comp.sequence,
+                find_number=comp.find_number,
+                reference_designator=comp.reference_designator,
+                quantity=comp.quantity,
+                uom=comp.uom,
+                quantity_per_assembly=comp.quantity_per_assembly,
+                scrap_percent=comp.scrap_percent,
+                yield_percent=comp.yield_percent,
+                is_critical=comp.is_critical,
+                is_optional=comp.is_optional,
+                is_phantom=comp.is_phantom,
+                component_type=comp.component_type,
+                unit_cost=comp.unit_cost,
+                extended_cost=comp.extended_cost,
+                effective_from=comp.effective_from,
+                effective_to=comp.effective_to,
+                notes=comp.notes,
+                specification_notes=comp.specification_notes
+            )
+            self.db.add(new_comp)
+        
+        self.db.commit()
+        self.db.refresh(new_bom)
+        
+        # Record rollback
+        self._create_revision_record(
+            bom_id=new_bom.id,
+            revision=next_revision,
+            change_description=f"Rollback to revision {source_revision}",
+            created_by=created_by,
+            changes_summary=f"Recreated from revision {source_revision}"
+        )
+        
+        return new_bom
