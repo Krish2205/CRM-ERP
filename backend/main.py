@@ -5,7 +5,7 @@ from app.db.session import engine
 from app.db.base import Base
 
 # Import routers
-from app.api.v1.endpoints import auth, materials, bom, costing
+from app.api.v1.endpoints.api import api_router
 
 app = FastAPI(
     title="BOPP ERP System",
@@ -23,10 +23,7 @@ app.add_middleware(
 )
 
 # Include routers
-app.include_router(auth.router, prefix="/api/v1/auth", tags=["Authentication"])
-app.include_router(materials.router, prefix="/api/v1/materials", tags=["Materials"])
-app.include_router(bom.router, prefix="/api/v1/bom", tags=["BOM Management"])
-app.include_router(costing.router, prefix="/api/v1/costing", tags=["Costing"])
+app.include_router(api_router, prefix="/api/v1")
 
 @app.on_event("startup")
 def startup():

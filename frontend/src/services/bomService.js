@@ -95,4 +95,61 @@ export const bomService = {
     const response = await api.post(`/bom/${bomId}/lock`);
     return response.data;
   },
+
+  // ============ CHARACTERISTICS METHODS ============
+
+  // Get all characteristics for a material
+  getMaterialCharacteristics: async (materialId) => {
+    try {
+      const response = await api.get(`/bom-variants/${materialId}/characteristics`);
+      return response.data;
+    } catch (err) {
+      console.error('Error fetching characteristics:', err);
+      return [];
+    }
+  },
+
+  // Update BOM characteristics
+  updateBOMCharacteristics: async (bomId, selections) => {
+    try {
+      const response = await api.put(`/bom/${bomId}/characteristics`, { selections });
+      return response.data;
+    } catch (err) {
+      console.error('Error updating characteristics:', err);
+      throw err;
+    }
+  },
+
+  // Get BOM characteristics
+  getBOMCharacteristics: async (bomId) => {
+    try {
+      const response = await api.get(`/bom/${bomId}/characteristics`);
+      return response.data || {};
+    } catch (err) {
+      console.error('Error fetching BOM characteristics:', err);
+      return {};
+    }
+  },
+
+  // Create BOM variant with characteristics
+  createBOMVariant: async (variantData) => {
+    try {
+      const response = await api.post('/bom-variants/', variantData);
+      return response.data;
+    } catch (err) {
+      console.error('Error creating BOM variant:', err);
+      throw err;
+    }
+  },
+
+  // Get all variants for a material
+  getMaterialVariants: async (materialId) => {
+    try {
+      const response = await api.get(`/bom-variants/${materialId}`);
+      return response.data;
+    } catch (err) {
+      console.error('Error fetching variants:', err);
+      return null;
+    }
+  },
 };

@@ -10,7 +10,7 @@ from app.schemas.bom import (
     BOMHeaderDetailResponse, BOMTreeNode, BOMRevisionCreate,
     BOMRevisionResponse, BOMComparisonResult, BOMWhereUsedResponse
 )
-from app.models import BOMHeader, BOMComponent, BOMRevisionHistory
+from app.models import BOMHeader, BOMComponent, BOMRevisionHistory, BOMSelectionVariant
 from app.services.bom_service import BOMService
 
 router = APIRouter()
@@ -1141,3 +1141,143 @@ def rollback_to_revision(
         print(f"❌ Rollback error: {str(e)}")
         print(traceback.format_exc())
         raise HTTPException(status_code=500, detail=f"Rollback failed: {str(e)}")
+
+# ==================== CHARACTERISTICS MANAGEMENT ====================
+
+@router.get("/{bom_id}/characteristics", response_model=dict)
+def get_bom_characteristics(
+    bom_id: int,
+    db: Session = Depends(get_db),
+    current_user: int = Depends(get_current_user)
+):
+    """
+    Get current characteristic selections for a BOM.
+    Returns the characteristic selections for the BOM's variant.
+    """
+    try:
+        # Find the BOM
+        bom = db.query(BOMHeader).filter(BOMHeader.id == bom_id).first()
+        if not bom:
+            raise HTTPException(status_code=404, detail="BOM not found")
+        
+        # Check if this BOM has a variant with characteristics
+        variant = db.query(BOMSelectionVariant).filter(
+            BOMSelectionVariant.bom_id == bom_id
+        ).first()
+        
+        if not variant:
+            # No variant found - return empty selections
+            return {
+                "bom_id": bom_id,
+                "material_id": bom.material_id,
+                "selections": {},
+                "variant_code": None,
+                "variant_name": None,
+                "message": "No characteristic selections found for this BOM"
+            }
+        
+        return {
+            "bom_id": bom_id,
+            "material_id": bom.material_id,
+            "selections": variant.selections or {},
+            "variant_code": variant.variant_code,
+            "variant_name": variant.variant_name,
+            "variant_id": variant.id
+        }
+    
+    except HTTPException as e:
+        raise e
+    except Exception as e:
+        import traceback
+        print(f"❌ Get characteristics error: {str(e)}")
+        print(traceback.format_exc())
+        raise HTTPException(status_code=500, detail=f"Failed to get characteristics: {str(e)}")
+
+
+@router.put("/{bom_id}/characteristics", response_model=dict)
+def update_bom_characteristics(
+    bom_id: int,
+    update_request: dict,
+    db: Session = Depends(get_db),
+    current_user: int = Depends(get_current_user)
+):
+    """
+    Update characteristic selections for a BOM.
+    Creates or updates the BOMSelectionVariant record with the characteristic selections.
+    
+    Request body:
+    {
+        "selections": {"COLOR": "Red", "SIZE": "Large", ...},
+        "variant_code": "CANVAS-BAG-RED-LARGE",  # optional, auto-generated if not provided
+        "variant_name": "Red Canvas Bag - Large"  # optional
+    }
+    """
+    try:
+        from datetime import datetime
+        
+        # Get the BOM
+        bom = db.query(BOMHeader).filter(BOMHeader.id == bom_id).first()
+        if not bom:
+            raise HTTPException(status_code=404, detail="BOM not found")
+        
+        # Extract selections from request
+        selections = update_request.get("selections", {})
+        variant_code = update_request.get("variant_code")
+        variant_name = update_request.get("variant_name")
+        
+        if not selections:
+            raise HTTPException(status_code=400, detail="selections required in request body")
+        
+        # Generate variant code if not provided
+        if not variant_code:
+            # Auto-generate from material code and characteristic values
+            material = bom.material
+            material_part = material.code if material else "BOM"
+            characteristic_parts = [f"{k}-{v}".replace(" ", "-") for k, v in selections.items()]
+            variant_code = f"{material_part}-{'_'.join(characteristic_parts)}"
+        
+        # Check if variant already exists for this BOM
+        variant = db.query(BOMSelectionVariant).filter(
+            BOMSelectionVariant.bom_id == bom_id
+        ).first()
+        
+        if variant:
+            # Update existing variant
+            variant.selections = selections
+            variant.variant_code = variant_code
+            variant.variant_name = variant_name or f"{bom.material.name} - {', '.join(selections.values())}" if bom.material else "BOM Variant"
+            variant.updated_at = datetime.now()
+        else:
+            # Create new variant
+            variant = BOMSelectionVariant(
+                bom_id=bom_id,
+                material_id=bom.material_id,
+                selections=selections,
+                variant_code=variant_code,
+                variant_name=variant_name or f"{bom.material.name} - {', '.join(selections.values())}" if bom.material else "BOM Variant",
+                is_active=True,
+                created_by=current_user,
+                sequence=0
+            )
+            db.add(variant)
+        
+        db.commit()
+        db.refresh(variant)
+        
+        return {
+            "status": "✅ Characteristics updated successfully",
+            "bom_id": bom_id,
+            "variant_id": variant.id,
+            "variant_code": variant.variant_code,
+            "variant_name": variant.variant_name,
+            "selections": variant.selections,
+            "updated_at": variant.updated_at.isoformat() if variant.updated_at else None
+        }
+    
+    except HTTPException as e:
+        raise e
+    except Exception as e:
+        import traceback
+        print(f"❌ Update characteristics error: {str(e)}")
+        print(traceback.format_exc())
+        raise HTTPException(status_code=500, detail=f"Failed to update characteristics: {str(e)}")

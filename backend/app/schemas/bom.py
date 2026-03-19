@@ -234,3 +234,94 @@ class BOMWhereUsedResponse(BaseModel):
     component_name: str
     used_in_boms: List[dict] = []
     total_usage_count: int = 0
+
+
+# ==================== BOM SELECTION VARIANTS (Multi-Characteristic BOMs) ====================
+
+class CharacteristicValueResponse(BaseModel):
+    """Response for a characteristic value"""
+    id: int
+    value_code: str
+    value_description: Optional[str] = None
+    numeric_value: Optional[float] = None
+    is_default: bool = False
+    is_active: bool = True
+    
+    class Config:
+        from_attributes = True
+
+
+class MaterialCharacteristicResponse(BaseModel):
+    """Response for a material's characteristic with available values"""
+    id: int
+    product_id: int
+    char_id: int
+    char_code: str
+    char_name: str
+    data_type: str
+    unit: Optional[str] = None
+    is_required: bool = True
+    is_mandatory: bool = False
+    allow_multiple_values: bool = False
+    sequence: int = 0
+    values: List[CharacteristicValueResponse] = []
+    
+    class Config:
+        from_attributes = True
+
+
+class BOMSelectionVariantCreate(BaseModel):
+    """Create a BOM variant with characteristic selections"""
+    material_id: int
+    variant_name: Optional[str] = None
+    variant_code: Optional[str] = None  # Auto-generated if not provided
+    selections: dict  # e.g., {"COLOR": "Red", "SIZE": "Large"}
+    bom_components: List[BOMComponentCreate] = []
+    description: Optional[str] = None
+    notes: Optional[str] = None
+    bom_name: Optional[str] = None
+
+
+class BOMSelectionVariantUpdate(BaseModel):
+    """Update a BOM variant"""
+    variant_name: Optional[str] = None
+    selections: Optional[dict] = None  # Can update characteristic selections
+    description: Optional[str] = None
+    is_active: Optional[bool] = None
+
+
+class BOMSelectionVariantResponse(BaseModel):
+    """Response for a BOM selection variant"""
+    id: int
+    bom_id: int
+    material_id: int
+    variant_code: str
+    variant_name: Optional[str] = None
+    selections: dict
+    description: Optional[str] = None
+    is_active: bool = True
+    sequence: int = 0
+    material_code: Optional[str] = None
+    material_name: Optional[str] = None
+    bom_number: Optional[str] = None
+    bom_revision: Optional[str] = None
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    created_by: Optional[int] = None
+    
+    class Config:
+        from_attributes = True
+
+
+class BOMVariantSummary(BaseModel):
+    """Summary of all variants for a finished product"""
+    material_id: int
+    material_code: str
+    material_name: str
+    is_configurable: bool
+    characteristics: List[MaterialCharacteristicResponse]
+    variants: List[BOMSelectionVariantResponse]
+    total_variants: int
+    
+    class Config:
+        from_attributes = True

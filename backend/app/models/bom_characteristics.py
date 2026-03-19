@@ -152,3 +152,42 @@ class BOMVersionComponent(Base):
 
     def __repr__(self):
         return f"<BOMVersionComponent(bom_version_id={self.bom_version_id}, component_id={self.component_id})>"
+
+
+class BOMSelectionVariant(Base):
+    """
+    Explicitly stores characteristic selections for each BOM variant.
+    Links a BOM Header to its characteristic selections and the Material (finished product).
+    This allows multiple BOMs of the same finished product with different characteristics.
+    
+    Example: Canvas Bag with characteristics Color=Red, Size=Large
+    """
+    __tablename__ = "bom_selection_variants"
+
+    id = Column(Integer, primary_key=True, index=True)
+    bom_id = Column(Integer, ForeignKey("bom_headers.id", ondelete="CASCADE"), nullable=False, index=True)
+    material_id = Column(Integer, ForeignKey("materials.id", ondelete="CASCADE"), nullable=False, index=True)
+    
+    # Variant Identification
+    variant_code = Column(String(100), nullable=False)  # e.g., "CANVAS-BAG-RED-LARGE"
+    variant_name = Column(String(200), nullable=True)  # Display name
+    
+    # Characteristic Selections JSON: { "COLOR": "Red", "SIZE": "Large" }
+    selections = Column(JSON, nullable=False)
+    
+    # Metadata
+    description = Column(Text, nullable=True)
+    is_active = Column(Boolean, default=True, nullable=False)
+    sequence = Column(Integer, default=0, nullable=False)  # Display order
+    
+    # Audit fields
+    created_at = Column(DateTime, server_default=func.now(), nullable=False)
+    updated_at = Column(DateTime, onupdate=func.now(), nullable=True)
+    created_by = Column(Integer, nullable=True)
+
+    # Relationships
+    bom_header = relationship("BOMHeader", foreign_keys=[bom_id], backref="selection_variants")
+    material = relationship("Material", foreign_keys=[material_id], backref="bom_selection_variants")
+
+    def __repr__(self):
+        return f"<BOMSelectionVariant(variant='{self.variant_code}', material_id={self.material_id})>"

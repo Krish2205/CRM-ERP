@@ -23,7 +23,8 @@ from app.models.bom_characteristics import (
     BOMCharacteristicValue,
     BOMVersion,
     BOMVersionRevision,
-    BOMVersionComponent
+    BOMVersionComponent,
+    BOMSelectionVariant
 )
 from app.models.user import User
 
@@ -41,7 +42,7 @@ __all__ = [
     "BOMVersion",
     "BOMVersionRevision",
     "BOMVersionComponent",
-    "BOMWhereUsed",
+    "BOMSelectionVariant",
     "Characteristic",
     "CharacteristicValue",
     "ProductCharacteristic",

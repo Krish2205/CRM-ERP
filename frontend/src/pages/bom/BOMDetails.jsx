@@ -5,6 +5,8 @@ import { useBOMTree } from '../../hooks/useBOM';
 import CostSimulationDrawer from '../../components/bom/CostSimulationDrawer';
 import BOMEditor from '../../components/bom/BOMEditor';
 import BOMRevisionHistory from '../../components/bom/BOMRevisionHistory';
+import CharacteristicsSelector from '../../components/bom/CharacteristicsSelector';
+import CharacteristicsDisplay from '../../components/bom/CharacteristicsDisplay';
 import StatusBadge from '../../components/shared/StatusBadge';
 import { formatCurrency } from '../../utils/formatters';
 import BOMTreeRenderer from '../../components/bom/BOMTreeRenderer';
@@ -17,24 +19,33 @@ export default function BOMDetails() {
   const [activeTab, setActiveTab] = useState('editor');
   const [showSimulation, setShowSimulation] = useState(false);
   const [bomDetails, setBomDetails] = useState(null);
+  const [characteristics, setCharacteristics] = useState({});
   const [refreshKey, setRefreshKey] = useState(0);
 
   // Load full BOM details
   useEffect(() => {
     const loadBomDetails = async () => {
       try {
-        const details = await bomService.getBOMByMaterialId(id);
-        if (details) {
-          setBomDetails(details);
+        // Use the bomTree directly since it already has all BOM info
+        if (bomTree?.id) {
+          setBomDetails(bomTree);
+          
+          // Load characteristics for this BOM
+          try {
+            const chars = await bomService.getBOMCharacteristics(bomTree.id);
+            setCharacteristics(chars || {});
+          } catch (err) {
+            console.log('No characteristics found for this BOM');
+          }
         }
       } catch (err) {
         console.error('Error loading BOM details:', err);
       }
     };
-    if (bomTree?.material_id) {
+    if (bomTree?.id) {
       loadBomDetails();
     }
-  }, [bomTree?.material_id, id]);
+  }, [bomTree?.id]);
 
   if (loading) {
     return (
@@ -125,15 +136,35 @@ export default function BOMDetails() {
         {/* Tab Content */}
         <div className="space-y-6">
           {activeTab === 'editor' && bomDetails && (
-            <BOMEditor
-              bomId={bomDetails.id}
-              bom={bomDetails}
-              onComponentsChanged={() => setRefreshKey(prev => prev + 1)}
-            />
+            <>
+              {/* Characteristics Selection Section */}
+              <CharacteristicsSelector
+                bomId={bomDetails.id}
+                materialId={bomDetails.material_id}
+                currentSelections={characteristics}
+                onSelectionsChanged={(newChars) => {
+                  setCharacteristics(newChars);
+                  setRefreshKey(prev => prev + 1);
+                }}
+              />
+
+              {/* BOM Components Editor */}
+              <BOMEditor
+                bomId={bomDetails.id}
+                bom={bomDetails}
+                onComponentsChanged={() => setRefreshKey(prev => prev + 1)}
+              />
+            </>
           )}
 
           {activeTab === 'tree' && (
             <>
+              {/* Characteristics Display Section */}
+              <CharacteristicsDisplay 
+                characteristics={characteristics}
+              />
+
+              {/* BOM Tree */}
               <BOMTreeRenderer node={bomTree} />
               
               {/* Cost Summary */}
