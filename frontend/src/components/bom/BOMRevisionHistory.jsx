@@ -3,17 +3,17 @@ import { ChevronDown, Clock, GitCompare, User, MessageCircle } from 'lucide-reac
 import { bomService } from '../../services/bomService';
 import { formatCurrency } from '../../utils/formatters';
 
-export default function BOMRevisionHistory({ bomId, currentRevision }) {
+export default function BOMRevisionHistory({ bomId, currentRevision, refreshKey }) {
   const [revisions, setRevisions] = useState([]);
   const [loading, setLoading] = useState(false);
   const [expandedRevision, setExpandedRevision] = useState(null);
   const [compareWith, setCompareWith] = useState(null);
   const [comparisonData, setComparisonData] = useState(null);
 
-  // Load revision history on mount
+  // Load revision history on mount and when bomId or refreshKey changes
   useEffect(() => {
     loadRevisions();
-  }, [bomId]);
+  }, [bomId, refreshKey]);
 
   // Load revision history
   const loadRevisions = async () => {

@@ -1,6 +1,7 @@
-import { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { Plus, Trash2, Edit2, Save, X, ChevronDown, TrendingUp, Settings } from 'lucide-react';
 import { bomService } from '../../services/bomService';
+import api from '../../services/api';
 import Modal from '../shared/Modal';
 import StatusBadge from '../shared/StatusBadge';
 import { formatCurrency } from '../../utils/formatters';
@@ -14,6 +15,13 @@ export default function BOMEditor({ bomId, bom, onComponentsChanged, readOnly = 
   const [allMaterials, setAllMaterials] = useState([]);
   const [loadingMaterials, setLoadingMaterials] = useState(false);
   const [unsavedChanges, setUnsavedChanges] = useState(false);
+
+  // Update components when bom changes
+  useEffect(() => {
+    if (bom?.components) {
+      setComponents(bom.components);
+    }
+  }, [bom?.components]);
 
   // Load available materials for dropdown
   const loadMaterials = useCallback(async () => {
@@ -32,16 +40,19 @@ export default function BOMEditor({ bomId, bom, onComponentsChanged, readOnly = 
   // Add new component
   const handleAddComponent = async (formData) => {
     try {
+      // Get the next sequence number
+      const nextSequence = components.length > 0 
+        ? Math.max(...components.map(c => c.sequence || 0)) + 10 
+        : 10;
+
       const newComponent = {
-        component_id: formData.component_id,
-        sequence: (Math.max(...components.map(c => c.sequence || 0)) || 0) + 10,
-        quantity: parseFloat(formData.quantity),
+        component_id: parseInt(formData.component_id),
+        sequence: nextSequence,
+        quantity: formData.quantity,
         uom: formData.uom,
-        scrap_percent: parseFloat(formData.scrap_percent) || 0,
-        is_optional: formData.is_optional || false,
-        notes: formData.notes || null,
-        alternates: [],
-        substitutes: []
+        scrap_percent: formData.scrap_percent,
+        is_optional: formData.is_optional,
+        notes: formData.notes || null
       };
 
       const updatedComponents = [...components, newComponent];
@@ -104,21 +115,30 @@ export default function BOMEditor({ bomId, bom, onComponentsChanged, readOnly = 
   // Save all changes to backend
   const saveComponentChanges = async (updatedComponents) => {
     try {
-      const bomUpdate = {
-        components: updatedComponents.map(c => ({
-          component_id: c.component_id,
-          sequence: c.sequence,
-          quantity: c.quantity,
-          uom: c.uom,
-          scrap_percent: c.scrap_percent,
-          is_optional: c.is_optional,
-          notes: c.notes
-        }))
-      };
+      const componentsToSave = updatedComponents.map(c => ({
+        id: c.id || undefined,
+        component_id: c.component_id,
+        sequence: c.sequence,
+        quantity: c.quantity,
+        uom: c.uom,
+        scrap_percent: c.scrap_percent,
+        is_optional: c.is_optional,
+        notes: c.notes
+      }));
 
-      // Call backend to update BOM and create revision
-      await bomService.updateBOM(bomId, bomUpdate);
+      // Call backend to update BOM components and create revision
+      await bomService.updateBOMComponents(bomId, componentsToSave, 'Component updates');
       setUnsavedChanges(false);
+
+      // Reload the specific BOM to get updated components with full details
+      try {
+        const response = await api.get(`/bom/${bomId}`);
+        if (response.data?.components) {
+          setComponents(response.data.components);
+        }
+      } catch (err) {
+        console.log('Could not reload BOM details:', err.message);
+      }
 
       if (onComponentsChanged) {
         onComponentsChanged(updatedComponents);
@@ -356,35 +376,85 @@ function AddComponentModal({ onClose, onAdd, existingComponents }) {
     uom: 'PC',
     scrap_percent: 0,
     is_optional: false,
-    notes: '',
-    characteristics: {}
+    notes: ''
   });
+  const [materials, setMaterials] = useState([]);
+  const [loadingMaterials, setLoadingMaterials] = useState(true);
+
+  // Load materials on mount
+  useEffect(() => {
+    const loadMaterials = async () => {
+      try {
+        setLoadingMaterials(true);
+        const mats = await bomService.getBOMs();
+        // Extract unique materials from BOMs
+        const uniqueMaterials = [];
+        const seenIds = new Set();
+        mats.forEach(bom => {
+          if (bom.material_id && !seenIds.has(bom.material_id)) {
+            uniqueMaterials.push({
+              id: bom.material_id,
+              code: bom.material_code,
+              name: bom.material_name
+            });
+            seenIds.add(bom.material_id);
+          }
+        });
+        setMaterials(uniqueMaterials);
+      } catch (err) {
+        console.error('Error loading materials:', err);
+      } finally {
+        setLoadingMaterials(false);
+      }
+    };
+
+    loadMaterials();
+  }, []);
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (!formData.component_id) {
+      alert('Please select a component material');
+      return;
+    }
     onAdd(formData);
   };
 
   return (
     <Modal isOpen={true} onClose={onClose}>
       <div className="bg-white rounded-2xl p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-        <h2 className="text-2xl font-bold text-slate-900 mb-6">Add Component</h2>
+        <h2 className="text-2xl font-bold text-slate-900 mb-6">Add Component to BOM</h2>
 
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Material Selection */}
           <div>
             <label className="block text-sm font-semibold text-slate-700 mb-2">
-              📦 Component Material
+              Component Material *
             </label>
-            <input
-              type="text"
-              placeholder="Material code or name..."
-              value={formData.component_id}
-              onChange={(e) => setFormData({ ...formData, component_id: e.target.value })}
-              className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-              required
-            />
-            <p className="text-xs text-slate-500 mt-1">Example: RM-PP-001, SF-FILM-001</p>
+            {loadingMaterials ? (
+              <div className="px-4 py-3 text-center text-slate-500">
+                <div className="inline-block w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+                <p>Loading materials...</p>
+              </div>
+            ) : materials.length === 0 ? (
+              <div className="px-4 py-3 text-center text-slate-500 border border-slate-200 rounded-lg">
+                No materials available
+              </div>
+            ) : (
+              <select
+                value={formData.component_id}
+                onChange={(e) => setFormData({ ...formData, component_id: e.target.value })}
+                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                required
+              >
+                <option value="">-- Select a component material --</option>
+                {materials.map(mat => (
+                  <option key={mat.id} value={mat.id}>
+                    {mat.code} - {mat.name}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           {/* Quantity and UOM */}
@@ -394,10 +464,10 @@ function AddComponentModal({ onClose, onAdd, existingComponents }) {
               <input
                 type="number"
                 step="0.01"
-                min="0"
+                min="0.01"
                 value={formData.quantity}
-                onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
-                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                onChange={(e) => setFormData({ ...formData, quantity: parseFloat(e.target.value) || 1 })}
+                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 required
               />
             </div>
@@ -407,7 +477,8 @@ function AddComponentModal({ onClose, onAdd, existingComponents }) {
                 type="text"
                 value={formData.uom}
                 onChange={(e) => setFormData({ ...formData, uom: e.target.value })}
-                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                placeholder="PC, KG, etc"
               />
             </div>
           </div>
@@ -421,32 +492,20 @@ function AddComponentModal({ onClose, onAdd, existingComponents }) {
               min="0"
               max="100"
               value={formData.scrap_percent}
-              onChange={(e) => setFormData({ ...formData, scrap_percent: e.target.value })}
-              className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-            />
-          </div>
-
-          {/* Characteristics Section */}
-          <div className="border-t-2 border-slate-200 pt-6">
-            <h3 className="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
-              <Settings size={16} className="text-indigo-600" />
-              Component Characteristics
-            </h3>
-            <CharacteristicsSelector
-              characteristics={formData.characteristics}
-              onChange={(chars) => setFormData({ ...formData, characteristics: chars })}
+              onChange={(e) => setFormData({ ...formData, scrap_percent: parseFloat(e.target.value) || 0 })}
+              className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
 
           {/* Notes */}
           <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-2">Notes</label>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">Notes (Optional)</label>
             <textarea
               value={formData.notes}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-              className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
               rows="2"
-              placeholder="Optional notes about this component..."
+              placeholder="Add notes about this component..."
             />
           </div>
 
@@ -456,12 +515,12 @@ function AddComponentModal({ onClose, onAdd, existingComponents }) {
               type="checkbox"
               checked={formData.is_optional}
               onChange={(e) => setFormData({ ...formData, is_optional: e.target.checked })}
-              className="w-4 h-4 accent-indigo-600 rounded"
+              className="w-4 h-4 rounded accent-indigo-600"
             />
             <span className="text-sm font-medium text-slate-700">Optional Component</span>
           </label>
 
-          {/* Actions */}
+          {/* Form Actions */}
           <div className="flex gap-3 pt-4 border-t border-slate-200">
             <button
               type="button"

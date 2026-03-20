@@ -378,26 +378,6 @@ class BOMService:
         
         return new_bom
     
-    def _create_revision_record(
-        self,
-        bom_id: int,
-        revision: str,
-        change_description: str,
-        changed_by: Optional[int] = None,
-        reason: Optional[str] = None
-    ):
-        """Create revision history record"""
-        
-        rev_record = BOMRevisionHistory(
-            bom_id=bom_id,
-            revision_number=revision,
-            change_description=change_description,
-            reason_for_change=reason,
-            changed_by=changed_by
-        )
-        self.db.add(rev_record)
-        self.db.flush()
-    
     def get_revision_history(self, bom_number: str) -> List[BOMHeader]:
         """Get all revisions of a BOM by BOM number"""
         return self.db.query(BOMHeader).filter(

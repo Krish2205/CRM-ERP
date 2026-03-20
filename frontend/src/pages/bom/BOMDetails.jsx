@@ -11,16 +11,37 @@ import StatusBadge from '../../components/shared/StatusBadge';
 import { formatCurrency } from '../../utils/formatters';
 import BOMTreeRenderer from '../../components/bom/BOMTreeRenderer';
 import { bomService } from '../../services/bomService';
+import api from '../../services/api';
 
 export default function BOMDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { bomTree, loading, error } = useBOMTree(id);
+  const { bomTree: initialBomTree, loading, error } = useBOMTree(id);
+  const [bomTree, setBomTree] = useState(initialBomTree);
   const [activeTab, setActiveTab] = useState('editor');
   const [showSimulation, setShowSimulation] = useState(false);
   const [bomDetails, setBomDetails] = useState(null);
   const [characteristics, setCharacteristics] = useState({});
   const [refreshKey, setRefreshKey] = useState(0);
+
+  // Update bomTree when initial tree loads
+  useEffect(() => {
+    setBomTree(initialBomTree);
+  }, [initialBomTree]);
+
+  // Function to refresh the BOM tree
+  const refreshBOMTree = async () => {
+    try {
+      if (id) {
+        const response = await api.get(`/bom/${id}/tree`);
+        if (response.data) {
+          setBomTree(response.data);
+        }
+      }
+    } catch (err) {
+      console.error('Error refreshing BOM tree:', err);
+    }
+  };
 
   // Load full BOM details
   useEffect(() => {
@@ -28,14 +49,25 @@ export default function BOMDetails() {
       try {
         // Use the bomTree directly since it already has all BOM info
         if (bomTree?.id) {
-          setBomDetails(bomTree);
+          // Get the full BOM with components from API
+          const fullBOM = await bomService.getBOMs({ material_id: bomTree.material_id });
+          const primaryBom = fullBOM?.find(b => b.is_primary) || fullBOM?.[0];
+          
+          if (primaryBom) {
+            setBomDetails(primaryBom);
+          } else {
+            setBomDetails(bomTree);
+          }
           
           // Load characteristics for this BOM
           try {
-            const chars = await bomService.getBOMCharacteristics(bomTree.id);
-            setCharacteristics(chars || {});
+            const response = await bomService.getBOMCharacteristics(bomTree.id);
+            // Extract just the selections from the response
+            const selections = response?.selections || {};
+            setCharacteristics(selections);
           } catch (err) {
             console.log('No characteristics found for this BOM');
+            setCharacteristics({});
           }
         }
       } catch (err) {
@@ -45,7 +77,7 @@ export default function BOMDetails() {
     if (bomTree?.id) {
       loadBomDetails();
     }
-  }, [bomTree?.id]);
+  }, [bomTree?.id, bomTree?.material_id]);
 
   if (loading) {
     return (
@@ -152,7 +184,21 @@ export default function BOMDetails() {
               <BOMEditor
                 bomId={bomDetails.id}
                 bom={bomDetails}
-                onComponentsChanged={() => setRefreshKey(prev => prev + 1)}
+                onComponentsChanged={async (updatedComponents) => {
+                  // Refresh BOM details after component changes
+                  try {
+                    const fullBOM = await bomService.getBOMs({ material_id: bomDetails.material_id });
+                    const primaryBom = fullBOM?.find(b => b.is_primary) || fullBOM?.[0];
+                    if (primaryBom) {
+                      setBomDetails(primaryBom);
+                    }
+                    // Refresh the BOM tree to show new components
+                    await refreshBOMTree();
+                  } catch (err) {
+                    console.error('Error refreshing BOM details:', err);
+                  }
+                  setRefreshKey(prev => prev + 1);
+                }}
               />
             </>
           )}
@@ -193,11 +239,24 @@ export default function BOMDetails() {
             <BOMRevisionHistory
               bomId={bomDetails.id}
               currentRevision={bomDetails.revision}
+              refreshKey={refreshKey}
             />
           )}
 
-          {activeTab === 'costing' && (
-            <EnhancedCostingSection bomTree={bomTree} />
+          {activeTab === 'costing' && bomTree && (
+            <div className="bg-white rounded-2xl border border-slate-200 p-6">
+              <h3 className="text-lg font-bold text-slate-900 mb-4">Cost Analysis</h3>
+              <div className="grid grid-cols-2 gap-6">
+                <div>
+                  <p className="text-sm text-slate-500 mb-2">Unit Cost</p>
+                  <p className="text-2xl font-bold text-indigo-600">{formatCurrency(bomTree.unit_cost || 0)}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-slate-500 mb-2">Extended Cost</p>
+                  <p className="text-2xl font-bold text-indigo-600">{formatCurrency(bomTree.extended_cost || 0)}</p>
+                </div>
+              </div>
+            </div>
           )}
         </div>
       </div>

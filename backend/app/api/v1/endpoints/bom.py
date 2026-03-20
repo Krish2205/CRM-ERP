@@ -82,121 +82,6 @@ def get_boms(
     return result
 
 
-@router.get("/{bom_id}", response_model=BOMHeaderDetailResponse)
-def get_bom(
-    bom_id: int,
-    db: Session = Depends(get_db),
-    current_user: int = Depends(get_current_user)
-):
-    """Get BOM by ID with full details"""
-    service = BOMService(db)
-    bom = service.get_bom_by_id(bom_id)
-    
-    if not bom:
-        raise HTTPException(status_code=404, detail="BOM not found")
-    
-    # Build detailed response
-    components_data = []
-    total_cost = 0.0
-    
-    for comp in bom.components:
-        comp_dict = {
-            "id": comp.id,
-            "bom_id": comp.bom_id,
-            "component_id": comp.component_id,
-            "component_code": comp.component.code if comp.component else None,
-            "component_name": comp.component.name if comp.component else None,
-            "component_material_type": comp.component.material_type if comp.component else None,
-            "sequence": comp.sequence,
-            "find_number": comp.find_number,
-            "reference_designator": comp.reference_designator,
-            "quantity": comp.quantity,
-            "uom": comp.uom,
-            "scrap_percent": comp.scrap_percent,
-            "yield_percent": comp.yield_percent,
-            "is_critical": comp.is_critical,
-            "is_optional": comp.is_optional,
-            "is_phantom": comp.is_phantom,
-            "component_type": comp.component_type,
-            "unit_cost": comp.unit_cost,
-            "extended_cost": comp.extended_cost,
-            "notes": comp.notes,
-            "specification_notes": comp.specification_notes,
-            "effective_from": comp.effective_from,
-            "effective_to": comp.effective_to,
-            "alternates": [],
-            "substitutes": []
-        }
-        
-        if comp.extended_cost:
-            total_cost += comp.extended_cost
-        
-        # Add alternates
-        for alt in comp.alternates:
-            comp_dict["alternates"].append({
-                "id": alt.id,
-                "alternate_material_id": alt.alternate_material_id,
-                "alternate_material_code": alt.alternate_material.code if alt.alternate_material else None,
-                "alternate_material_name": alt.alternate_material.name if alt.alternate_material else None,
-                "priority": alt.priority,
-                "notes": alt.notes
-            })
-        
-        # Add substitutes
-        for sub in comp.substitutes:
-            comp_dict["substitutes"].append({
-                "id": sub.id,
-                "substitute_material_id": sub.substitute_material_id,
-                "substitute_material_code": sub.substitute_material.code if sub.substitute_material else None,
-                "substitute_material_name": sub.substitute_material.name if sub.substitute_material else None,
-                "conversion_factor": sub.conversion_factor,
-                "notes": sub.notes,
-                "effective_from": sub.effective_from,
-                "effective_to": sub.effective_to
-            })
-        
-        components_data.append(comp_dict)
-    
-    return {
-        "id": bom.id,
-        "bom_number": bom.bom_number,
-        "revision": bom.revision,
-        "bom_name": bom.bom_name,
-        "material_id": bom.material_id,
-        "material_code": bom.material.code if bom.material else None,
-        "material_name": bom.material.name if bom.material else None,
-        "bom_type": bom.bom_type,
-        "status": bom.status,
-        "output_qty": bom.output_qty,
-        "output_uom": bom.output_uom,
-        "batch_size": bom.batch_size,
-        "effectivity_type": bom.effectivity_type,
-        "effective_from": bom.effective_from,
-        "effective_to": bom.effective_to,
-        "serial_from": bom.serial_from,
-        "serial_to": bom.serial_to,
-        "process_scrap_percent": bom.process_scrap_percent,
-        "setup_time_hours": bom.setup_time_hours,
-        "cycle_time_hours": bom.cycle_time_hours,
-        "drawing_number": bom.drawing_number,
-        "drawing_revision": bom.drawing_revision,
-        "specification": bom.specification,
-        "notes": bom.notes,
-        "process_notes": bom.process_notes,
-        "is_primary": bom.is_primary,
-        "is_configurable": bom.is_configurable,
-        "is_phantom": bom.is_phantom,
-        "standard_cost": bom.standard_cost,
-        "is_active": bom.is_active,
-        "created_at": bom.created_at,
-        "updated_at": bom.updated_at,
-        "approved_at": bom.approved_at,
-        "components": components_data,
-        "component_count": len(components_data),
-        "total_cost": total_cost
-    }
-
-
 @router.post("/", response_model=BOMHeaderResponse, status_code=201)
 def create_bom(
     bom_data: BOMHeaderCreate,
@@ -335,52 +220,102 @@ def update_bom_components(
         new_components = update_request.get("components", [])
         change_description = update_request.get("change_description", "Component updates")
         
-        # Calculate what changed
-        old_components = {c.id: c for c in bom.components}
+        print(f"📝 Processing {len(new_components)} components for BOM {bom_id}")
         
-        # Delete removed components
-        for comp_id, comp in old_components.items():
-            if not any(nc.get("id") == comp_id for nc in new_components if "id" in nc):
-                db.delete(comp)
+        # Get existing components
+        old_components = {c.id: c for c in bom.components} if bom.components else {}
         
-        # Update or add components
-        for comp_data in new_components:
-            if "id" in comp_data and comp_data["id"]:
-                # Update existing
-                comp = old_components.get(comp_data["id"])
-                if comp:
-                    comp.quantity = comp_data.get("quantity", comp.quantity)
-                    comp.uom = comp_data.get("uom", comp.uom)
-                    comp.scrap_percent = comp_data.get("scrap_percent", comp.scrap_percent)
-                    comp.is_optional = comp_data.get("is_optional", comp.is_optional)
-                    comp.notes = comp_data.get("notes", comp.notes)
-                    comp.sequence = comp_data.get("sequence", comp.sequence)
-            else:
-                # Add new
-                new_comp = BOMComponent(
-                    bom_id=bom_id,
-                    component_id=comp_data.get("component_id"),
-                    sequence=(max(c.sequence for c in bom.components) or 0) + 10 if bom.components else 10,
-                    quantity=comp_data.get("quantity", 1),
-                    uom=comp_data.get("uom", "PC"),
-                    scrap_percent=comp_data.get("scrap_percent", 0),
-                    is_optional=comp_data.get("is_optional", False),
-                    notes=comp_data.get("notes")
-                )
-                db.add(new_comp)
+        # Track which component IDs are being kept/updated
+        kept_component_ids = set()
         
-        # Create revision
+        # Process each new component
+        for idx, comp_data in enumerate(new_components):
+            try:
+                print(f"  Processing component {idx + 1}: {comp_data}")
+                
+                if "id" in comp_data and comp_data["id"]:
+                    # Update existing component
+                    comp = old_components.get(comp_data["id"])
+                    if comp:
+                        comp.quantity = float(comp_data.get("quantity", comp.quantity))
+                        comp.uom = str(comp_data.get("uom", comp.uom))
+                        comp.scrap_percent = float(comp_data.get("scrap_percent", comp.scrap_percent))
+                        comp.is_optional = bool(comp_data.get("is_optional", comp.is_optional))
+                        comp.notes = comp_data.get("notes")
+                        comp.sequence = int(comp_data.get("sequence", comp.sequence))
+                        kept_component_ids.add(comp.id)
+                        print(f"    ✓ Updated component {comp.id}")
+                else:
+                    # Add new component
+                    component_id = int(comp_data.get("component_id"))
+                    
+                    # Verify material exists
+                    from app.models import Material
+                    material = db.query(Material).filter(Material.id == component_id).first()
+                    if not material:
+                        raise ValueError(f"Material ID {component_id} not found")
+                    
+                    # Calculate sequence
+                    if bom.components and len(bom.components) > 0:
+                        next_seq = max((c.sequence or 0) for c in bom.components) + 10
+                    else:
+                        next_seq = 10
+                    
+                    # Create new component
+                    new_comp = BOMComponent(
+                        bom_id=bom_id,
+                        component_id=component_id,
+                        sequence=next_seq,
+                        quantity=float(comp_data.get("quantity", 1)),
+                        uom=str(comp_data.get("uom", "PC")),
+                        scrap_percent=float(comp_data.get("scrap_percent", 0)),
+                        yield_percent=100,
+                        is_optional=bool(comp_data.get("is_optional", False)),
+                        is_critical=bool(comp_data.get("is_critical", False)),
+                        is_phantom=bool(comp_data.get("is_phantom", False)),
+                        notes=comp_data.get("notes")
+                    )
+                    db.add(new_comp)
+                    print(f"    ✓ Added new component with sequence {next_seq}")
+            
+            except Exception as comp_err:
+                print(f"    ✗ Error processing component {idx + 1}: {str(comp_err)}")
+                raise
+        
+        # Delete components that are no longer in the new list
+        print(f"📋 Old component IDs in DB: {list(old_components.keys())}")
+        print(f"📋 Kept component IDs: {list(kept_component_ids)}")
+        
+        components_to_delete = [c for c in old_components.values() if c.id not in kept_component_ids]
+        print(f"📋 Components to delete: {len(components_to_delete)}")
+        
+        for comp_to_delete in components_to_delete:
+            print(f"  ✓ Deleting component ID {comp_to_delete.id} (material: {comp_to_delete.component_id})")
+            db.delete(comp_to_delete)
+        
+        if components_to_delete:
+            print(f"✓ Deleted {len(components_to_delete)} component(s)")
+        else:
+            print(f"✓ No components to delete")
+        
+        # Commit component changes
+        db.flush()
+        print(f"✓ Components saved")
+        
+        # Update BOM revision
         next_revision = chr(ord(bom.revision) + 1) if len(bom.revision) == 1 else bom.revision + ".1"
         bom.revision = next_revision
         db.commit()
+        print(f"✓ BOM revision updated to {next_revision}")
         
-        # Record change
+        # Create revision history record
         service._create_revision_record(
             bom_id=bom_id,
             revision=next_revision,
             change_description=change_description,
             created_by=current_user
         )
+        print(f"✓ Revision history record created")
         
         db.refresh(bom)
         
@@ -392,6 +327,7 @@ def update_bom_components(
         }
     
     except Exception as e:
+        db.rollback()
         import traceback
         print(f"❌ Component update error: {str(e)}")
         print(traceback.format_exc())
@@ -1281,3 +1217,121 @@ def update_bom_characteristics(
         print(f"❌ Update characteristics error: {str(e)}")
         print(traceback.format_exc())
         raise HTTPException(status_code=500, detail=f"Failed to update characteristics: {str(e)}")
+
+
+# ==================== GENERIC GET ENDPOINT (AFTER SPECIFIC ONES) ====================
+# This endpoint is defined last so FastAPI can properly match specific routes like /{bom_id}/tree first
+
+@router.get("/{bom_id}", response_model=BOMHeaderDetailResponse)
+def get_bom(
+    bom_id: int,
+    db: Session = Depends(get_db),
+    current_user: int = Depends(get_current_user)
+):
+    """Get BOM by ID with full details"""
+    service = BOMService(db)
+    bom = service.get_bom_by_id(bom_id)
+    
+    if not bom:
+        raise HTTPException(status_code=404, detail="BOM not found")
+    
+    # Build detailed response
+    components_data = []
+    total_cost = 0.0
+    
+    for comp in bom.components:
+        comp_dict = {
+            "id": comp.id,
+            "bom_id": comp.bom_id,
+            "component_id": comp.component_id,
+            "component_code": comp.component.code if comp.component else None,
+            "component_name": comp.component.name if comp.component else None,
+            "component_material_type": comp.component.material_type if comp.component else None,
+            "sequence": comp.sequence,
+            "find_number": comp.find_number,
+            "reference_designator": comp.reference_designator,
+            "quantity": comp.quantity,
+            "uom": comp.uom,
+            "scrap_percent": comp.scrap_percent,
+            "yield_percent": comp.yield_percent,
+            "is_critical": comp.is_critical,
+            "is_optional": comp.is_optional,
+            "is_phantom": comp.is_phantom,
+            "component_type": comp.component_type,
+            "unit_cost": comp.unit_cost,
+            "extended_cost": comp.extended_cost,
+            "notes": comp.notes,
+            "specification_notes": comp.specification_notes,
+            "effective_from": comp.effective_from,
+            "effective_to": comp.effective_to,
+            "alternates": [],
+            "substitutes": []
+        }
+        
+        if comp.extended_cost:
+            total_cost += comp.extended_cost
+        
+        # Add alternates
+        for alt in comp.alternates:
+            comp_dict["alternates"].append({
+                "id": alt.id,
+                "alternate_material_id": alt.alternate_material_id,
+                "alternate_material_code": alt.alternate_material.code if alt.alternate_material else None,
+                "alternate_material_name": alt.alternate_material.name if alt.alternate_material else None,
+                "priority": alt.priority,
+                "notes": alt.notes
+            })
+        
+        # Add substitutes
+        for sub in comp.substitutes:
+            comp_dict["substitutes"].append({
+                "id": sub.id,
+                "substitute_material_id": sub.substitute_material_id,
+                "substitute_material_code": sub.substitute_material.code if sub.substitute_material else None,
+                "substitute_material_name": sub.substitute_material.name if sub.substitute_material else None,
+                "conversion_factor": sub.conversion_factor,
+                "notes": sub.notes,
+                "effective_from": sub.effective_from,
+                "effective_to": sub.effective_to
+            })
+        
+        components_data.append(comp_dict)
+    
+    return {
+        "id": bom.id,
+        "bom_number": bom.bom_number,
+        "revision": bom.revision,
+        "bom_name": bom.bom_name,
+        "material_id": bom.material_id,
+        "material_code": bom.material.code if bom.material else None,
+        "material_name": bom.material.name if bom.material else None,
+        "bom_type": bom.bom_type,
+        "status": bom.status,
+        "output_qty": bom.output_qty,
+        "output_uom": bom.output_uom,
+        "batch_size": bom.batch_size,
+        "effectivity_type": bom.effectivity_type,
+        "effective_from": bom.effective_from,
+        "effective_to": bom.effective_to,
+        "serial_from": bom.serial_from,
+        "serial_to": bom.serial_to,
+        "process_scrap_percent": bom.process_scrap_percent,
+        "setup_time_hours": bom.setup_time_hours,
+        "cycle_time_hours": bom.cycle_time_hours,
+        "drawing_number": bom.drawing_number,
+        "drawing_revision": bom.drawing_revision,
+        "specification": bom.specification,
+        "notes": bom.notes,
+        "process_notes": bom.process_notes,
+        "is_primary": bom.is_primary,
+        "is_configurable": bom.is_configurable,
+        "is_phantom": bom.is_phantom,
+        "standard_cost": bom.standard_cost,
+        "is_active": bom.is_active,
+        "created_at": bom.created_at,
+        "updated_at": bom.updated_at,
+        "approved_at": bom.approved_at,
+        "components": components_data,
+        "component_count": len(components_data),
+        "total_cost": total_cost
+    }
