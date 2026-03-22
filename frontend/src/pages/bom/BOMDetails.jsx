@@ -4,9 +4,10 @@ import { Layers, ArrowLeft, Calculator, ChevronDown, ChevronRight, Package, Fact
 import { useBOMTree } from '../../hooks/useBOM';
 import CostSimulationDrawer from '../../components/bom/CostSimulationDrawer';
 import BOMEditor from '../../components/bom/BOMEditor';
-import BOMRevisionHistory from '../../components/bom/BOMRevisionHistory';
+import BOMRevisionHistoryEnhanced from '../../components/bom/BOMRevisionHistoryEnhanced';
 import CharacteristicsSelector from '../../components/bom/CharacteristicsSelector';
 import CharacteristicsDisplay from '../../components/bom/CharacteristicsDisplay';
+import BOMComponentTypeSelector from '../../components/bom/BOMComponentTypeSelector';
 import StatusBadge from '../../components/shared/StatusBadge';
 import { formatCurrency } from '../../utils/formatters';
 import BOMTreeRenderer from '../../components/bom/BOMTreeRenderer';
@@ -23,6 +24,8 @@ export default function BOMDetails() {
   const [bomDetails, setBomDetails] = useState(null);
   const [characteristics, setCharacteristics] = useState({});
   const [refreshKey, setRefreshKey] = useState(0);
+  const [selectedVariantId, setSelectedVariantId] = useState(null);
+  const [variantRefreshKey, setVariantRefreshKey] = useState(0);
 
   // Update bomTree when initial tree loads
   useEffect(() => {
@@ -47,16 +50,11 @@ export default function BOMDetails() {
   useEffect(() => {
     const loadBomDetails = async () => {
       try {
-        // Use the bomTree directly since it already has all BOM info
-        if (bomTree?.id) {
-          // Get the full BOM with components from API
-          const fullBOM = await bomService.getBOMs({ material_id: bomTree.material_id });
-          const primaryBom = fullBOM?.find(b => b.is_primary) || fullBOM?.[0];
-          
-          if (primaryBom) {
-            setBomDetails(primaryBom);
-          } else {
-            setBomDetails(bomTree);
+        // Always fetch full BOM from API to get complete data with components and revisions
+        if (id) {
+          const response = await api.get(`/bom/${id}`);
+          if (response.data) {
+            setBomDetails(response.data);
           }
           
           // Load characteristics for this BOM
@@ -74,10 +72,19 @@ export default function BOMDetails() {
         console.error('Error loading BOM details:', err);
       }
     };
-    if (bomTree?.id) {
+    if (id) {
       loadBomDetails();
     }
-  }, [bomTree?.id, bomTree?.material_id]);
+  }, [id]);
+
+  // Handle variant selection
+  const handleVariantSelected = (variantId) => {
+    setSelectedVariantId(variantId);
+    // Store in sessionStorage so editor can filter components
+    sessionStorage.setItem('selectedBOMVariantId', variantId);
+    // Trigger refresh of BOM editor
+    setRefreshKey(prev => prev + 1);
+  };
 
   if (loading) {
     return (
@@ -139,65 +146,93 @@ export default function BOMDetails() {
           </button>
         </div>
 
-        {/* Tabs with Icons */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-2 flex gap-2 overflow-x-auto">
-          {[
-            { id: 'editor', label: 'Component Editor', icon: Edit3 },
-            { id: 'tree', label: 'BOM Tree', icon: Package },
-            { id: 'revisions', label: 'Revision History', icon: Clock },
-            { id: 'costing', label: 'Costing Analysis', icon: Calculator },
-          ].map(tab => {
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`px-4 py-2 rounded-xl font-semibold transition-all flex items-center gap-2 whitespace-nowrap ${
-                  activeTab === tab.id
-                    ? 'bg-indigo-600 text-white shadow-lg'
-                    : 'text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                <Icon size={16} />
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
+        {/* Main Content - Two Column Layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          {/* Left Sidebar - BOM Component Type Selector */}
+          <div className="lg:col-span-1">
+            <BOMComponentTypeSelector
+              materialId={bomTree?.material_id}
+              onVariantSelected={handleVariantSelected}
+              selectedVariantId={selectedVariantId}
+              refreshKey={variantRefreshKey}
+            />
+          </div>
 
-        {/* Tab Content */}
-        <div className="space-y-6">
+          {/* Right Main Content - Tabs and Editor */}
+          <div className="lg:col-span-3 space-y-6">
+            {/* Tabs with Icons */}
+            <div className="bg-white rounded-2xl border border-slate-200 p-2 flex gap-2 overflow-x-auto">
+              {[
+                { id: 'editor', label: 'Component Editor', icon: Edit3 },
+                { id: 'tree', label: 'BOM Tree', icon: Package },
+                { id: 'revisions', label: 'Revision History', icon: Clock },
+                { id: 'costing', label: 'Costing Analysis', icon: Calculator },
+              ].map(tab => {
+                const Icon = tab.icon;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`px-4 py-2 rounded-xl font-semibold transition-all flex items-center gap-2 whitespace-nowrap ${
+                      activeTab === tab.id
+                        ? 'bg-indigo-600 text-white shadow-lg'
+                        : 'text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    <Icon size={16} />
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Tab Content */}
+            <div className="space-y-6">
           {activeTab === 'editor' && bomDetails && (
             <>
-              {/* Characteristics Selection Section */}
-              <CharacteristicsSelector
-                bomId={bomDetails.id}
-                materialId={bomDetails.material_id}
-                currentSelections={characteristics}
-                onSelectionsChanged={(newChars) => {
-                  setCharacteristics(newChars);
-                  setRefreshKey(prev => prev + 1);
-                }}
-              />
+                {/* Variant Selection Note */}
+                {selectedVariantId && (
+                  <div className="bg-gradient-to-r from-emerald-50 to-green-50 border-2 border-emerald-200 rounded-xl p-4 flex items-start gap-3">
+                    <div className="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center flex-shrink-0 font-bold text-sm">✓</div>
+                    <div className="flex-1">
+                      <p className="font-semibold text-emerald-900">Variant Selected</p>
+                      <p className="text-sm text-emerald-700">You're editing the selected BOM variant. Changes will create a new revision automatically.</p>
+                    </div>
+                  </div>
+                )}
 
-              {/* BOM Components Editor */}
-              <BOMEditor
-                bomId={bomDetails.id}
-                bom={bomDetails}
-                onComponentsChanged={async (updatedComponents) => {
-                  // Refresh BOM details after component changes
-                  try {
-                    const fullBOM = await bomService.getBOMs({ material_id: bomDetails.material_id });
-                    const primaryBom = fullBOM?.find(b => b.is_primary) || fullBOM?.[0];
-                    if (primaryBom) {
-                      setBomDetails(primaryBom);
+                {/* Characteristics Selection Section */}
+                <CharacteristicsSelector
+                  bomId={bomDetails.id}
+                  materialId={bomDetails.material_id}
+                  currentSelections={characteristics}
+                  onSelectionsChanged={(newChars) => {
+                    setCharacteristics(newChars);
+                    setRefreshKey(prev => prev + 1);
+                  }}
+                />
+
+                {/* BOM Components Editor */}
+                <BOMEditor
+                  bomId={bomDetails.id}
+                  bom={bomDetails}
+                  variantId={selectedVariantId}
+                  onComponentsChanged={async (updatedComponents) => {
+                    // Refresh BOM details after component changes
+                    try {
+                      // Fetch latest BOM with components from API
+                      const response = await api.get(`/bom/${id}`);
+                      if (response.data) {
+                        setBomDetails(response.data);
+                      }
+                      // Refresh the BOM tree to show new components
+                      await refreshBOMTree();
+                      // Trigger refresh of both revisions and variant list
+                      setRefreshKey(prev => prev + 1);
+                      setVariantRefreshKey(prev => prev + 1);
+                    } catch (err) {
+                      console.error('Error refreshing BOM after changes:', err);
                     }
-                    // Refresh the BOM tree to show new components
-                    await refreshBOMTree();
-                  } catch (err) {
-                    console.error('Error refreshing BOM details:', err);
-                  }
-                  setRefreshKey(prev => prev + 1);
                 }}
               />
             </>
@@ -235,11 +270,11 @@ export default function BOMDetails() {
             </>
           )}
 
-          {activeTab === 'revisions' && bomDetails && (
-            <BOMRevisionHistory
+          {activeTab === 'revisions' && bomDetails?.id && (
+            <BOMRevisionHistoryEnhanced
               bomId={bomDetails.id}
               currentRevision={bomDetails.revision}
-              refreshKey={refreshKey}
+              refreshKey={refreshKey || variantRefreshKey}
             />
           )}
 
@@ -258,6 +293,8 @@ export default function BOMDetails() {
               </div>
             </div>
           )}
+            </div>
+          </div>
         </div>
       </div>
 

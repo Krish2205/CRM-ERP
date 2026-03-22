@@ -6,8 +6,8 @@ import Modal from '../shared/Modal';
 import StatusBadge from '../shared/StatusBadge';
 import { formatCurrency } from '../../utils/formatters';
 
-export default function BOMEditor({ bomId, bom, onComponentsChanged, readOnly = false }) {
-  const [components, setComponents] = useState(bom?.components || []);
+export default function BOMEditor({ bomId, bom, variantId, onComponentsChanged, readOnly = false }) {
+  const [allComponents, setAllComponents] = useState(bom?.components || []);
   const [editingId, setEditingId] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [editFormData, setEditFormData] = useState(null);
@@ -16,12 +16,17 @@ export default function BOMEditor({ bomId, bom, onComponentsChanged, readOnly = 
   const [loadingMaterials, setLoadingMaterials] = useState(false);
   const [unsavedChanges, setUnsavedChanges] = useState(false);
 
-  // Update components when bom changes
+  // Get components filtered by variant - only show components for this variant
+  const components = variantId 
+    ? allComponents.filter(c => c.variant_id === variantId || c.bom_variant_id === variantId)
+    : allComponents;
+
+  // Update components when bom or variantId changes
   useEffect(() => {
     if (bom?.components) {
-      setComponents(bom.components);
+      setAllComponents(bom.components);
     }
-  }, [bom?.components]);
+  }, [bom?.components, variantId]);
 
   // Load available materials for dropdown
   const loadMaterials = useCallback(async () => {
@@ -55,8 +60,15 @@ export default function BOMEditor({ bomId, bom, onComponentsChanged, readOnly = 
         notes: formData.notes || null
       };
 
+      // If a variant is selected, mark the component with the variant ID
+      if (variantId) {
+        newComponent.variant_id = variantId;
+      }
+
       const updatedComponents = [...components, newComponent];
-      setComponents(updatedComponents);
+      // Update all components (including those from other variants)
+      const updatedAllComponents = [...allComponents, newComponent];
+      setAllComponents(updatedAllComponents);
       setUnsavedChanges(true);
       setShowAddModal(false);
 
@@ -77,12 +89,19 @@ export default function BOMEditor({ bomId, bom, onComponentsChanged, readOnly = 
   // Save edited component
   const handleSaveEdit = async (updatedData) => {
     try {
+      // Update only in the current variant's view
       const updatedComponents = components.map(c =>
         (c.id === editingId || c.component_id === editingId)
-          ? { ...c, ...updatedData }
+          ? { ...c, ...updatedData, variant_id: variantId }
           : c
       );
-      setComponents(updatedComponents);
+      // Update all components with the modified ones
+      const updatedAllComponents = allComponents.map(c =>
+        (c.id === editingId || c.component_id === editingId)
+          ? { ...c, ...updatedData, variant_id: variantId }
+          : c
+      );
+      setAllComponents(updatedAllComponents);
       setEditingId(null);
       setEditFormData(null);
       setUnsavedChanges(true);
@@ -97,11 +116,14 @@ export default function BOMEditor({ bomId, bom, onComponentsChanged, readOnly = 
 
   // Remove component
   const handleRemoveComponent = async (componentId) => {
-    if (!window.confirm('Remove this component from BOM?')) return;
+    if (!window.confirm('Remove this component from this BOM type?')) return;
 
     try {
+      // Remove from current variant view
       const updatedComponents = components.filter(c => c.id !== componentId && c.component_id !== componentId);
-      setComponents(updatedComponents);
+      // Also remove from all components
+      const updatedAllComponents = allComponents.filter(c => c.id !== componentId && c.component_id !== componentId);
+      setAllComponents(updatedAllComponents);
       setUnsavedChanges(true);
 
       // Save to backend
@@ -123,18 +145,24 @@ export default function BOMEditor({ bomId, bom, onComponentsChanged, readOnly = 
         uom: c.uom,
         scrap_percent: c.scrap_percent,
         is_optional: c.is_optional,
-        notes: c.notes
+        notes: c.notes,
+        variant_id: variantId || c.variant_id  // Include variant ID
       }));
 
       // Call backend to update BOM components and create revision
-      await bomService.updateBOMComponents(bomId, componentsToSave, 'Component updates');
+      // Use existing endpoint and pass variant ID in request body
+      await api.post(`/bom/${bomId}/components`, { 
+        components: componentsToSave, 
+        change_description: 'Component updates',
+        variant_id: variantId  // Backend handles variant filtering
+      });
       setUnsavedChanges(false);
 
       // Reload the specific BOM to get updated components with full details
       try {
         const response = await api.get(`/bom/${bomId}`);
         if (response.data?.components) {
-          setComponents(response.data.components);
+          setAllComponents(response.data.components);
         }
       } catch (err) {
         console.log('Could not reload BOM details:', err.message);
@@ -161,10 +189,21 @@ export default function BOMEditor({ bomId, bom, onComponentsChanged, readOnly = 
 
   return (
     <div className="space-y-6">
+      {/* Warning when no variant is selected */}
+      {!variantId && (
+        <div className="bg-yellow-50 border-2 border-yellow-300 rounded-xl p-4">
+          <p className="text-yellow-800 font-medium">⚠️ No BOM Type Selected</p>
+          <p className="text-sm text-yellow-700 mt-1">Select a BOM Type from the left sidebar to add or edit components for a specific variant.</p>
+        </div>
+      )}
+
       {/* Header with unsaved indicator */}
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold text-slate-900">BOM Components</h2>
+          {variantId && (
+            <p className="text-sm text-indigo-600 font-medium">Editing variant-specific components</p>
+          )}
           {unsavedChanges && (
             <p className="text-sm text-amber-600 font-medium">Unsaved changes (will auto-save)</p>
           )}
@@ -172,10 +211,19 @@ export default function BOMEditor({ bomId, bom, onComponentsChanged, readOnly = 
         {!readOnly && (
           <button
             onClick={() => {
+              if (!variantId) {
+                alert('Please select a BOM Type from the left sidebar first');
+                return;
+              }
               loadMaterials();
               setShowAddModal(true);
             }}
-            className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all flex items-center gap-2"
+            disabled={!variantId}
+            className={`px-4 py-2 rounded-xl font-semibold shadow-lg transition-all flex items-center gap-2 ${
+              variantId
+                ? 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white hover:shadow-xl'
+                : 'bg-slate-300 text-slate-500 cursor-not-allowed'
+            }`}
           >
             <Plus size={16} /> Add Component
           </button>
@@ -186,7 +234,11 @@ export default function BOMEditor({ bomId, bom, onComponentsChanged, readOnly = 
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
         {components.length === 0 ? (
           <div className="p-8 text-center text-slate-500">
-            <p>No components in this BOM yet. Click "Add Component" to get started.</p>
+            {variantId ? (
+              <p>No components in this BOM type yet. Click "Add Component" to get started.</p>
+            ) : (
+              <p>Select a BOM Type from the left sidebar to view or add components.</p>
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto">

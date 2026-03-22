@@ -84,6 +84,9 @@ class BOMComponent(Base):
     id = Column(Integer, primary_key=True, index=True)
     bom_id = Column(Integer, ForeignKey("bom_headers.id"), nullable=False, index=True)
     
+    # Variant Support - Optional FK to BOM variant for variant-specific components
+    variant_id = Column(Integer, nullable=True)  # FK to BOMSelectionVariant.id
+    
     # Component Info
     component_id = Column(Integer, ForeignKey("materials.id"), nullable=False)
     sequence = Column(Integer, nullable=False)

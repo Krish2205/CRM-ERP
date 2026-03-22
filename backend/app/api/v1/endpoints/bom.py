@@ -208,7 +208,7 @@ def update_bom_components(
     db: Session = Depends(get_db),
     current_user: int = Depends(get_current_user)
 ):
-    """Update BOM components and auto-create revision"""
+    """Update BOM components and auto-create revision (with variant isolation)"""
     try:
         service = BOMService(db)
         
@@ -219,11 +219,28 @@ def update_bom_components(
         # Get components from request
         new_components = update_request.get("components", [])
         change_description = update_request.get("change_description", "Component updates")
+        variant_id = update_request.get("variant_id")  # ← NEW: Get variant_id
         
         print(f"📝 Processing {len(new_components)} components for BOM {bom_id}")
+        if variant_id:
+            print(f"   🏷️  Variant ID: {variant_id} (variant-specific update)")
+        else:
+            print(f"   🏷️  No variant specified (main BOM update)")
         
-        # Get existing components
-        old_components = {c.id: c for c in bom.components} if bom.components else {}
+        # Get existing components - FILTER BY VARIANT if variant_id provided
+        all_components = bom.components if bom.components else []
+        
+        if variant_id:
+            # Filter to only components for this variant
+            old_components = {
+                c.id: c for c in all_components 
+                if getattr(c, 'variant_id', None) == variant_id
+            }
+            print(f"   📋 Found {len(old_components)} existing components for this variant")
+        else:
+            # No variant specified - use all components (backward compatibility)
+            old_components = {c.id: c for c in all_components}
+            print(f"   📋 Found {len(old_components)} total components")
         
         # Track which component IDs are being kept/updated
         kept_component_ids = set()
@@ -243,6 +260,9 @@ def update_bom_components(
                         comp.is_optional = bool(comp_data.get("is_optional", comp.is_optional))
                         comp.notes = comp_data.get("notes")
                         comp.sequence = int(comp_data.get("sequence", comp.sequence))
+                        # Store variant_id if provided
+                        if variant_id and hasattr(comp, 'variant_id'):
+                            comp.variant_id = variant_id
                         kept_component_ids.add(comp.id)
                         print(f"    ✓ Updated component {comp.id}")
                 else:
@@ -255,9 +275,10 @@ def update_bom_components(
                     if not material:
                         raise ValueError(f"Material ID {component_id} not found")
                     
-                    # Calculate sequence
-                    if bom.components and len(bom.components) > 0:
-                        next_seq = max((c.sequence or 0) for c in bom.components) + 10
+                    # Calculate sequence for THIS VARIANT only
+                    variant_components = [c for c in all_components if getattr(c, 'variant_id', None) == variant_id] if variant_id else all_components
+                    if variant_components and len(variant_components) > 0:
+                        next_seq = max((c.sequence or 0) for c in variant_components) + 10
                     else:
                         next_seq = 10
                     
@@ -275,6 +296,9 @@ def update_bom_components(
                         is_phantom=bool(comp_data.get("is_phantom", False)),
                         notes=comp_data.get("notes")
                     )
+                    # Store variant_id if provided and column exists
+                    if variant_id and hasattr(new_comp, 'variant_id'):
+                        new_comp.variant_id = variant_id
                     db.add(new_comp)
                     print(f"    ✓ Added new component with sequence {next_seq}")
             
@@ -282,10 +306,11 @@ def update_bom_components(
                 print(f"    ✗ Error processing component {idx + 1}: {str(comp_err)}")
                 raise
         
-        # Delete components that are no longer in the new list
+        # Delete components that are no longer in the new list - ONLY FOR THIS VARIANT
         print(f"📋 Old component IDs in DB: {list(old_components.keys())}")
         print(f"📋 Kept component IDs: {list(kept_component_ids)}")
         
+        # Only delete components that are for the current variant (if variant_id provided)
         components_to_delete = [c for c in old_components.values() if c.id not in kept_component_ids]
         print(f"📋 Components to delete: {len(components_to_delete)}")
         
@@ -294,9 +319,9 @@ def update_bom_components(
             db.delete(comp_to_delete)
         
         if components_to_delete:
-            print(f"✓ Deleted {len(components_to_delete)} component(s)")
+            print(f"✓ Deleted {len(components_to_delete)} component(s) from variant")
         else:
-            print(f"✓ No components to delete")
+            print(f"✓ No components to delete from variant")
         
         # Commit component changes
         db.flush()
@@ -323,7 +348,8 @@ def update_bom_components(
             "id": bom.id,
             "revision": bom.revision,
             "status": "✅ Components updated and revision created",
-            "new_revision": next_revision
+            "new_revision": next_revision,
+            "variant_id": variant_id  # ← Return variant_id for confirmation
         }
     
     except Exception as e:
