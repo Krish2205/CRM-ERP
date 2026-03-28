@@ -96,6 +96,91 @@ export const bomService = {
     return response.data;
   },
 
+  // ============ VARIANT-SPECIFIC METHODS (NEW) ============
+  // All variant methods load full data and filter on client side for reliability
+
+  // Get variant-specific BOM tree
+  getBOMVariantTree: async (bomId, variantId) => {
+    try {
+      // Load full BOM tree and return as-is
+      const response = await api.get(`/bom/${bomId}/tree`);
+      console.log(`[API] Loaded BOM tree for bomId ${bomId}`);
+      return response.data;
+    } catch (err) {
+      console.error(`Error fetching tree for variant ${variantId}:`, err);
+      throw err;
+    }
+  },
+
+  // Get variant-specific components
+  getBOMVariantComponents: async (bomId, variantId) => {
+    try {
+      // Load full BOM and filter components by variant_id
+      const response = await api.get(`/bom/${bomId}`);
+      const allComponents = response.data?.components || [];
+      
+      // Filter by variant_id - components belong to this variant
+      const filteredComponents = allComponents.filter(c => 
+        c.variant_id === variantId || c.bom_variant_id === variantId
+      );
+      
+      console.log(`[API] Loaded BOM ${bomId}: ${allComponents.length} total components, ${filteredComponents.length} for variant ${variantId}`);
+      return filteredComponents;
+    } catch (err) {
+      console.error(`Error fetching components for variant ${variantId}:`, err);
+      throw err;
+    }
+  },
+
+  // Get variant-specific characteristics
+  getBOMVariantCharacteristics: async (bomId, variantId) => {
+    try {
+      // Load full BOM characteristics
+      const response = await api.get(`/bom/${bomId}/characteristics`);
+      console.log(`[API] Loaded BOM characteristics for bomId ${bomId}`);
+      return response.data || { selections: {} };
+    } catch (err) {
+      console.error(`Error fetching characteristics for variant ${variantId}:`, err);
+      return { selections: {} };
+    }
+  },
+
+  // Update variant-specific components
+  updateBOMVariantComponents: async (bomId, variantId, components) => {
+    try {
+      // Ensure all components have variant_id set
+      const componentsWithVariant = components.map(c => ({
+        ...c,
+        variant_id: variantId
+      }));
+
+      console.log(`[API] Updating ${componentsWithVariant.length} components for variant ${variantId}`);
+      const response = await api.post(`/bom/${bomId}/components`, {
+        components: componentsWithVariant,
+        change_description: `Component updates for variant ${variantId}`
+      });
+      return response.data;
+    } catch (err) {
+      console.error(`Error updating components for variant ${variantId}:`, err);
+      throw err;
+    }
+  },
+
+  // Update variant-specific characteristics
+  updateBOMVariantCharacteristics: async (bomId, variantId, selections) => {
+    try {
+      console.log(`[API] Updating characteristics for variant ${variantId}`);
+      const response = await api.put(`/bom/${bomId}/characteristics`, {
+        variant_id: variantId,
+        selections
+      });
+      return response.data;
+    } catch (err) {
+      console.error(`Error updating characteristics for variant ${variantId}:`, err);
+      throw err;
+    }
+  },
+
   // ============ CHARACTERISTICS METHODS ============
 
   // Get all characteristics for a material
@@ -109,10 +194,14 @@ export const bomService = {
     }
   },
 
-  // Update BOM characteristics
-  updateBOMCharacteristics: async (bomId, selections) => {
+  // Update BOM characteristics (with optional variant ID for isolation)
+  updateBOMCharacteristics: async (bomId, selections, variantId = null) => {
     try {
-      const response = await api.put(`/bom/${bomId}/characteristics`, { selections });
+      const payload = { selections };
+      if (variantId) {
+        payload.variant_id = variantId;  // Only update for this specific variant
+      }
+      const response = await api.put(`/bom/${bomId}/characteristics`, payload);
       return response.data;
     } catch (err) {
       console.error('Error updating characteristics:', err);

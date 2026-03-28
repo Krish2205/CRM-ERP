@@ -12,7 +12,8 @@ export default function BOMComponentTypeSelector({
   materialId, 
   onVariantSelected, 
   selectedVariantId = null,
-  refreshKey = 0
+  refreshKey = 0,
+  isSidebar = false
 }) {
   const [variants, setVariants] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -125,78 +126,110 @@ export default function BOMComponentTypeSelector({
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-6">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h3 className="text-lg font-bold text-slate-900">📦 BOM Types</h3>
-          <p className="text-sm text-slate-500">
-            {variants.length} configuration{variants.length !== 1 ? 's' : ''} available
-          </p>
+    <div className={isSidebar ? '' : 'bg-white rounded-2xl border border-slate-200 p-6'}>
+      {!isSidebar && (
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h3 className="text-lg font-bold text-slate-900">📦 BOM Types</h3>
+            <p className="text-sm text-slate-500">
+              {variants.length} configuration{variants.length !== 1 ? 's' : ''} available
+            </p>
+          </div>
+          <button
+            onClick={() => setShowCreateModal(true)}
+            className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all flex items-center gap-2"
+          >
+            <Plus size={16} /> Create Type
+          </button>
         </div>
-        <button
-          onClick={() => setShowCreateModal(true)}
-          className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all flex items-center gap-2"
-        >
-          <Plus size={16} /> Create Type
-        </button>
-      </div>
+      )}
 
-      {/* Variants Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {/* Variants Container */}
+      <div className={isSidebar ? 'space-y-2' : 'flex overflow-x-auto gap-4 pb-4 scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100'}>
         {variants.map((variant) => (
           <div
             key={variant.id}
             onClick={() => onVariantSelected(variant.id)}
             className={`rounded-xl border-2 p-4 cursor-pointer transition-all ${
+              isSidebar 
+                ? 'w-full flex items-center gap-3'
+                : 'flex-shrink-0 w-80'
+            } ${
               selectedVariantId === variant.id
                 ? 'border-indigo-600 bg-indigo-50 shadow-lg'
                 : 'border-slate-200 hover:border-slate-300 hover:shadow-md bg-white'
             }`}
           >
-            {/* Header */}
-            <div className="flex items-start justify-between mb-3">
-              <div className="flex-1">
-                <h4 className={`font-bold ${
-                  selectedVariantId === variant.id
-                    ? 'text-indigo-900'
-                    : 'text-slate-900'
-                }`}>
-                  {variant.variant_name || variant.variant_code}
-                </h4>
-                <p className="text-xs text-slate-500 font-mono">{variant.variant_code}</p>
-              </div>
-              {selectedVariantId === variant.id && (
-                <div className="w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center flex-shrink-0">
-                  <ChevronRight size={16} />
+            {/* Sidebar Layout */}
+            {isSidebar ? (
+              <>
+                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center flex-shrink-0 text-white font-bold text-sm">
+                  {variant.variant_code?.charAt(0) || variant.variant_name?.charAt(0) || 'V'}
                 </div>
-              )}
-            </div>
-
-            {/* Characteristics Display */}
-            {variant.selections && Object.keys(variant.selections).length > 0 && (
-              <div className="mb-3 space-y-1">
-                {Object.entries(variant.selections).map(([key, value]) => (
-                  <div key={key} className="text-xs">
-                    <span className="font-medium text-slate-600">{key}:</span>
-                    <span className="ml-1 text-slate-700">{value}</span>
+                <div className="flex-1 min-w-0">
+                  <h4 className={`font-bold text-sm truncate ${
+                    selectedVariantId === variant.id
+                      ? 'text-indigo-900'
+                      : 'text-slate-900'
+                  }`}>
+                    {variant.variant_name || variant.variant_code}
+                  </h4>
+                  <p className="text-xs text-slate-500 font-mono truncate">{variant.variant_code}</p>
+                </div>
+                {selectedVariantId === variant.id && (
+                  <div className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center flex-shrink-0">
+                    <ChevronRight size={14} />
                   </div>
-                ))}
-              </div>
-            )}
+                )}
+              </>
+            ) : (
+              // Grid Layout (original)
+              <>
+                <div className="flex items-start justify-between mb-3">
+                  <div className="flex-1">
+                    <h4 className={`font-bold ${
+                      selectedVariantId === variant.id
+                        ? 'text-indigo-900'
+                        : 'text-slate-900'
+                    }`}>
+                      {variant.variant_name || variant.variant_code}
+                    </h4>
+                    <p className="text-xs text-slate-500 font-mono">{variant.variant_code}</p>
+                  </div>
+                  {selectedVariantId === variant.id && (
+                    <div className="w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center flex-shrink-0">
+                      <ChevronRight size={16} />
+                    </div>
+                  )}
+                </div>
 
-            {/* Description */}
-            {variant.description && (
-              <p className="text-xs text-slate-600 mb-3 italic">{variant.description}</p>
-            )}
+                {/* Characteristics Display */}
+                {variant.selections && Object.keys(variant.selections).length > 0 && (
+                  <div className="mb-3 space-y-1">
+                    {Object.entries(variant.selections).map(([key, value]) => (
+                      <div key={key} className="text-xs">
+                        <span className="font-medium text-slate-600">{key}:</span>
+                        <span className="ml-1 text-slate-700">{value}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
-            {/* Status Badge */}
-            <div className={`inline-block px-2 py-1 rounded text-xs font-medium ${
-              variant.is_active
-                ? 'bg-emerald-100 text-emerald-700'
-                : 'bg-slate-100 text-slate-600'
-            }`}>
-              {variant.is_active ? '✓ Active' : '○ Inactive'}
-            </div>
+                {/* Description */}
+                {variant.description && (
+                  <p className="text-xs text-slate-600 mb-3 italic">{variant.description}</p>
+                )}
+
+                {/* Status Badge */}
+                <div className={`inline-block px-2 py-1 rounded text-xs font-medium ${
+                  variant.is_active
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : 'bg-slate-100 text-slate-600'
+                }`}>
+                  {variant.is_active ? '✓ Active' : '○ Inactive'}
+                </div>
+              </>
+            )}
           </div>
         ))}
       </div>

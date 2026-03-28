@@ -59,6 +59,7 @@ class BOMComponentCreate(BOMComponentBase):
 class BOMComponentResponse(BOMComponentBase):
     id: int
     bom_id: int
+    variant_id: Optional[int] = None  # ← NEW: Include variant_id for variant isolation
     component_code: Optional[str] = None
     component_name: Optional[str] = None
     component_material_type: Optional[str] = None
@@ -145,6 +146,20 @@ class BOMHeaderDetailResponse(BOMHeaderResponse):
 
 # ==================== BOM TREE SCHEMAS ====================
 
+class BOMComponentTreeNode(BaseModel):
+    """Component in the BOM tree structure"""
+    id: int
+    component_id: int
+    sequence: int
+    quantity: float
+    uom: str
+    variant_id: Optional[int] = None
+    component_name: Optional[str] = None
+    component_code: Optional[str] = None
+    
+    class Config:
+        from_attributes = True
+
 class BOMTreeNode(BaseModel):
     id: int
     material_id: int
@@ -165,6 +180,7 @@ class BOMTreeNode(BaseModel):
     is_optional: bool = False
     is_phantom: bool = False
     notes: Optional[str] = None
+    components: List[BOMComponentTreeNode] = []  # ← NEW: Include components with variant_id
     children: List['BOMTreeNode'] = []
     
     class Config:

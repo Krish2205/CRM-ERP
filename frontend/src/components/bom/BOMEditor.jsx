@@ -17,16 +17,66 @@ export default function BOMEditor({ bomId, bom, variantId, onComponentsChanged, 
   const [unsavedChanges, setUnsavedChanges] = useState(false);
 
   // Get components filtered by variant - only show components for this variant
+  // Filter components to show only those matching the selected variant
   const components = variantId 
-    ? allComponents.filter(c => c.variant_id === variantId || c.bom_variant_id === variantId)
-    : allComponents;
+    ? allComponents.filter(c => {
+        // Include components with matching variant_id or bom_variant_id
+        const matchesVariant = c.variant_id === variantId || c.bom_variant_id === variantId;
+        console.log(`[BOMEditor] Component ${c.id}: variant_id=${c.variant_id}, matches=${matchesVariant}`);
+        return matchesVariant;
+      })
+    : [];
 
-  // Update components when bom or variantId changes
+  // Log for debugging
+  useEffect(() => {
+    if (variantId) {
+      console.log(`[BOMEditor] Variant ${variantId} selected. Filtering ${allComponents.length} total components. Found ${components.length} matching components.`);
+      console.log('All components:', allComponents);
+      console.log('Filtered components:', components);
+    }
+  }, [variantId, components, allComponents]);
+
+  // Update components when bom changes
   useEffect(() => {
     if (bom?.components) {
+      console.log(`[BOMEditor] BOM loaded with ${bom.components.length} components:`, bom.components);
       setAllComponents(bom.components);
     }
-  }, [bom?.components, variantId]);
+  }, [bom?.components]);
+
+  // CRITICAL: Load ALL components from API to ensure variant isolation
+  // This ensures allComponents always holds data for ALL variants when switching between them
+  useEffect(() => {
+    const loadAllComponents = async () => {
+      if (!bomId) return;
+      
+      try {
+        console.log(`[BOMEditor] Loading ALL components for BOM ${bomId}`);
+        const bomResponse = await api.get(`/bom/${bomId}`);
+        const allComponentsData = bomResponse.data?.components || [];
+        console.log(`[BOMEditor] Loaded ${allComponentsData.length} total components from API`);
+        
+        // Set all components (from ALL variants)
+        setAllComponents(allComponentsData);
+        
+        // Log what we filtered for current variant
+        if (variantId && allComponentsData.length > 0) {
+          const variantComponents = allComponentsData.filter(c => 
+            c.variant_id === variantId || c.bom_variant_id === variantId
+          );
+          console.log(`[BOMEditor] Variant ${variantId} has ${variantComponents.length} components:`, variantComponents);
+        }
+      } catch (err) {
+        console.error('[BOMEditor] Error loading all components:', err.message);
+        // Keep existing components on error
+      }
+    };
+
+    // Load on mount or when bomId changes (but after bom prop is loaded)
+    if (bomId && allComponents.length === 0) {
+      loadAllComponents();
+    }
+  }, [bomId]);
 
   // Load available materials for dropdown
   const loadMaterials = useCallback(async () => {
@@ -57,22 +107,17 @@ export default function BOMEditor({ bomId, bom, variantId, onComponentsChanged, 
         uom: formData.uom,
         scrap_percent: formData.scrap_percent,
         is_optional: formData.is_optional,
-        notes: formData.notes || null
+        notes: formData.notes || null,
+        variant_id: variantId  // ALWAYS set variant_id
       };
 
-      // If a variant is selected, mark the component with the variant ID
-      if (variantId) {
-        newComponent.variant_id = variantId;
-      }
+      console.log(`[BOMEditor] Adding component to Variant ${variantId}:`, newComponent);
 
       const updatedComponents = [...components, newComponent];
-      // Update all components (including those from other variants)
-      const updatedAllComponents = [...allComponents, newComponent];
-      setAllComponents(updatedAllComponents);
       setUnsavedChanges(true);
       setShowAddModal(false);
 
-      // Save to backend
+      // Save to backend with variant_id
       await saveComponentChanges(updatedComponents);
     } catch (err) {
       console.error('Error adding component:', err);
@@ -89,24 +134,20 @@ export default function BOMEditor({ bomId, bom, variantId, onComponentsChanged, 
   // Save edited component
   const handleSaveEdit = async (updatedData) => {
     try {
-      // Update only in the current variant's view
+      console.log(`[BOMEditor] Editing component in Variant ${variantId}:`, updatedData);
+      
+      // Update ONLY components in the current variant's filtered list
       const updatedComponents = components.map(c =>
         (c.id === editingId || c.component_id === editingId)
-          ? { ...c, ...updatedData, variant_id: variantId }
+          ? { ...c, ...updatedData, variant_id: variantId }  // ALWAYS set variant_id
           : c
       );
-      // Update all components with the modified ones
-      const updatedAllComponents = allComponents.map(c =>
-        (c.id === editingId || c.component_id === editingId)
-          ? { ...c, ...updatedData, variant_id: variantId }
-          : c
-      );
-      setAllComponents(updatedAllComponents);
+      
       setEditingId(null);
       setEditFormData(null);
       setUnsavedChanges(true);
 
-      // Save to backend
+      // Save to backend with variant_id
       await saveComponentChanges(updatedComponents);
     } catch (err) {
       console.error('Error saving component:', err);
@@ -134,10 +175,31 @@ export default function BOMEditor({ bomId, bom, variantId, onComponentsChanged, 
     }
   };
 
-  // Save all changes to backend
+  // Save all changes to backend using variant-specific API
   const saveComponentChanges = async (updatedComponents) => {
     try {
-      const componentsToSave = updatedComponents.map(c => ({
+      console.log(`[BOMEditor] Saving ${updatedComponents.length} components for Variant ${variantId}`);
+
+      // CRITICAL: Load all components from all variants to preserve other variants' data
+      // When saving, we need to send ALL components, replacing only the ones for this variant
+      let allComponentsFromDB = [];
+      try {
+        const bomResponse = await api.get(`/bom/${bomId}`);
+        allComponentsFromDB = bomResponse.data?.components || [];
+        console.log(`[BOMEditor] Loaded ${allComponentsFromDB.length} total components from DB`);
+      } catch (err) {
+        console.warn('[BOMEditor] Could not load existing components, using current variant only:', err.message);
+      }
+
+      // Separate: other variants' components vs this variant's
+      const otherVariantsComponents = allComponentsFromDB.filter(c => 
+        c.variant_id !== variantId && c.bom_variant_id !== variantId
+      );
+
+      console.log(`[BOMEditor] Keeping ${otherVariantsComponents.length} components from other variants`, otherVariantsComponents);
+
+      // Map current variant's components with variant_id
+      const componentsForThisVariant = updatedComponents.map(c => ({
         id: c.id || undefined,
         component_id: c.component_id,
         sequence: c.sequence,
@@ -146,35 +208,45 @@ export default function BOMEditor({ bomId, bom, variantId, onComponentsChanged, 
         scrap_percent: c.scrap_percent,
         is_optional: c.is_optional,
         notes: c.notes,
-        variant_id: variantId || c.variant_id  // Include variant ID
+        variant_id: variantId
       }));
 
-      // Call backend to update BOM components and create revision
-      // Use existing endpoint and pass variant ID in request body
-      await api.post(`/bom/${bomId}/components`, { 
-        components: componentsToSave, 
-        change_description: 'Component updates',
-        variant_id: variantId  // Backend handles variant filtering
+      // Merge: Other variants' components + This variant's updated components
+      const componentsToSave = [...otherVariantsComponents, ...componentsForThisVariant];
+
+      console.log(`[BOMEditor] Sending ${componentsToSave.length} total components (${componentsForThisVariant.length} for variant ${variantId}, ${otherVariantsComponents.length} from others)`);
+      console.log('[BOMEditor] Components to save:', componentsToSave);
+
+      // Save the complete merged list
+      const response = await api.post(`/bom/${bomId}/components`, {
+        components: componentsToSave,
+        change_description: `Component updates for variant ${variantId}`
       });
+
+      console.log(`[BOMEditor] Save successful, backend response:`, response.data);
       setUnsavedChanges(false);
 
-      // Reload the specific BOM to get updated components with full details
+      // CRITICAL: Reload ALL components (not just this variant's) to update allComponents properly
+      // This ensures other variants' data is preserved in state
       try {
-        const response = await api.get(`/bom/${bomId}`);
-        if (response.data?.components) {
-          setAllComponents(response.data.components);
-        }
+        const reloadResponse = await api.get(`/bom/${bomId}`);
+        const allReloadedComponents = reloadResponse.data?.components || [];
+        console.log(`[BOMEditor] Reloaded ${allReloadedComponents.length} total components from DB after save`);
+        
+        // Update allComponents with ALL components from DB
+        setAllComponents(allReloadedComponents);
       } catch (err) {
-        console.log('Could not reload BOM details:', err.message);
+        console.log('Could not reload all components:', err.message);
       }
 
       if (onComponentsChanged) {
         onComponentsChanged(updatedComponents);
       }
 
-      alert('✅ BOM updated and revision saved!');
+      alert('✅ Components updated for Variant ' + variantId + ' and revision saved!');
     } catch (err) {
       console.error('Error saving changes:', err);
+      alert('❌ Error saving components: ' + err.message);
       throw err;
     }
   };
@@ -235,7 +307,21 @@ export default function BOMEditor({ bomId, bom, variantId, onComponentsChanged, 
         {components.length === 0 ? (
           <div className="p-8 text-center text-slate-500">
             {variantId ? (
-              <p>No components in this BOM type yet. Click "Add Component" to get started.</p>
+              <div className="space-y-4">
+                <div>
+                  <p className="font-semibold text-slate-700 mb-2">No Components in This BOM Type Yet</p>
+                  <p className="text-sm mb-4">This BOM Type (Variant {variantId}) doesn't have any components assigned yet.</p>
+                  <button
+                    onClick={() => {
+                      loadMaterials();
+                      setShowAddModal(true);
+                    }}
+                    className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all flex items-center gap-2 mx-auto"
+                  >
+                    <Plus size={16} /> Add First Component
+                  </button>
+                </div>
+              </div>
             ) : (
               <p>Select a BOM Type from the left sidebar to view or add components.</p>
             )}
@@ -342,28 +428,33 @@ export default function BOMEditor({ bomId, bom, variantId, onComponentsChanged, 
       )}
 
       {/* BOM Summary */}
-      <div className="grid grid-cols-3 gap-4">
-        <div className="bg-gradient-to-br from-indigo-50 to-indigo-100 rounded-xl p-4 border border-indigo-200">
-          <p className="text-sm text-indigo-700 font-medium">Total Components</p>
-          <p className="text-2xl font-bold text-indigo-900">{components.length}</p>
+      {variantId && (
+        <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border-2 border-emerald-200 rounded-2xl p-6">
+          <p className="text-xs font-semibold text-emerald-700 uppercase tracking-wider mb-4">Variant {variantId} Component Summary</p>
+          <div className="grid grid-cols-3 gap-4">
+            <div className="bg-white rounded-xl p-4 border border-emerald-200">
+              <p className="text-sm text-slate-700 font-medium">Components in This Type</p>
+              <p className="text-2xl font-bold text-emerald-900 mt-1">{components.length}</p>
+            </div>
+            <div className="bg-white rounded-xl p-4 border border-emerald-200">
+              <p className="text-sm text-slate-700 font-medium">Avg Scrap %</p>
+              <p className="text-2xl font-bold text-amber-900 mt-1">
+                {components.length > 0
+                  ? (components.reduce((sum, c) => sum + (c.scrap_percent || 0), 0) / components.length).toFixed(1)
+                  : '0'}%
+              </p>
+            </div>
+            <div className="bg-white rounded-xl p-4 border border-emerald-200">
+              <p className="text-sm text-slate-700 font-medium">Total Material Cost</p>
+              <p className="text-2xl font-bold text-indigo-900 mt-1">
+                {formatCurrency(
+                  components.reduce((sum, c) => sum + (c.unit_cost || 0) * (c.quantity || 1), 0)
+                )}
+              </p>
+            </div>
+          </div>
         </div>
-        <div className="bg-gradient-to-br from-amber-50 to-amber-100 rounded-xl p-4 border border-amber-200">
-          <p className="text-sm text-amber-700 font-medium">Avg Scrap %</p>
-          <p className="text-2xl font-bold text-amber-900">
-            {components.length > 0
-              ? (components.reduce((sum, c) => sum + (c.scrap_percent || 0), 0) / components.length).toFixed(1)
-              : '0'}%
-          </p>
-        </div>
-        <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 rounded-xl p-4 border border-emerald-200">
-          <p className="text-sm text-emerald-700 font-medium">Total Material Cost</p>
-          <p className="text-2xl font-bold text-emerald-900">
-            {formatCurrency(
-              components.reduce((sum, c) => sum + (c.unit_cost || 0) * (c.quantity || 1), 0)
-            )}
-          </p>
-        </div>
-      </div>
+      )}
     </div>
   );
 }

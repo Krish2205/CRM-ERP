@@ -438,6 +438,7 @@ class BOMService:
                 level=level,
                 unit_cost=material.standard_cost,
                 extended_cost=quantity * material.standard_cost,
+                components=[],  # ← Initialize empty components list
                 children=[]
             )
         
@@ -461,6 +462,21 @@ class BOMService:
             ).filter(
                 BOMComponent.bom_id == bom.id
             ).order_by(BOMComponent.sequence).all()
+            
+            # Build components list for tree node (with variant_id)
+            components_for_tree = [
+                {
+                    'id': comp.id,
+                    'component_id': comp.component_id,
+                    'sequence': comp.sequence,
+                    'quantity': comp.quantity,
+                    'uom': comp.uom,
+                    'variant_id': comp.variant_id,  # ← Include variant_id
+                    'component_name': comp.component.name,
+                    'component_code': comp.component.code
+                }
+                for comp in components
+            ]
             
             for comp in components:
                 # Skip phantom assemblies if configured
@@ -494,6 +510,8 @@ class BOMService:
                 child_node.notes = comp.notes
                 
                 children.append(child_node)
+        else:
+            components_for_tree = []
         
         # Create node
         node = BOMTreeNode(
@@ -507,6 +525,7 @@ class BOMService:
             level=level,
             unit_cost=material.standard_cost,
             extended_cost=quantity * material.standard_cost,
+            components=components_for_tree,  # ← Include components with variant_id
             children=children
         )
         

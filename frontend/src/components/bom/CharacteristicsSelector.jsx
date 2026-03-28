@@ -7,6 +7,7 @@ export default function CharacteristicsSelector({
   materialId, 
   currentSelections = {},
   onSelectionsChanged,
+  variantId = null,
   readOnly = false 
 }) {
   const [characteristics, setCharacteristics] = useState([]);
@@ -50,7 +51,7 @@ export default function CharacteristicsSelector({
     setUnsavedChanges(true);
   };
 
-  // Save selections
+  // Save selections using variant-specific API
   const handleSave = async () => {
     try {
       // Validate required characteristics
@@ -66,8 +67,13 @@ export default function CharacteristicsSelector({
       setSaving(true);
       setError(null);
 
-      // Save to backend
-      if (bomId) {
+      console.log(`[CharacteristicsSelector] Saving characteristics for Variant ${variantId}:`, selections);
+
+      // Save to backend using variant-specific API method
+      if (bomId && variantId) {
+        await bomService.updateBOMVariantCharacteristics(bomId, variantId, selections);
+      } else if (bomId) {
+        // Fallback for non-variant mode (shouldn't happen in new architecture)
         await bomService.updateBOMCharacteristics(bomId, selections);
       }
 
@@ -77,7 +83,7 @@ export default function CharacteristicsSelector({
         onSelectionsChanged(selections);
       }
 
-      alert('✅ Characteristics updated successfully!');
+      alert('✅ Characteristics updated for Variant ' + variantId + '!');
     } catch (err) {
       console.error('Error saving characteristics:', err);
       setError('Failed to save characteristics: ' + err.message);

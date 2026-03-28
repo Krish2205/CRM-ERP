@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Layers, ArrowLeft, Calculator, ChevronDown, ChevronRight, Package, Factory, Edit3, Clock } from 'lucide-react';
+import { Layers, ArrowLeft, Calculator, ChevronDown, ChevronRight, Package, Factory, Edit3, Clock, Plus } from 'lucide-react';
 import { useBOMTree } from '../../hooks/useBOM';
 import CostSimulationDrawer from '../../components/bom/CostSimulationDrawer';
 import BOMEditor from '../../components/bom/BOMEditor';
@@ -18,72 +18,129 @@ export default function BOMDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { bomTree: initialBomTree, loading, error } = useBOMTree(id);
-  const [bomTree, setBomTree] = useState(initialBomTree);
+  
+  // VARIANT-ISOLATED STATE: Map of variant-specific data
+  const [variantDataMap, setVariantDataMap] = useState({});
+  // Structure: { [variantId]: { bomTree, components, characteristics } }
+  
+  const [bomHeader, setBomHeader] = useState(null);  // Shared FG info only
+  const [selectedVariantId, setSelectedVariantId] = useState(null);
   const [activeTab, setActiveTab] = useState('editor');
   const [showSimulation, setShowSimulation] = useState(false);
-  const [bomDetails, setBomDetails] = useState(null);
-  const [characteristics, setCharacteristics] = useState({});
-  const [refreshKey, setRefreshKey] = useState(0);
-  const [selectedVariantId, setSelectedVariantId] = useState(null);
-  const [variantRefreshKey, setVariantRefreshKey] = useState(0);
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [loadingVariant, setLoadingVariant] = useState(false);
 
-  // Update bomTree when initial tree loads
-  useEffect(() => {
-    setBomTree(initialBomTree);
-  }, [initialBomTree]);
-
-  // Function to refresh the BOM tree
-  const refreshBOMTree = async () => {
-    try {
-      if (id) {
-        const response = await api.get(`/bom/${id}/tree`);
-        if (response.data) {
-          setBomTree(response.data);
-        }
-      }
-    } catch (err) {
-      console.error('Error refreshing BOM tree:', err);
-    }
+  // Helper: Get current variant's data
+  const getCurrentVariantData = () => {
+    if (!selectedVariantId) return null;
+    return variantDataMap[selectedVariantId] || {
+      bomTree: null,
+      components: [],
+      characteristics: {}
+    };
   };
 
-  // Load full BOM details
+  const currentVariantData = getCurrentVariantData();
+
+  // Update bomHeader when initial tree loads
   useEffect(() => {
-    const loadBomDetails = async () => {
+    if (initialBomTree) {
+      setBomHeader({
+        id,
+        material_name: initialBomTree.material_name,
+        material_code: initialBomTree.material_code,
+        material_id: initialBomTree.material_id,
+        quantity: initialBomTree.quantity,
+        uom: initialBomTree.uom
+      });
+    }
+  }, [initialBomTree, id]);
+
+  // Load full BOM header details
+  useEffect(() => {
+    const loadBomHeader = async () => {
       try {
-        // Always fetch full BOM from API to get complete data with components and revisions
         if (id) {
           const response = await api.get(`/bom/${id}`);
           if (response.data) {
-            setBomDetails(response.data);
-          }
-          
-          // Load characteristics for this BOM
-          try {
-            const response = await bomService.getBOMCharacteristics(bomTree.id);
-            // Extract just the selections from the response
-            const selections = response?.selections || {};
-            setCharacteristics(selections);
-          } catch (err) {
-            console.log('No characteristics found for this BOM');
-            setCharacteristics({});
+            setBomHeader(response.data);
           }
         }
       } catch (err) {
-        console.error('Error loading BOM details:', err);
+        console.error('Error loading BOM header:', err);
       }
     };
     if (id) {
-      loadBomDetails();
+      loadBomHeader();
     }
   }, [id]);
 
-  // Handle variant selection
-  const handleVariantSelected = (variantId) => {
-    setSelectedVariantId(variantId);
-    // Store in sessionStorage so editor can filter components
-    sessionStorage.setItem('selectedBOMVariantId', variantId);
-    // Trigger refresh of BOM editor
-    setRefreshKey(prev => prev + 1);
+  // Handle variant selection - load variant-specific data
+  const handleVariantSelected = async (variantId) => {
+    console.log(`[BOMDetails] Variant ${variantId} selected`);
+    
+    try {
+      // Check if already loaded in cache
+      if (variantDataMap[variantId]) {
+        console.log(`[BOMDetails] Variant ${variantId} already cached, using cache`);
+        setSelectedVariantId(variantId);
+        document.getElementById('level-3-section')?.scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+
+      // Load variant-specific data in parallel with better error handling
+      setLoadingVariant(true);
+      console.log(`[BOMDetails] Fetching data for Variant ${variantId}...`);
+
+      try {
+        const [bomTree, components, characteristics] = await Promise.all([
+          bomService.getBOMVariantTree(id, variantId),
+          bomService.getBOMVariantComponents(id, variantId),
+          bomService.getBOMVariantCharacteristics(id, variantId)
+        ]);
+
+        console.log(`[BOMDetails] Variant ${variantId} data received:`, {
+          bomTree: !!bomTree,
+          componentsCount: Array.isArray(components) ? components.length : 0,
+          characteristics: typeof characteristics
+        });
+
+        // Store variant-specific data
+        setVariantDataMap(prev => ({
+          ...prev,
+          [variantId]: {
+            bomTree,
+            components: Array.isArray(components) ? components : [],
+            characteristics: characteristics?.selections || {}
+          }
+        }));
+
+        setSelectedVariantId(variantId);
+        document.getElementById('level-3-section')?.scrollIntoView({ behavior: 'smooth' });
+
+        console.log(`[BOMDetails] Variant ${variantId} loaded successfully`);
+
+      } catch (parallelErr) {
+        console.error(`[BOMDetails] Error in parallel fetch for variant ${variantId}:`, parallelErr);
+        throw new Error(`Failed to load variant data: ${parallelErr.message}`);
+      }
+
+    } catch (err) {
+      console.error(`[BOMDetails] Error loading variant ${variantId}:`, err);
+      setLoadingVariant(false);
+      alert(`Failed to load BOM Type ${variantId}. ${err.message || 'Please try again.'}`);
+    } finally {
+      setLoadingVariant(false);
+    }
+  };
+
+  // Filter BOM tree to show only components for selected variant
+  const getFilteredBOMTree = () => {
+    if (!currentVariantData?.bomTree) {
+      return null;
+    }
+    // Data is already filtered by backend, no frontend filtering needed
+    return currentVariantData.bomTree;
   };
 
   if (loading) {
@@ -97,7 +154,7 @@ export default function BOMDetails() {
     );
   }
 
-  if (error || !bomTree) {
+  if (error || !bomHeader) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 flex items-center justify-center">
         <div className="text-center">
@@ -115,53 +172,117 @@ export default function BOMDetails() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 p-6">
-      <div className="max-w-7xl mx-auto space-y-6">
+      <div className="max-w-full mx-auto space-y-6">
         
-        {/* Header */}
-        <div className="flex items-center gap-4 mb-8">
+        {/* Header with Back Button */}
+        <div className="flex items-center gap-3 mb-6">
           <button
             onClick={() => navigate('/bom')}
             className="p-2 hover:bg-white rounded-lg transition-colors"
           >
             <ArrowLeft size={20} className="text-slate-600" />
           </button>
-          
-          <div className="flex-1 flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center shadow-lg">
-              <Layers size={24} className="text-white" />
-            </div>
-            <div>
-              <h1 className="text-4xl font-bold text-slate-900">{bomTree.material_name}</h1>
-              <p className="text-slate-500 text-sm">
-                {bomTree.material_code} • Rev {bomDetails?.revision || 'A'}
-              </p>
-            </div>
-          </div>
-
           <button
             onClick={() => setShowSimulation(true)}
-            className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all flex items-center gap-2"
+            className="ml-auto px-4 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all flex items-center gap-2"
           >
             <Calculator size={16} /> Cost Simulation
           </button>
         </div>
 
-        {/* Main Content - Two Column Layout */}
+        {/* ============================================ */}
+        {/* LEVEL 1: FINISHED GOOD - Full Width */}
+        {/* ============================================ */}
+        <div className="bg-white rounded-2xl border-2 border-indigo-200 p-6 shadow-lg">
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center shadow-lg flex-shrink-0">
+              <Factory size={28} className="text-white" />
+            </div>
+            <div className="flex-1">
+              <p className="text-sm font-semibold text-indigo-600 uppercase tracking-wider">Level 1: Finished Good (FG)</p>
+              <h1 className="text-3xl font-bold text-slate-900 mt-1">{bomHeader?.material_name}</h1>
+              <p className="text-slate-500 text-sm mt-1">
+                {bomHeader?.material_code}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Output Qty</p>
+              <p className="text-2xl font-bold text-indigo-600">{bomHeader?.quantity} {bomHeader?.uom}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* ============================================ */}
+        {/* LEVEL 2 & 3: SIDE BY SIDE LAYOUT */}
+        {/* ============================================ */}
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          {/* Left Sidebar - BOM Component Type Selector */}
-          <div className="lg:col-span-1">
-            <BOMComponentTypeSelector
-              materialId={bomTree?.material_id}
-              onVariantSelected={handleVariantSelected}
-              selectedVariantId={selectedVariantId}
-              refreshKey={variantRefreshKey}
-            />
+          {/* LEVEL 2: BOM TYPES - LEFT SIDEBAR */}
+          <div className="lg:col-span-1 bg-white rounded-2xl border-2 border-amber-200 p-6 shadow-lg h-fit">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between mb-4">
+                <p className="text-sm font-semibold text-amber-600 uppercase tracking-wider">Level 2: BOM Types</p>
+                <button
+                  onClick={() => {
+                    // TODO: Implement create BOM type modal
+                    console.log('Create BOM Type clicked');
+                  }}
+                  className="p-2 hover:bg-amber-50 rounded-lg transition-all"
+                  title="Create BOM Type"
+                >
+                  <Plus size={16} className="text-amber-600" />
+                </button>
+              </div>
+              
+              {/* Variants as stacked rows in sidebar */}
+              <div className="space-y-2 max-h-96 overflow-y-auto">
+                {/* Component will render variants here */}
+                <BOMComponentTypeSelector
+                  materialId={bomHeader?.material_id}
+                  onVariantSelected={handleVariantSelected}
+                  selectedVariantId={selectedVariantId}
+                  refreshKey={selectedVariantId}
+                  isSidebar={true}
+                />
+              </div>
+            </div>
           </div>
 
-          {/* Right Main Content - Tabs and Editor */}
-          <div className="lg:col-span-3 space-y-6">
+          {/* LEVEL 3: COMPONENTS EDITOR - MAIN CONTENT AREA */}
+          <div className="lg:col-span-3">
+            {loadingVariant ? (
+              <div className="bg-white rounded-2xl border-2 border-emerald-200 p-12 text-center">
+                <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+                <p className="text-slate-600 font-medium">Loading BOM Type details...</p>
+              </div>
+            ) : selectedVariantId && currentVariantData ? (
+          <div id="level-3-section" className="bg-white rounded-2xl border-2 border-emerald-200 p-6 shadow-lg space-y-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-semibold text-emerald-600 uppercase tracking-wider">Level 3: Add / Edit Components</p>
+                <p className="text-xs text-emerald-600 mt-1">Variant ID: {selectedVariantId} • {currentVariantData.components?.length || 0} components</p>
+              </div>
+              <button
+                onClick={() => {
+                  setSelectedVariantId(null);
+                  setActiveTab('editor');
+                }}
+                className="text-xs text-slate-500 hover:text-slate-700 underline"
+              >
+                Change BOM Type
+              </button>
+            </div>
+
+            {/* Selected Variant Info Badge */}
+            <div className="bg-gradient-to-r from-emerald-50 to-green-50 border-2 border-emerald-200 rounded-xl p-4 flex items-start gap-3">
+              <div className="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center flex-shrink-0 font-bold text-sm">✓</div>
+              <div className="flex-1">
+                <p className="font-semibold text-emerald-900">Variant {selectedVariantId} Isolated Data</p>
+                <p className="text-sm text-emerald-700">All changes are <strong>isolated to this BOM Type only</strong>. Other variants are not affected. Data is fetched directly from the server for this variant.</p>
+              </div>
+            </div>
+            
             {/* Tabs with Icons */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-2 flex gap-2 overflow-x-auto">
+            <div className="flex gap-2 overflow-x-auto border-b border-slate-200 pb-2">
               {[
                 { id: 'editor', label: 'Component Editor', icon: Edit3 },
                 { id: 'tree', label: 'BOM Tree', icon: Package },
@@ -173,10 +294,10 @@ export default function BOMDetails() {
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`px-4 py-2 rounded-xl font-semibold transition-all flex items-center gap-2 whitespace-nowrap ${
+                    className={`px-4 py-2 rounded-lg font-semibold transition-all flex items-center gap-2 whitespace-nowrap border-b-2 ${
                       activeTab === tab.id
-                        ? 'bg-indigo-600 text-white shadow-lg'
-                        : 'text-slate-600 hover:bg-slate-50'
+                        ? 'text-indigo-600 border-indigo-600 bg-indigo-50'
+                        : 'text-slate-600 border-transparent hover:text-slate-900'
                     }`}
                   >
                     <Icon size={16} />
@@ -188,122 +309,148 @@ export default function BOMDetails() {
 
             {/* Tab Content */}
             <div className="space-y-6">
-          {activeTab === 'editor' && bomDetails && (
-            <>
-                {/* Variant Selection Note */}
-                {selectedVariantId && (
-                  <div className="bg-gradient-to-r from-emerald-50 to-green-50 border-2 border-emerald-200 rounded-xl p-4 flex items-start gap-3">
-                    <div className="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center flex-shrink-0 font-bold text-sm">✓</div>
-                    <div className="flex-1">
-                      <p className="font-semibold text-emerald-900">Variant Selected</p>
-                      <p className="text-sm text-emerald-700">You're editing the selected BOM variant. Changes will create a new revision automatically.</p>
-                    </div>
-                  </div>
-                )}
+              {activeTab === 'editor' && bomHeader && (
+                <>
+                  {/* Characteristics Selection Section */}
+                  <CharacteristicsSelector
+                    bomId={bomHeader.id}
+                    materialId={bomHeader.material_id}
+                    currentSelections={currentVariantData.characteristics}
+                    variantId={selectedVariantId}
+                    onSelectionsChanged={(newChars) => {
+                      setVariantDataMap(prev => ({
+                        ...prev,
+                        [selectedVariantId]: {
+                          ...prev[selectedVariantId],
+                          characteristics: newChars
+                        }
+                      }));
+                    }}
+                  />
 
-                {/* Characteristics Selection Section */}
-                <CharacteristicsSelector
-                  bomId={bomDetails.id}
-                  materialId={bomDetails.material_id}
-                  currentSelections={characteristics}
-                  onSelectionsChanged={(newChars) => {
-                    setCharacteristics(newChars);
-                    setRefreshKey(prev => prev + 1);
-                  }}
-                />
-
-                {/* BOM Components Editor */}
-                <BOMEditor
-                  bomId={bomDetails.id}
-                  bom={bomDetails}
-                  variantId={selectedVariantId}
-                  onComponentsChanged={async (updatedComponents) => {
-                    // Refresh BOM details after component changes
-                    try {
-                      // Fetch latest BOM with components from API
-                      const response = await api.get(`/bom/${id}`);
-                      if (response.data) {
-                        setBomDetails(response.data);
+                  {/* BOM Components Editor - Variant Specific */}
+                  <BOMEditor
+                    bomId={bomHeader.id}
+                    bom={{
+                      ...bomHeader,
+                      components: currentVariantData.components
+                    }}
+                    variantId={selectedVariantId}
+                    onComponentsChanged={async (updatedComponents) => {
+                      try {
+                        // Reload only this variant's data
+                        const [updated, tree] = await Promise.all([
+                          bomService.getBOMVariantComponents(id, selectedVariantId),
+                          bomService.getBOMVariantTree(id, selectedVariantId)
+                        ]);
+                        
+                        setVariantDataMap(prev => ({
+                          ...prev,
+                          [selectedVariantId]: {
+                            ...prev[selectedVariantId],
+                            components: updated,
+                            bomTree: tree
+                          }
+                        }));
+                      } catch (err) {
+                        console.error('Error refreshing variant data:', err);
                       }
-                      // Refresh the BOM tree to show new components
-                      await refreshBOMTree();
-                      // Trigger refresh of both revisions and variant list
-                      setRefreshKey(prev => prev + 1);
-                      setVariantRefreshKey(prev => prev + 1);
-                    } catch (err) {
-                      console.error('Error refreshing BOM after changes:', err);
-                    }
-                }}
-              />
-            </>
-          )}
+                    }}
+                  />
+                </>
+              )}
 
-          {activeTab === 'tree' && (
-            <>
-              {/* Characteristics Display Section */}
-              <CharacteristicsDisplay 
-                characteristics={characteristics}
-              />
+              {activeTab === 'tree' && (
+                <>
+                  {/* Characteristics Display Section */}
+                  <CharacteristicsDisplay 
+                    characteristics={currentVariantData.characteristics}
+                  />
 
-              {/* BOM Tree */}
-              <BOMTreeRenderer node={bomTree} />
-              
-              {/* Cost Summary */}
-              <div className="bg-gradient-to-br from-indigo-50 to-blue-50 rounded-2xl p-6 border-2 border-indigo-200">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">
-                      Total Cost Rollup
-                    </h3>
-                    <div className="text-4xl font-bold text-indigo-900">
-                      {formatCurrency(bomTree.extended_cost || 0)}
+                  {/* BOM Tree - Already Filtered by Backend */}
+                  {getFilteredBOMTree() ? (
+                    <div className="space-y-4">
+                      <div className="bg-blue-50 border-l-4 border-blue-500 p-4 rounded">
+                        <p className="text-sm text-blue-700">
+                          <strong>Variant {selectedVariantId} Component Tree:</strong> This tree contains only components linked to this specific BOM Type.
+                        </p>
+                      </div>
+                      <BOMTreeRenderer node={getFilteredBOMTree()} />
+                    </div>
+                  ) : (
+                    <div className="p-8 text-center text-slate-500">
+                      <p>No BOM tree data available for this variant.</p>
+                    </div>
+                  )}
+                  
+                  {/* Cost Summary */}
+                  {getFilteredBOMTree() && (
+                    <div className="bg-gradient-to-br from-indigo-50 to-blue-50 rounded-2xl p-6 border-2 border-indigo-200">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">
+                            Total Cost Rollup
+                          </h3>
+                          <div className="text-4xl font-bold text-indigo-900">
+                            {formatCurrency(getFilteredBOMTree()?.extended_cost || 0)}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm text-slate-600 mb-1">Level 0 Quantity</p>
+                          <p className="text-2xl font-bold text-slate-900">
+                            {getFilteredBOMTree()?.quantity || 0} {getFilteredBOMTree()?.uom}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {activeTab === 'revisions' && bomHeader?.id && (
+                <BOMRevisionHistoryEnhanced
+                  bomId={bomHeader.id}
+                  currentRevision={bomHeader.revision}
+                  refreshKey={selectedVariantId}
+                />
+              )}
+
+              {activeTab === 'costing' && currentVariantData.bomTree && (
+                <div className="rounded-2xl p-6">
+                  <h3 className="text-lg font-bold text-slate-900 mb-4">Cost Analysis (Variant {selectedVariantId})</h3>
+                  <div className="grid grid-cols-2 gap-6">
+                    <div>
+                      <p className="text-sm text-slate-500 mb-2">Unit Cost</p>
+                      <p className="text-2xl font-bold text-indigo-600">{formatCurrency(currentVariantData.bomTree?.unit_cost || 0)}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-slate-500 mb-2">Extended Cost</p>
+                      <p className="text-2xl font-bold text-indigo-600">{formatCurrency(currentVariantData.bomTree?.extended_cost || 0)}</p>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <p className="text-sm text-slate-600 mb-1">Level 0 Quantity</p>
-                    <p className="text-2xl font-bold text-slate-900">
-                      {bomTree.quantity} {bomTree.uom}
-                    </p>
-                  </div>
                 </div>
-              </div>
-            </>
-          )}
-
-          {activeTab === 'revisions' && bomDetails?.id && (
-            <BOMRevisionHistoryEnhanced
-              bomId={bomDetails.id}
-              currentRevision={bomDetails.revision}
-              refreshKey={refreshKey || variantRefreshKey}
-            />
-          )}
-
-          {activeTab === 'costing' && bomTree && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6">
-              <h3 className="text-lg font-bold text-slate-900 mb-4">Cost Analysis</h3>
-              <div className="grid grid-cols-2 gap-6">
-                <div>
-                  <p className="text-sm text-slate-500 mb-2">Unit Cost</p>
-                  <p className="text-2xl font-bold text-indigo-600">{formatCurrency(bomTree.unit_cost || 0)}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-slate-500 mb-2">Extended Cost</p>
-                  <p className="text-2xl font-bold text-indigo-600">{formatCurrency(bomTree.extended_cost || 0)}</p>
-                </div>
-              </div>
-            </div>
-          )}
+              )}
             </div>
           </div>
+            ) : (
+              <div className="bg-gradient-to-br from-slate-50 to-slate-100 rounded-2xl border-2 border-dashed border-slate-300 p-12 text-center">
+                <Package size={48} className="text-slate-400 mx-auto mb-4" />
+                <h3 className="text-xl font-bold text-slate-600 mb-2">Select a BOM Type</h3>
+                <p className="text-slate-500 max-w-md mx-auto">
+                  Choose a BOM Type from the left sidebar to view and edit its components. Each BOM Type has completely isolated component data.
+                </p>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
 
-      {/* Cost Simulation Drawer */}
-      <CostSimulationDrawer
-        isOpen={showSimulation}
-        onClose={() => setShowSimulation(false)}
-        bomData={{ bomId: bomDetails?.id, ...bomTree }}
-      />
+        {/* Cost Simulation Drawer */}
+        <CostSimulationDrawer
+          isOpen={showSimulation}
+          onClose={() => setShowSimulation(false)}
+          bomData={{ bomId: bomHeader?.id, ...currentVariantData?.bomTree }}
+        />
+      </div>
     </div>
   );
 }

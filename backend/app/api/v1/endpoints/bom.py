@@ -1269,6 +1269,7 @@ def get_bom(
         comp_dict = {
             "id": comp.id,
             "bom_id": comp.bom_id,
+            "variant_id": comp.variant_id,  # ← NEW: Include variant_id
             "component_id": comp.component_id,
             "component_code": comp.component.code if comp.component else None,
             "component_name": comp.component.name if comp.component else None,
