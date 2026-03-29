@@ -16,6 +16,7 @@ import Invoices from './pages/invoices';
 // BOM/ERP Pages
 import MaterialMaster from './pages/bom/MaterialMaster';
 import BOMManagement from './pages/bom/BOMManagement';
+import BOMManagementSimple from './pages/bom/BOMManagementSimple';
 import BOMDetails from './pages/bom/BOMDetails';
 import ProductionRouting from './pages/bom/ProductionRouting';
 import CostingAnalysis from './pages/bom/CostingAnalysis';
@@ -47,7 +48,8 @@ function App() {
             
             {/* BOM/ERP Routes */}
             <Route path="materials" element={<MaterialMaster />} />
-            <Route path="bom" element={<BOMManagement />} />
+            <Route path="bom" element={<BOMManagementSimple />} />
+            <Route path="bom-old" element={<BOMManagement />} />
             <Route path="bom/:id" element={<BOMDetails />} />
             <Route path="routing" element={<ProductionRouting />} />
             <Route path="costing" element={<CostingAnalysis />} />

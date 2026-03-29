@@ -1,7 +1,8 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { Plus, Trash2, Edit2, Save, X, ChevronDown, TrendingUp, Settings } from 'lucide-react';
+import { Plus, Trash2, Edit2, Save, X, ChevronDown, TrendingUp, Settings, Loader, AlertCircle, Package } from 'lucide-react';
 import { bomService } from '../../services/bomService';
 import api from '../../services/api';
+import { materialService } from '../../services/materialService';
 import Modal from '../shared/Modal';
 import StatusBadge from '../shared/StatusBadge';
 import { formatCurrency } from '../../utils/formatters';
@@ -523,29 +524,22 @@ function AddComponentModal({ onClose, onAdd, existingComponents }) {
   });
   const [materials, setMaterials] = useState([]);
   const [loadingMaterials, setLoadingMaterials] = useState(true);
+  const [error, setError] = useState('');
 
-  // Load materials on mount
+  // Load finished goods materials only
   useEffect(() => {
     const loadMaterials = async () => {
       try {
         setLoadingMaterials(true);
-        const mats = await bomService.getBOMs();
-        // Extract unique materials from BOMs
-        const uniqueMaterials = [];
-        const seenIds = new Set();
-        mats.forEach(bom => {
-          if (bom.material_id && !seenIds.has(bom.material_id)) {
-            uniqueMaterials.push({
-              id: bom.material_id,
-              code: bom.material_code,
-              name: bom.material_name
-            });
-            seenIds.add(bom.material_id);
-          }
-        });
-        setMaterials(uniqueMaterials);
+        setError('');
+        // Load only Finished Goods for components
+        const mats = await materialService.getMaterials('FG');
+        setMaterials(mats || []);
+        console.log('Loaded finished goods materials:', mats);
       } catch (err) {
-        console.error('Error loading materials:', err);
+        console.error('Error loading finished goods:', err);
+        setError('Failed to load finished goods');
+        setMaterials([]);
       } finally {
         setLoadingMaterials(false);
       }
@@ -566,31 +560,43 @@ function AddComponentModal({ onClose, onAdd, existingComponents }) {
   return (
     <Modal isOpen={true} onClose={onClose}>
       <div className="bg-white rounded-2xl p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-        <h2 className="text-2xl font-bold text-slate-900 mb-6">Add Component to BOM</h2>
+        <h2 className="text-2xl font-bold text-slate-900 mb-2">Add Component to BOM</h2>
+        <p className="text-sm text-slate-600 mb-6">Select a finished good to add as a component</p>
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Material Selection */}
+          {/* Error Messages */}
+          {error && (
+            <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-lg">
+              <AlertCircle size={18} className="text-red-600 flex-shrink-0" />
+              <p className="text-sm text-red-700">{error}</p>
+            </div>
+          )}
+
+          {/* Material Selection - Styled like Material Master */}
           <div>
             <label className="block text-sm font-semibold text-slate-700 mb-2">
-              Component Material *
+              <Package size={16} className="inline mr-2 text-indigo-600" />
+              Finished Good Component *
             </label>
             {loadingMaterials ? (
-              <div className="px-4 py-3 text-center text-slate-500">
-                <div className="inline-block w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
-                <p>Loading materials...</p>
+              <div className="flex items-center justify-center py-8 border-2 border-dashed border-slate-200 rounded-lg">
+                <Loader size={20} className="text-indigo-600 animate-spin mr-2" />
+                <span className="text-slate-600">Loading finished goods...</span>
               </div>
             ) : materials.length === 0 ? (
-              <div className="px-4 py-3 text-center text-slate-500 border border-slate-200 rounded-lg">
-                No materials available
+              <div className="px-4 py-6 text-center border-2 border-dashed border-slate-200 rounded-lg bg-slate-50">
+                <Package size={24} className="mx-auto text-slate-400 mb-2" />
+                <p className="text-slate-500">No finished goods available</p>
+                <p className="text-xs text-slate-500 mt-1">Create finished goods materials first</p>
               </div>
             ) : (
               <select
                 value={formData.component_id}
                 onChange={(e) => setFormData({ ...formData, component_id: e.target.value })}
-                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent font-medium"
                 required
               >
-                <option value="">-- Select a component material --</option>
+                <option value="">-- Select a Finished Good --</option>
                 {materials.map(mat => (
                   <option key={mat.id} value={mat.id}>
                     {mat.code} - {mat.name}
@@ -603,32 +609,42 @@ function AddComponentModal({ onClose, onAdd, existingComponents }) {
           {/* Quantity and UOM */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">Quantity</label>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                <TrendingUp size={14} className="inline mr-1 text-amber-600" />
+                Quantity *
+              </label>
               <input
                 type="number"
                 step="0.01"
                 min="0.01"
                 value={formData.quantity}
                 onChange={(e) => setFormData({ ...formData, quantity: parseFloat(e.target.value) || 1 })}
-                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent font-medium"
                 required
               />
             </div>
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">UOM</label>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                <Package size={14} className="inline mr-1 text-emerald-600" />
+                UOM *
+              </label>
               <input
                 type="text"
                 value={formData.uom}
-                onChange={(e) => setFormData({ ...formData, uom: e.target.value })}
-                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                onChange={(e) => setFormData({ ...formData, uom: e.target.value.toUpperCase() })}
+                className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent font-medium"
                 placeholder="PC, KG, etc"
+                required
               />
             </div>
           </div>
 
           {/* Scrap Percentage */}
           <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-2">Scrap %</label>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
+              <TrendingUp size={14} className="inline mr-1 text-orange-600" />
+              Scrap %
+            </label>
             <input
               type="number"
               step="0.1"
@@ -636,7 +652,7 @@ function AddComponentModal({ onClose, onAdd, existingComponents }) {
               max="100"
               value={formData.scrap_percent}
               onChange={(e) => setFormData({ ...formData, scrap_percent: parseFloat(e.target.value) || 0 })}
-              className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent font-medium"
             />
           </div>
 
@@ -646,37 +662,38 @@ function AddComponentModal({ onClose, onAdd, existingComponents }) {
             <textarea
               value={formData.notes}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-              className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent font-medium"
               rows="2"
               placeholder="Add notes about this component..."
             />
           </div>
 
           {/* Optional Flag */}
-          <label className="flex items-center gap-3">
+          <label className="flex items-center gap-3 p-4 bg-slate-50 rounded-lg border-2 border-slate-200 cursor-pointer hover:bg-slate-100 transition-colors">
             <input
               type="checkbox"
               checked={formData.is_optional}
               onChange={(e) => setFormData({ ...formData, is_optional: e.target.checked })}
-              className="w-4 h-4 rounded accent-indigo-600"
+              className="w-5 h-5 rounded accent-indigo-600"
             />
-            <span className="text-sm font-medium text-slate-700">Optional Component</span>
+            <span className="text-sm font-semibold text-slate-700">Optional Component</span>
           </label>
 
           {/* Form Actions */}
-          <div className="flex gap-3 pt-4 border-t border-slate-200">
+          <div className="flex gap-3 pt-6 border-t-2 border-slate-200">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 px-4 py-3 border border-slate-300 text-slate-700 rounded-lg font-medium hover:bg-slate-50 transition-colors"
+              className="flex-1 px-4 py-3 border-2 border-slate-300 text-slate-700 rounded-lg font-semibold hover:bg-slate-50 transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="flex-1 px-4 py-3 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-lg font-medium hover:shadow-lg transition-all flex items-center justify-center gap-2"
+              disabled={loadingMaterials || materials.length === 0}
+              className="flex-1 px-4 py-3 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-lg font-semibold hover:shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Plus size={16} /> Add Component
+              <Plus size={18} /> Add Component
             </button>
           </div>
         </form>

@@ -78,7 +78,7 @@ class BOMHeader(Base):
 
 
 class BOMComponent(Base):
-    """Enhanced BOM Component Line"""
+    """Enhanced BOM Component Line with Assembly Support"""
     __tablename__ = "bom_components"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -87,8 +87,14 @@ class BOMComponent(Base):
     # Variant Support - Optional FK to BOM variant for variant-specific components
     variant_id = Column(Integer, nullable=True)  # FK to BOMSelectionVariant.id
     
+    # Assembly Support - Hierarchical Structure
+    parent_component_id = Column(Integer, ForeignKey("bom_components.id"), nullable=True)
+    is_assembly = Column(Boolean, default=False, nullable=False)
+    assembly_name = Column(String(200), nullable=True)  # Name of assembly if is_assembly=True
+    assembly_description = Column(Text, nullable=True)  # Description of assembly
+    
     # Component Info
-    component_id = Column(Integer, ForeignKey("materials.id"), nullable=False)
+    component_id = Column(Integer, ForeignKey("materials.id"), nullable=True)  # Nullable when is_assembly=True
     sequence = Column(Integer, nullable=False)
     find_number = Column(String(50), nullable=True)
     reference_designator = Column(String(200), nullable=True)
@@ -127,6 +133,12 @@ class BOMComponent(Base):
     # Relationships with overlaps parameter
     bom_header = relationship("BOMHeader", foreign_keys=[bom_id], overlaps="components")
     component = relationship("Material", foreign_keys=[component_id])
+    parent_component = relationship(
+        "BOMComponent",
+        remote_side=[id],
+        foreign_keys=[parent_component_id],
+        backref="sub_components"
+    )
     alternates = relationship(
         "BOMAlternate", 
         foreign_keys="BOMAlternate.component_line_id", 
@@ -141,6 +153,8 @@ class BOMComponent(Base):
     )
 
     def __repr__(self):
+        if self.is_assembly:
+            return f"<BOMComponent(assembly='{self.assembly_name}', qty={self.quantity})>"
         return f"<BOMComponent(seq={self.sequence}, qty={self.quantity})>"
 
 

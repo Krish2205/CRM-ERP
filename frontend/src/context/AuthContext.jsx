@@ -28,16 +28,19 @@ export function AuthProvider({ children }) {
   // Login function - returns boolean for success
   const login = async (email, password) => {
     try {
-      // Create FormData for OAuth2PasswordRequestForm compatibility
-      const formData = new FormData();
-      formData.append('username', email); // OAuth2 uses 'username' field
-      formData.append('password', password);
-
-      const response = await api.post('/auth/login', formData, {
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-      });
+      // Send login request with form-urlencoded data (required for OAuth2PasswordRequestForm)
+      const response = await api.post('/auth/login', 
+        // Data as URLSearchParams for application/x-www-form-urlencoded
+        new URLSearchParams({
+          'username': email,      // OAuth2 uses 'username' field
+          'password': password
+        }),
+        {
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+        }
+      );
 
       // Store token and user info
       const { access_token, user: userData } = response.data;

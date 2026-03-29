@@ -8,6 +8,11 @@ from app.models.bom import (
     BOMSubstitute,
     BOMWhereUsed
 )
+from app.models.bom_item import (
+    BOMSimple,
+    BOMItem,
+    ItemType
+)
 from app.models.characteristics import (
     Characteristic,
     CharacteristicValue,
@@ -51,5 +56,8 @@ __all__ = [
     "BOMConfiguration",
     "ConfigurationBOM",
     "ConfigurationBOMComponent",
-    "User"
+    "User",
+    "BOMSimple",
+    "BOMItem",
+    "ItemType"
 ]

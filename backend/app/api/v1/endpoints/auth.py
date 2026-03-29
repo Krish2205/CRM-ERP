@@ -37,8 +37,18 @@ def login(
     db: Session = Depends(get_db)
 ):
     """Login endpoint"""
+    # Debug logging
+    print(f"[DEBUG] Login attempt with username: {form_data.username}")
+    
     # Find user by email
     user = db.query(User).filter(User.email == form_data.username).first()
+    print(f"[DEBUG] User found: {user is not None}")
+    
+    if user:
+        print(f"[DEBUG] User email: {user.email}")
+        print(f"[DEBUG] User is_active: {user.is_active}")
+        pwd_correct = verify_password(form_data.password, user.hashed_password)
+        print(f"[DEBUG] Password correct: {pwd_correct}")
     
     if not user or not verify_password(form_data.password, user.hashed_password):
         raise HTTPException(

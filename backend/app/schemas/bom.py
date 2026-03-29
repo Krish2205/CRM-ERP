@@ -2,6 +2,41 @@ from pydantic import BaseModel, Field, validator
 from typing import List, Optional
 from datetime import date, datetime
 
+# ==================== ASSEMBLY SCHEMAS ====================
+
+class BOMAssemblyCreate(BaseModel):
+    """Create a new assembly in BOM"""
+    assembly_name: str = Field(min_length=1, max_length=200)
+    assembly_description: Optional[str] = None
+    quantity: float = Field(gt=0)
+    uom: str
+    parent_component_id: Optional[int] = None  # Parent assembly if nested
+
+class BOMAssemblyUpdate(BaseModel):
+    """Update an assembly"""
+    assembly_name: Optional[str] = None
+    assembly_description: Optional[str] = None
+    quantity: Optional[float] = None
+    uom: Optional[str] = None
+
+class BOMAssemblyResponse(BaseModel):
+    """Response for assembly"""
+    id: int
+    bom_id: int
+    assembly_name: str
+    assembly_description: Optional[str] = None
+    quantity: float
+    uom: str
+    parent_component_id: Optional[int] = None
+    is_assembly: bool = True
+    sequence: int
+    created_at: datetime
+    sub_components: List['BOMComponentResponse'] = []
+    
+    class Config:
+        from_attributes = True
+
+
 # ==================== COMPONENT SCHEMAS ====================
 
 class BOMAlternateBase(BaseModel):
@@ -67,6 +102,12 @@ class BOMComponentResponse(BOMComponentBase):
     extended_cost: Optional[float] = None
     alternates: List[BOMAlternateResponse] = []
     substitutes: List[BOMSubstituteResponse] = []
+    # Assembly fields
+    is_assembly: bool = False
+    assembly_name: Optional[str] = None
+    assembly_description: Optional[str] = None
+    parent_component_id: Optional[int] = None
+    sub_components: List['BOMComponentResponse'] = []
     
     class Config:
         from_attributes = True
