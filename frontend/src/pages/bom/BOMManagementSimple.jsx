@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, X, Layers, Package, Loader, AlertCircle, ChevronLeft } from 'lucide-react';
+import { Plus, X, Layers, Package, Loader, AlertCircle, ChevronLeft, Edit2, Trash2, ChevronRight, Maximize2 } from 'lucide-react';
 import api from '../../services/api';
 import BOMTreeView from '../../components/bom/BOMTreeView';
 import { AddAssemblyModal, AddComponentModal } from '../../components/bom/AddAssemblyModal';
@@ -11,6 +11,7 @@ export default function BOMManagementSimple() {
   const [selectedBOM, setSelectedBOM] = useState(null);
   const [bomTree, setBomTree] = useState(null);
   const [loadingBoms, setLoadingBoms] = useState(true);
+  const [showFullScreen, setShowFullScreen] = useState(false);
   
   // Finished Goods for BOM creation
   const [finishedGoods, setFinishedGoods] = useState([]);
@@ -20,8 +21,11 @@ export default function BOMManagementSimple() {
   const [showCreateBOMModal, setShowCreateBOMModal] = useState(false);
   const [showAddAssemblyModal, setShowAddAssemblyModal] = useState(false);
   const [showAddComponentModal, setShowAddComponentModal] = useState(false);
+  const [showEditItemModal, setShowEditItemModal] = useState(false);
   const [selectedParentId, setSelectedParentId] = useState(null);
   const [selectedParentName, setSelectedParentName] = useState(null);
+  const [editingItem, setEditingItem] = useState(null);
+  const [editItemData, setEditItemData] = useState({});
   
   // Form Data
   const [bomFormData, setBomFormData] = useState({
@@ -174,6 +178,62 @@ export default function BOMManagementSimple() {
     }
   };
 
+  const handleDeleteBOM = async (bomId) => {
+    if (!confirm('Are you sure you want to delete this BOM? This action cannot be undone.')) return;
+
+    try {
+      setLoading(true);
+      setError('');
+      
+      await api.delete(`/bom-items/${bomId}`);
+      await loadBOMs();
+      if (selectedBOM === bomId) {
+        setSelectedBOM(null);
+        setBomTree(null);
+      }
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to delete BOM');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleEditItem = async (formData) => {
+    try {
+      setLoading(true);
+      setError('');
+      
+      await api.put(`/bom-items/items/${editingItem.id}`, {
+        quantity: parseFloat(formData.quantity),
+        notes: formData.notes || null,
+        name: formData.name || undefined,
+        description: formData.description || undefined
+      });
+
+      // Reload tree
+      await loadBOMTree(selectedBOM);
+      setShowEditItemModal(false);
+      setEditingItem(null);
+      setEditItemData({});
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to update item');
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const openEditItemModal = (item) => {
+    setEditingItem(item);
+    setEditItemData({
+      quantity: item.quantity,
+      notes: item.notes || item.engineering_notes || '',
+      name: item.name || '',
+      description: item.description || ''
+    });
+    setShowEditItemModal(true);
+  };
+
   const openAddAssemblyModal = (parentId = null, parentName = null) => {
     setSelectedParentId(parentId);
     setSelectedParentName(parentName);
@@ -188,14 +248,82 @@ export default function BOMManagementSimple() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-6">
-      <div className="max-w-7xl mx-auto">
+      {/* Full Screen BOM View */}
+      {showFullScreen && selectedBOM && bomTree && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 overflow-hidden p-4">
+          <div className="bg-white rounded-2xl w-full h-full flex flex-col max-w-7xl mx-auto">
+            {/* Fullscreen Header */}
+            <div className="flex items-center justify-between p-6 border-b border-slate-200">
+              <div>
+                <h2 className="text-3xl font-bold text-slate-900">
+                  {bomTree.bom_name || 'BOM'}
+                </h2>
+                <p className="text-sm text-slate-600 mt-1">
+                  {bomTree.finished_good_code} - {bomTree.finished_good_name}
+                </p>
+              </div>
+              <button
+                onClick={() => setShowFullScreen(false)}
+                className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
+              >
+                <X size={28} className="text-slate-600" />
+              </button>
+            </div>
+
+            {/* Fullscreen Content */}
+            <div className="flex-1 overflow-y-auto p-6">
+              {loading ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader size={32} className="text-indigo-600 animate-spin" />
+                </div>
+              ) : (
+                <>
+                  {/* Action Buttons */}
+                  <div className="mb-6 flex gap-3">
+                    <button
+                      onClick={() => openAddAssemblyModal()}
+                      className="px-4 py-2.5 bg-orange-100 hover:bg-orange-200 text-orange-700 rounded-lg font-semibold transition-colors flex items-center gap-2"
+                    >
+                      <Plus size={18} /> Add Assembly
+                    </button>
+                    <button
+                      onClick={() => openAddComponentModal()}
+                      className="px-4 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg font-semibold transition-colors flex items-center gap-2"
+                    >
+                      <Plus size={18} /> Add Component
+                    </button>
+                  </div>
+
+                  {/* BOM Tree */}
+                  <BOMTreeView
+                    items={bomTree.items}
+                    onAddAssembly={(parentId) => {
+                      const parent = findItemInTree(bomTree.items, parentId);
+                      openAddAssemblyModal(parentId, parent?.name);
+                    }}
+                    onAddComponent={(parentId) => {
+                      const parent = findItemInTree(bomTree.items, parentId);
+                      openAddComponentModal(parentId, parent?.name);
+                    }}
+                    onEditItem={openEditItemModal}
+                    onDeleteItem={handleDeleteItem}
+                  />
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Main Content */}
+      <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-2">
             <Layers size={32} className="text-indigo-600" />
             <h1 className="text-4xl font-bold text-slate-900">BOM Management</h1>
           </div>
-          <p className="text-slate-600">Create and manage hierarchical Bill of Materials</p>
+          <p className="text-slate-600">Select and manage your Bill of Materials</p>
         </div>
 
         {/* Error Banner */}
@@ -212,125 +340,74 @@ export default function BOMManagementSimple() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Sidebar - BOM List */}
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col h-[calc(100vh-250px)]">
-            <div className="p-6 border-b border-slate-200">
-              <h2 className="text-xl font-bold text-slate-900 mb-4">BOMs</h2>
-              <button
-                onClick={() => {
-                  setShowCreateBOMModal(true);
-                  loadFinishedGoods();
-                }}
-                className="w-full px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-lg font-semibold hover:shadow-lg transition-all flex items-center justify-center gap-2"
-              >
-                <Plus size={18} /> New BOM
-              </button>
-            </div>
+        {/* Create BOM Button */}
+        <div className="mb-8">
+          <button
+            onClick={() => {
+              setShowCreateBOMModal(true);
+              loadFinishedGoods();
+            }}
+            className="px-6 py-3 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-lg font-semibold hover:shadow-lg transition-all flex items-center gap-2"
+          >
+            <Plus size={20} /> Create New BOM
+          </button>
+        </div>
 
-            {/* BOM List */}
-            <div className="flex-1 overflow-y-auto">
-              {loadingBoms ? (
-                <div className="flex items-center justify-center py-12">
-                  <Loader size={24} className="text-indigo-600 animate-spin" />
-                </div>
-              ) : boms.length === 0 ? (
-                <div className="p-6 text-center text-slate-500">
-                  <Layers size={32} className="mx-auto text-slate-300 mb-2" />
-                  <p>No BOMs created yet</p>
-                </div>
-              ) : (
-                <div className="p-3 space-y-2">
-                  {boms.map(bom => (
-                    <button
-                      key={bom.id}
-                      onClick={() => {
-                        setSelectedBOM(bom.id);
-                        loadBOMTree(bom.id);
-                      }}
-                      className={`w-full text-left px-4 py-3 rounded-lg transition-all ${
-                        selectedBOM === bom.id
-                          ? 'bg-indigo-100 border border-indigo-300 text-indigo-900'
-                          : 'hover:bg-slate-50 text-slate-700'
-                      }`}
-                    >
-                      <p className="font-semibold text-sm">
+        {/* BOM List */}
+        <div>
+          {loadingBoms ? (
+            <div className="flex items-center justify-center py-16">
+              <Loader size={32} className="text-indigo-600 animate-spin" />
+            </div>
+          ) : boms.length === 0 ? (
+            <div className="text-center p-12 bg-white rounded-2xl border-2 border-slate-200">
+              <Layers size={48} className="mx-auto text-slate-300 mb-4" />
+              <p className="text-slate-600 font-medium text-lg">No BOMs created yet</p>
+              <p className="text-slate-500 text-sm mt-2">Click "Create New BOM" to get started</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {boms.map(bom => (
+                <div
+                  key={bom.id}
+                  className="group bg-white rounded-lg border border-slate-200 hover:border-indigo-300 hover:shadow-lg transition-all overflow-hidden"
+                >
+                  <button
+                    onClick={() => {
+                      setSelectedBOM(bom.id);
+                      loadBOMTree(bom.id);
+                      setShowFullScreen(true);
+                    }}
+                    className="w-full text-left p-6 flex items-start justify-between group-hover:bg-indigo-50 transition-colors"
+                  >
+                    <div className="flex-1">
+                      <h3 className="text-lg font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">
                         {bom.bom_name || `BOM ${bom.id}`}
+                      </h3>
+                      <p className="text-sm text-slate-600 mt-1">
+                        {bom.finished_good_code}
                       </p>
-                      <p className="text-xs text-slate-600 mt-1">
-                        {bom.finished_good_code} - {bom.finished_good_name}
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {bom.finished_good_name}
                       </p>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Main Content - BOM Editor */}
-          <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col h-[calc(100vh-250px)]">
-            {selectedBOM && bomTree ? (
-              <>
-                {/* Header */}
-                <div className="p-6 border-b border-slate-200">
-                  <h3 className="text-2xl font-bold text-slate-900 mb-2">
-                    {bomTree.bom_name || 'BOM'}
-                  </h3>
-                  <p className="text-sm text-slate-600">
-                    {bomTree.finished_good_code} - {bomTree.finished_good_name}
-                  </p>
-                </div>
-
-                {/* Content */}
-                <div className="flex-1 overflow-y-auto p-6">
-                  {loading ? (
-                    <div className="flex items-center justify-center py-12">
-                      <Loader size={24} className="text-indigo-600 animate-spin" />
                     </div>
-                  ) : (
-                    <>
-                      {/* Action Buttons for Root */}
-                      <div className="mb-6 flex gap-3">
-                        <button
-                          onClick={() => openAddAssemblyModal()}
-                          className="px-4 py-2.5 bg-orange-100 hover:bg-orange-200 text-orange-700 rounded-lg font-semibold transition-colors flex items-center gap-2"
-                        >
-                          <Layers size={18} /> Add Assembly
-                        </button>
-                        <button
-                          onClick={() => openAddComponentModal()}
-                          className="px-4 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg font-semibold transition-colors flex items-center gap-2"
-                        >
-                          <Package size={18} /> Add Component
-                        </button>
-                      </div>
+                    <ChevronRight size={20} className="text-slate-400 group-hover:text-indigo-600 opacity-0 group-hover:opacity-100 transition-all mt-1 ml-2" />
+                  </button>
 
-                      {/* BOM Tree */}
-                      <BOMTreeView
-                        items={bomTree.items}
-                        onAddAssembly={(parentId) => {
-                          const parent = findItemInTree(bomTree.items, parentId);
-                          openAddAssemblyModal(parentId, parent?.name);
-                        }}
-                        onAddComponent={(parentId) => {
-                          const parent = findItemInTree(bomTree.items, parentId);
-                          openAddComponentModal(parentId, parent?.name);
-                        }}
-                        onDeleteItem={handleDeleteItem}
-                      />
-                    </>
-                  )}
+                  {/* Delete Button */}
+                  <div className="px-6 py-3 border-t border-slate-200 flex gap-2">
+                    <button
+                      onClick={() => handleDeleteBOM(bom.id)}
+                      className="flex-1 px-3 py-2 text-red-600 hover:bg-red-50 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2 group-hover:opacity-100"
+                      title="Delete BOM"
+                    >
+                      <Trash2 size={16} /> Delete
+                    </button>
+                  </div>
                 </div>
-              </>
-            ) : (
-              <div className="flex-1 flex items-center justify-center text-center">
-                <div>
-                  <Layers size={48} className="mx-auto text-slate-300 mb-4" />
-                  <p className="text-slate-600 font-medium">Select a BOM or create a new one</p>
-                </div>
-              </div>
-            )}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -423,6 +500,114 @@ export default function BOMManagementSimple() {
         onAdd={handleAddComponent}
         parentName={selectedParentName}
       />
+
+      {/* Edit Item Modal */}
+      {showEditItemModal && editingItem && (
+        <Modal isOpen={showEditItemModal} onClose={() => setShowEditItemModal(false)}>
+          <div className="bg-white rounded-2xl p-8 max-w-lg w-full">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center">
+                <Edit2 size={24} className="text-emerald-600" />
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold text-slate-900">Edit Item</h2>
+                <p className="text-sm text-slate-600 mt-1">
+                  {editingItem.item_type === 'ASSEMBLY' ? editingItem.name : editingItem.material_name}
+                </p>
+              </div>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleEditItem(editItemData);
+              }}
+              className="space-y-4"
+            >
+              {editingItem.item_type === 'ASSEMBLY' && (
+                <>
+                  {/* Name */}
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-2">
+                      Assembly Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={editItemData.name}
+                      onChange={(e) => setEditItemData({ ...editItemData, name: e.target.value })}
+                      placeholder="Assembly name"
+                      className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                      required
+                    />
+                  </div>
+
+                  {/* Description */}
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-2">
+                      Description (Optional)
+                    </label>
+                    <textarea
+                      value={editItemData.description}
+                      onChange={(e) => setEditItemData({ ...editItemData, description: e.target.value })}
+                      placeholder="Add details about this assembly..."
+                      rows="3"
+                      className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                    />
+                  </div>
+                </>
+              )}
+
+              {/* Quantity */}
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  Quantity *
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  value={editItemData.quantity}
+                  onChange={(e) => setEditItemData({ ...editItemData, quantity: parseFloat(e.target.value) || 1 })}
+                  className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                  required
+                />
+              </div>
+
+              {/* Notes */}
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  Notes (Optional)
+                </label>
+                <textarea
+                  value={editItemData.notes}
+                  onChange={(e) => setEditItemData({ ...editItemData, notes: e.target.value })}
+                  placeholder="Add any notes..."
+                  rows="2"
+                  className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                />
+              </div>
+
+              {/* Actions */}
+              <div className="flex gap-3 pt-4 border-t-2 border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setShowEditItemModal(false)}
+                  className="flex-1 px-4 py-2.5 border-2 border-slate-300 text-slate-700 rounded-lg font-semibold hover:bg-slate-50 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex-1 px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-lg font-semibold hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                >
+                  <Edit2 size={18} /> Save Changes
+                </button>
+              </div>
+            </form>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }

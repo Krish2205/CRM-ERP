@@ -1,13 +1,7 @@
 from pydantic import BaseModel, Field, validator
 from typing import List, Optional
 from datetime import datetime
-from enum import Enum
-
-
-class ItemType(str, Enum):
-    """Item type enum"""
-    ASSEMBLY = "ASSEMBLY"
-    COMPONENT = "COMPONENT"
+from app.models.bom_item import ItemType  # Import from models to ensure consistency
 
 
 # ==================== BOMItem Schemas ====================

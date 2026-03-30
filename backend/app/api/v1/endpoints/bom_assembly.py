@@ -12,7 +12,7 @@ from app.schemas.bom import BOMAssemblyCreate, BOMAssemblyUpdate, BOMAssemblyRes
 from app.models import BOMHeader, BOMComponent, Material
 from sqlalchemy import func
 
-router = APIRouter(prefix="/bom", tags=["BOM Assembly"])
+router = APIRouter(tags=["BOM Assembly"])
 
 # ==================== CREATE BOM (Step 1) ====================
 
@@ -269,7 +269,7 @@ def get_bom_tree(
                     "quantity": item.quantity,
                     "uom": item.uom,
                     "is_assembly": item.is_assembly,
-                    "notes": item.notes,
+                    "notes": item.engineering_notes,
                 }
                 
                 if item.is_assembly:

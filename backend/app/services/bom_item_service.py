@@ -104,13 +104,12 @@ class BOMItemService:
         if not bom:
             raise HTTPException(status_code=404, detail="BOM not found")
         
-        # If parent_id is specified, verify it's an ASSEMBLY
+        # If parent_id is specified, verify it exists in the same BOM
         if data.parent_id:
             parent = self.db.query(BOMItem).filter(BOMItem.id == data.parent_id).first()
             if not parent:
                 raise HTTPException(status_code=404, detail="Parent item not found")
-            if parent.item_type != ItemType.ASSEMBLY:
-                raise HTTPException(status_code=400, detail="Parent item must be an assembly")
+            # Parent can be either an assembly or a component
             if parent.bom_id != bom_id:
                 raise HTTPException(status_code=400, detail="Parent item not in this BOM")
         
@@ -129,7 +128,7 @@ class BOMItemService:
             description=data.description,
             quantity=data.quantity,
             sequence=max_seq + 1,
-            notes=data.notes
+            engineering_notes=data.notes
         )
         
         self.db.add(item)
@@ -151,13 +150,12 @@ class BOMItemService:
         if not material:
             raise HTTPException(status_code=404, detail="Material not found")
         
-        # If parent_id is specified, verify it's an ASSEMBLY
+        # If parent_id is specified, verify it exists in the same BOM
         if data.parent_id:
             parent = self.db.query(BOMItem).filter(BOMItem.id == data.parent_id).first()
             if not parent:
                 raise HTTPException(status_code=404, detail="Parent item not found")
-            if parent.item_type != ItemType.ASSEMBLY:
-                raise HTTPException(status_code=400, detail="Parent item must be an assembly")
+            # Parent can be either an assembly or a component
             if parent.bom_id != bom_id:
                 raise HTTPException(status_code=400, detail="Parent item not in this BOM")
         
@@ -175,7 +173,7 @@ class BOMItemService:
             material_id=data.material_id,
             quantity=data.quantity,
             sequence=max_seq + 1,
-            notes=data.notes
+            engineering_notes=data.notes
         )
         
         self.db.add(item)
@@ -199,7 +197,7 @@ class BOMItemService:
         if data.sequence is not None:
             item.sequence = data.sequence
         if data.notes is not None:
-            item.notes = data.notes
+            item.engineering_notes = data.notes
         
         # Only allow name/description updates for assemblies
         if item.item_type == ItemType.ASSEMBLY:
@@ -283,7 +281,7 @@ class BOMItemService:
             "item_type": item.item_type.value,
             "sequence": item.sequence,
             "quantity": item.quantity,
-            "notes": item.notes,
+            "notes": item.engineering_notes,
             "created_at": item.created_at,
             "updated_at": item.updated_at
         }
@@ -304,3 +302,294 @@ class BOMItemService:
         node["children"] = [self._build_tree_node(child) for child in children]
         
         return node
+
+    # ==================== INDUSTRY-GRADE OPERATIONS ====================
+
+    def calculate_bom_cost(self, bom_id: int) -> Dict[str, Any]:
+        """Calculate total BOM cost with scrap and yield adjustments"""
+        bom = self.get_bom(bom_id)
+        if not bom:
+            raise HTTPException(status_code=404, detail="BOM not found")
+        
+        cost_breakdown = []
+        total_cost = 0.0
+        
+        # Get all components
+        components = self.db.query(BOMItem).filter(
+            BOMItem.bom_id == bom_id,
+            BOMItem.item_type == ItemType.COMPONENT
+        ).all()
+        
+        for component in components:
+            if not component.material or not component.material.standard_cost:
+                continue
+            
+            # Calculate adjusted quantity (base qty + scrap)
+            scrap_adjusted_qty = component.quantity * (1 + component.scrap_percent / 100)
+            
+            # Calculate cost
+            component_cost = scrap_adjusted_qty * component.material.standard_cost
+            total_cost += component_cost
+            
+            cost_breakdown.append({
+                "item_id": component.id,
+                "material_id": component.material_id,
+                "material_code": component.material.code,
+                "material_name": component.material.name,
+                "qty": component.quantity,
+                "scrap_percent": component.scrap_percent,
+                "unit_cost": component.material.standard_cost,
+                "extended_cost": component_cost
+            })
+        
+        return {
+            "total_cost": total_cost,
+            "bom_output_qty": bom.output_qty or 1.0,
+            "cost_per_output": total_cost / (bom.output_qty or 1.0),
+            "breakdown": cost_breakdown
+        }
+
+    def get_bom_explosion(self, bom_id: int, qty: float = 1.0) -> List[Dict[str, Any]]:
+        """Explode BOM to show all components needed for given quantity"""
+        bom = self.get_bom(bom_id)
+        if not bom:
+            raise HTTPException(status_code=404, detail="BOM not found")
+        
+        components = []
+        bom_output_qty = bom.output_qty or 1.0
+        multiplier = qty / bom_output_qty
+        
+        # Get root items
+        root_items = self.db.query(BOMItem).filter(
+            BOMItem.bom_id == bom_id,
+            BOMItem.parent_id == None
+        ).all()
+        
+        for item in root_items:
+            self._explode_item(item, multiplier, components)
+        
+        # Aggregate same materials
+        aggregated = {}
+        for comp in components:
+            key = comp["material_id"]
+            if key in aggregated:
+                aggregated[key]["total_qty"] += comp["qty"]
+            else:
+                aggregated[key] = comp
+        
+        return list(aggregated.values())
+
+    def _explode_item(self, item: BOMItem, multiplier: float, components: List):
+        """Recursively explode items"""
+        if item.item_type == ItemType.COMPONENT:
+            # Calculate quantity with scrap
+            qty = item.quantity * multiplier
+            adjusted_qty = qty * (1 + item.scrap_percent / 100)
+            
+            components.append({
+                "item_id": item.id,
+                "material_id": item.material_id,
+                "material_code": item.material.code if item.material else "Unknown",
+                "material_name": item.material.name if item.material else "Unknown",
+                "qty": adjusted_qty,
+                "uom": item.uom or "PC",
+                "scrap_percent": item.scrap_percent
+            })
+        else:
+            # Assembly - explode children
+            children = self.db.query(BOMItem).filter(BOMItem.parent_id == item.id).all()
+            child_multiplier = item.quantity * multiplier
+            for child in children:
+                self._explode_item(child, child_multiplier, components)
+
+    def get_where_used(self, material_id: int) -> List[Dict[str, Any]]:
+        """Find all BOMs where material is used"""
+        from app.models import Material as MatModel
+        
+        where_used = []
+        
+        # Find all BOM items with this material
+        items = self.db.query(BOMItem).filter(BOMItem.material_id == material_id).all()
+        
+        for item in items:
+            bom = self.get_bom(item.bom_id)
+            fg = self.db.query(MatModel).filter(MatModel.id == bom.finished_good_id).first()
+            
+            where_used.append({
+                "bom_id": bom.id,
+                "bom_name": bom.bom_name,
+                "bom_version": bom.version,
+                "finished_good_id": fg.id,
+                "finished_good_code": fg.code,
+                "finished_good_name": fg.name,
+                "usage_qty": item.quantity,
+                "uom": item.uom or "PC"
+            })
+        
+        return where_used
+
+    def add_alternate_component(self, item_id: int, material_id: int, priority: int = 1, notes: str = None):
+        """Add an alternate component option"""
+        from app.models.bom_item import BOMItemAlternate
+        
+        item = self.get_item(item_id)
+        if not item:
+            raise HTTPException(status_code=404, detail="Item not found")
+        
+        # Verify material exists
+        material = self.db.query(Material).filter(Material.id == material_id).first()
+        if not material:
+            raise HTTPException(status_code=404, detail="Material not found")
+        
+        alternate = BOMItemAlternate(
+            item_id=item_id,
+            material_id=material_id,
+            priority=priority,
+            notes=notes
+        )
+        
+        self.db.add(alternate)
+        self.db.commit()
+        self.db.refresh(alternate)
+        
+        return alternate
+
+    def get_alternates_for_item(self, item_id: int):
+        """Get all approved alternates for item"""
+        from app.models.bom_item import BOMItemAlternate
+        
+        return self.db.query(BOMItemAlternate).filter(
+            BOMItemAlternate.item_id == item_id
+        ).order_by(BOMItemAlternate.priority).all()
+
+    def add_substitute(self, item_id: int, material_id: int, conversion_factor: float = 1.0, notes: str = None):
+        """Add a substitute component (different UOM conversion)"""
+        from app.models.bom_item import BOMItemSubstitute
+        
+        item = self.get_item(item_id)
+        if not item:
+            raise HTTPException(status_code=404, detail="Item not found")
+        
+        material = self.db.query(Material).filter(Material.id == material_id).first()
+        if not material:
+            raise HTTPException(status_code=404, detail="Material not found")
+        
+        substitute = BOMItemSubstitute(
+            item_id=item_id,
+            material_id=material_id,
+            conversion_factor=conversion_factor,
+            notes=notes
+        )
+        
+        self.db.add(substitute)
+        self.db.commit()
+        self.db.refresh(substitute)
+        
+        return substitute
+
+    def create_change_order(self, bom_id: int, change_number: str, description: str, reason: str = None, requested_by: int = None):
+        """Create a change order for BOM modifications"""
+        from app.models.bom_item import BOMChange
+        
+        bom = self.get_bom(bom_id)
+        if not bom:
+            raise HTTPException(status_code=404, detail="BOM not found")
+        
+        change = BOMChange(
+            bom_id=bom_id,
+            change_number=change_number,
+            description=description,
+            reason=reason,
+            requested_by=requested_by
+        )
+        
+        self.db.add(change)
+        self.db.commit()
+        self.db.refresh(change)
+        
+        return change
+
+    def approve_change_order(self, change_id: int, approved_by: int):
+        """Approve a change order"""
+        from app.models.bom_item import BOMChange, ChangeStatus
+        from datetime import datetime
+        
+        change = self.db.query(BOMChange).filter(BOMChange.id == change_id).first()
+        if not change:
+            raise HTTPException(status_code=404, detail="Change order not found")
+        
+        change.status = ChangeStatus.APPROVED.value
+        change.approved_by = approved_by
+        change.approved_at = datetime.now()
+        
+        self.db.commit()
+        self.db.refresh(change)
+        
+        return change
+
+    def create_bom_revision(self, bom_id: int, revision: str, change_description: str = None, created_by: int = None):
+        """Create a BOM revision record"""
+        from app.models.bom_item import BOMRevision
+        
+        bom = self.get_bom(bom_id)
+        if not bom:
+            raise HTTPException(status_code=404, detail="BOM not found")
+        
+        rev = BOMRevision(
+            bom_id=bom_id,
+            revision=revision,
+            change_description=change_description,
+            created_by=created_by
+        )
+        
+        self.db.add(rev)
+        self.db.commit()
+        self.db.refresh(rev)
+        
+        return rev
+
+    def get_bom_revisions(self, bom_id: int):
+        """Get all revisions for a BOM"""
+        from app.models.bom_item import BOMRevision
+        
+        return self.db.query(BOMRevision).filter(
+            BOMRevision.bom_id == bom_id
+        ).order_by(BOMRevision.created_at.desc()).all()
+
+    def set_effective_dates(self, bom_id: int, effective_from=None, effective_to=None):
+        """Set BOM effectivity date range"""
+        bom = self.get_bom(bom_id)
+        if not bom:
+            raise HTTPException(status_code=404, detail="BOM not found")
+        
+        bom.effective_from = effective_from
+        bom.effective_to = effective_to
+        
+        self.db.commit()
+        self.db.refresh(bom)
+        
+        return bom
+
+    def lock_bom(self, bom_id: int):
+        """Lock BOM to prevent edits"""
+        bom = self.get_bom(bom_id)
+        if not bom:
+            raise HTTPException(status_code=404, detail="BOM not found")
+        
+        bom.is_locked = True
+        self.db.commit()
+        self.db.refresh(bom)
+        
+        return bom
+
+    def unlock_bom(self, bom_id: int):
+        """Unlock BOM to allow edits"""
+        bom = self.get_bom(bom_id)
+        if not bom:
+            raise HTTPException(status_code=404, detail="BOM not found")
+        
+        bom.is_locked = False
+        self.db.commit()
+        self.db.refresh(bom)
+        
+        return bom

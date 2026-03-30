@@ -490,15 +490,30 @@ def delete_bom(
     current_user: int = Depends(get_current_user)
 ):
     """Delete BOM (soft delete - set is_active=False)"""
-    service = BOMService(db)
-    bom = service.get_bom_by_id(bom_id)
+    print(f"[DELETE] Starting BOM delete for ID: {bom_id}")
     
-    if not bom:
-        raise HTTPException(status_code=404, detail="BOM not found")
-    
-    bom.is_active = False
-    bom.status = "Inactive"
-    db.commit()
+    try:
+        # Simple query without eager loading for delete operations
+        bom = db.query(BOMHeader).filter(BOMHeader.id == bom_id).first()
+        print(f"[DELETE] BOM found: {bom is not None}")
+        
+        if not bom:
+            print(f"[DELETE] BOM not found")
+            raise HTTPException(status_code=404, detail="BOM not found")
+        
+        print(f"[DELETE] Updating BOM status...")
+        bom.is_active = False
+        bom.status = "Inactive"
+        
+        print(f"[DELETE] Committing changes...")
+        db.commit()
+        print(f"✅ BOM {bom_id} deleted successfully")
+    except Exception as e:
+        print(f"[DELETE] Exception: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to delete BOM: {str(e)}")
     
     return None
 

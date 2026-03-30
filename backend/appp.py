@@ -1167,7 +1167,7 @@ def get_bom_tree(material_id):
                 comp_node["quantity"] = item.quantity
                 comp_node["uom"] = item.uom
                 comp_node["scrapPercent"] = item.scrap_percent
-                comp_node["notes"] = item.notes
+                comp_node["notes"] = item.engineering_notes
                 comp_node["isOptional"] = item.is_optional
                 node["components"].append(comp_node)
         

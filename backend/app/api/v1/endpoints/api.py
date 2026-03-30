@@ -10,7 +10,7 @@ api_router.include_router(auth.router, prefix="/auth", tags=["authentication"])
 api_router.include_router(materials.router, prefix="/materials", tags=["materials"])
 api_router.include_router(bom.router, prefix="/bom", tags=["bom"])
 api_router.include_router(bom_items.router)  # BOM Items with /bom-items prefix
-api_router.include_router(bom_assembly.router)  # Assembly endpoints with /bom prefix
+api_router.include_router(bom_assembly.router, prefix="/bom")  # Assembly endpoints
 api_router.include_router(bom_versions.router, prefix="/bom-versions", tags=["bom-versions"])
 api_router.include_router(bom_variants.router)  # No prefix since router already has prefix="/bom-variants"
 api_router.include_router(costing.router, prefix="/costing", tags=["costing"])

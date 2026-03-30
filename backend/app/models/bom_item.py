@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, Text, ForeignKey, Enum as SQLEnum
+from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, Text, ForeignKey, Enum as SQLEnum, Date
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.db.base import Base
@@ -11,8 +11,17 @@ class ItemType(str, enum.Enum):
     COMPONENT = "COMPONENT"
 
 
+class ChangeStatus(str, enum.Enum):
+    """Change order status"""
+    DRAFT = "DRAFT"
+    PENDING_APPROVAL = "PENDING_APPROVAL"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+    IMPLEMENTED = "IMPLEMENTED"
+
+
 class BOMSimple(Base):
-    """Simplified BOM Header - allows multiple BOMs per Finished Good"""
+    """Industry-Grade BOM Header - supports multiple BOMs per Finished Good with revision control"""
     __tablename__ = "bom_simple"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -20,19 +29,55 @@ class BOMSimple(Base):
     # Reference to Finished Good
     finished_good_id = Column(Integer, ForeignKey("materials.id"), nullable=False, index=True)
     
-    # BOM Info
+    # BOM Identification
     bom_name = Column(String(200), nullable=True)
     description = Column(Text, nullable=True)
     version = Column(String(50), default="1.0")
-    status = Column(String(50), default="Draft")
+    revision = Column(String(10), default="A")  # A, B, C... for releases
+    
+    # Status & Effectivity
+    status = Column(String(50), default="Draft")  # Draft, Active, Discontinued, On-Hold
+    effective_from = Column(Date, nullable=True)
+    effective_to = Column(Date, nullable=True)
+    is_active = Column(Boolean, default=True, index=True)
+    
+    # Manufacturing Configuration
+    output_qty = Column(Float, default=1.0)  # Quantity produced per BOM
+    output_uom = Column(String(20), default="PC")
+    process_scrap_percent = Column(Float, default=0)  # Overall process scrap
+    yield_percent = Column(Float, default=100)  # Overall yield percentage
+    
+    # Costing
+    standard_cost = Column(Float, nullable=True)  # Rolled-up cost
+    setup_time_hours = Column(Float, nullable=True)
+    cycle_time_hours = Column(Float, nullable=True)
+    
+    # Documentation
+    drawing_number = Column(String(100), nullable=True)
+    drawing_revision = Column(String(20), nullable=True)
+    specification = Column(String(500), nullable=True)
+    notes = Column(Text, nullable=True)
+    process_notes = Column(Text, nullable=True)
+    
+    # Change Management
+    change_order_id = Column(Integer, nullable=True)
+    superseded_by_id = Column(Integer, nullable=True)
+    supersedes_id = Column(Integer, nullable=True)
+    last_changed_by = Column(Integer, nullable=True)
+    last_changed_at = Column(DateTime, nullable=True)
     
     # Flags
-    is_active = Column(Boolean, default=True)
+    is_primary = Column(Boolean, default=True)  # Primary BOM for this FG
+    is_phantom = Column(Boolean, default=False)  # Doesn't physically exist
+    requires_approval = Column(Boolean, default=False)
+    is_locked = Column(Boolean, default=False)  # Prevent edits
     
     # Audit Trail
     created_at = Column(DateTime, server_default=func.now(), nullable=False)
     updated_at = Column(DateTime, onupdate=func.now(), nullable=True)
     created_by = Column(Integer, nullable=True)
+    approved_by = Column(Integer, nullable=True)
+    approved_at = Column(DateTime, nullable=True)
 
     # Relationships
     finished_good = relationship("Material", foreign_keys=[finished_good_id])
@@ -42,13 +87,28 @@ class BOMSimple(Base):
         cascade="all, delete-orphan",
         backref="bom"
     )
+    alternates = relationship(
+        "BOMAlternateItem",
+        foreign_keys="BOMAlternateItem.bom_id",
+        cascade="all, delete-orphan"
+    )
+    changes = relationship(
+        "BOMChange",
+        foreign_keys="BOMChange.bom_id",
+        cascade="all, delete-orphan"
+    )
+    revisions = relationship(
+        "BOMRevision",
+        foreign_keys="BOMRevision.bom_id",
+        cascade="all, delete-orphan"
+    )
 
     def __repr__(self):
-        return f"<BOMSimple(id={self.id}, fg_id={self.finished_good_id})>"
+        return f"<BOMSimple(id={self.id}, fg={self.finished_good_id}, rev={self.revision})>"
 
 
 class BOMItem(Base):
-    """Hierarchical BOM Item - supports assemblies and components"""
+    """Industry-Grade Hierarchical BOM Item with manufacturing fields"""
     __tablename__ = "bom_items"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -56,31 +116,63 @@ class BOMItem(Base):
     # BOM Reference
     bom_id = Column(Integer, ForeignKey("bom_simple.id"), nullable=False, index=True)
     
-    # Hierarchy - Self-referencing for parent
+    # Hierarchy
     parent_id = Column(Integer, ForeignKey("bom_items.id"), nullable=True, index=True)
     
-    # Item Type (ASSEMBLY or COMPONENT)
+    # Item Type
     item_type = Column(SQLEnum(ItemType), nullable=False)
     
-    # For ASSEMBLY items
-    name = Column(String(200), nullable=True)  # Assembly name
-    description = Column(Text, nullable=True)  # Assembly description
+    # Assembly Fields
+    name = Column(String(200), nullable=True)
+    description = Column(Text, nullable=True)
     
-    # For COMPONENT items (required for components)
+    # Component Fields
     material_id = Column(Integer, ForeignKey("materials.id"), nullable=True)
     
-    # Quantity at this level
+    # Quantity & UOM
     quantity = Column(Float, nullable=False, default=1.0)
+    uom = Column(String(20), nullable=True)
     
-    # Sequence/Order in parent
-    sequence = Column(Integer, nullable=False, default=0)
+    # Manufacturing Parameters
+    scrap_percent = Column(Float, default=0)  # Component scrap
+    yield_percent = Column(Float, default=100)
+    lead_time_days = Column(Integer, nullable=True)
     
-    # Optional metadata
-    notes = Column(Text, nullable=True)
+    # Sequencing
+    sequence = Column(Integer, default=0)
+    find_number = Column(String(50), nullable=True)  # For identification in assembly
+    reference_designator = Column(String(200), nullable=True)  # ECN, location ref
     
-    # Audit Trail
+    # Properties
+    is_critical = Column(Boolean, default=False)  # Critical for production
+    is_optional = Column(Boolean, default=False)
+    is_phantom = Column(Boolean, default=False)  # Doesn't show in manufactured item
+    component_type = Column(String(50), nullable=True)  # Purchased, Make, Configure
+    
+    # Cost
+    unit_cost = Column(Float, nullable=True)
+    extended_cost = Column(Float, nullable=True)  # quantity * unit_cost
+    
+    # Effectivity Control
+    effective_from = Column(Date, nullable=True)
+    effective_to = Column(Date, nullable=True)
+    serial_from = Column(String(50), nullable=True)
+    serial_to = Column(String(50), nullable=True)
+    
+    # Engineering
+    engineering_notes = Column(Text, nullable=True)
+    specification_notes = Column(Text, nullable=True)
+    drawing_number = Column(String(100), nullable=True)
+    
+    # Change Tracking
+    change_order_id = Column(Integer, nullable=True)
+    is_changed = Column(Boolean, default=False)
+    change_type = Column(String(50), nullable=True)  # Added, Modified, Removed
+    
+    # Audit
     created_at = Column(DateTime, server_default=func.now(), nullable=False)
     updated_at = Column(DateTime, onupdate=func.now(), nullable=True)
+    created_by = Column(Integer, nullable=True)
 
     # Relationships
     parent = relationship(
@@ -90,6 +182,124 @@ class BOMItem(Base):
         backref="children"
     )
     material = relationship("Material", foreign_keys=[material_id])
+    alternates = relationship(
+        "BOMItemAlternate",
+        foreign_keys="BOMItemAlternate.item_id",
+        cascade="all, delete-orphan"
+    )
+    substitutes = relationship(
+        "BOMItemSubstitute",
+        foreign_keys="BOMItemSubstitute.item_id",
+        cascade="all, delete-orphan"
+    )
 
     def __repr__(self):
-        return f"<BOMItem(id={self.id}, type={self.item_type}, bom_id={self.bom_id})>"
+        return f"<BOMItem(id={self.id}, type={self.item_type})>"
+
+
+class BOMItemAlternate(Base):
+    """Alternate components for BOM items"""
+    __tablename__ = "bom_item_alternates"
+
+    id = Column(Integer, primary_key=True, index=True)
+    item_id = Column(Integer, ForeignKey("bom_items.id"), nullable=False, index=True)
+    material_id = Column(Integer, ForeignKey("materials.id"), nullable=False)
+    
+    priority = Column(Integer, default=1)  # 1=first choice, 2=second, etc
+    notes = Column(Text, nullable=True)
+    is_approved = Column(Boolean, default=False)
+    approved_by = Column(Integer, nullable=True)
+    approved_at = Column(DateTime, nullable=True)
+    
+    created_at = Column(DateTime, server_default=func.now())
+
+    material = relationship("Material", foreign_keys=[material_id])
+
+    def __repr__(self):
+        return f"<BOMItemAlternate(item={self.item_id}, alt={self.material_id})>"
+
+
+class BOMItemSubstitute(Base):
+    """Substitute components (different UOM conversions)"""
+    __tablename__ = "bom_item_substitutes"
+
+    id = Column(Integer, primary_key=True, index=True)
+    item_id = Column(Integer, ForeignKey("bom_items.id"), nullable=False, index=True)
+    material_id = Column(Integer, ForeignKey("materials.id"), nullable=False)
+    
+    conversion_factor = Column(Float, default=1.0)
+    is_approved = Column(Boolean, default=False)
+    notes = Column(Text, nullable=True)
+    effective_from = Column(Date, nullable=True)
+    effective_to = Column(Date, nullable=True)
+    
+    created_at = Column(DateTime, server_default=func.now())
+
+    material = relationship("Material", foreign_keys=[material_id])
+
+    def __repr__(self):
+        return f"<BOMItemSubstitute(item={self.item_id}, sub={self.material_id})>"
+
+
+class BOMChange(Base):
+    """Change order tracking for BOM modifications"""
+    __tablename__ = "bom_changes"
+
+    id = Column(Integer, primary_key=True, index=True)
+    bom_id = Column(Integer, ForeignKey("bom_simple.id"), nullable=False, index=True)
+    
+    change_number = Column(String(50), unique=True, nullable=False)
+    description = Column(Text, nullable=True)
+    reason = Column(String(500), nullable=True)
+    status = Column(SQLEnum(ChangeStatus), default=ChangeStatus.DRAFT)
+    
+    requested_by = Column(Integer, nullable=True)
+    approved_by = Column(Integer, nullable=True)
+    approved_at = Column(DateTime, nullable=True)
+    implemented_by = Column(Integer, nullable=True)
+    implemented_at = Column(DateTime, nullable=True)
+    
+    effective_date = Column(Date, nullable=True)
+    created_at = Column(DateTime, server_default=func.now())
+    
+    def __repr__(self):
+        return f"<BOMChange(id={self.id}, change={self.change_number})>"
+
+
+class BOMRevision(Base):
+    """BOM revision history"""
+    __tablename__ = "bom_revisions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    bom_id = Column(Integer, ForeignKey("bom_simple.id"), nullable=False, index=True)
+    
+    revision = Column(String(10), nullable=False)  # A, B, C...
+    change_description = Column(Text, nullable=True)
+    item_changes = Column(Integer, default=0)  # Count of items changed
+    
+    created_by = Column(Integer, nullable=True)
+    created_at = Column(DateTime, server_default=func.now())
+    released_by = Column(Integer, nullable=True)
+    released_at = Column(DateTime, nullable=True)
+    
+    def __repr__(self):
+        return f"<BOMRevision(bom={self.bom_id}, rev={self.revision})>"
+
+
+class BOMAlternateItem(Base):
+    """Alternate BOMs for same finished good"""
+    __tablename__ = "bom_alternate_boms"
+
+    id = Column(Integer, primary_key=True, index=True)
+    bom_id = Column(Integer, ForeignKey("bom_simple.id"), nullable=False, index=True)
+    alternate_bom_id = Column(Integer, ForeignKey("bom_simple.id"), nullable=False)
+    
+    priority = Column(Integer, default=1)
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime, server_default=func.now())
+
+    alternate_bom = relationship("BOMSimple", foreign_keys=[alternate_bom_id])
+
+    def __repr__(self):
+        return f"<BOMAlternateItem(bom={self.bom_id}, alt={self.alternate_bom_id})>"
+
