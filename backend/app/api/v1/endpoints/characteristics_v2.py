@@ -9,12 +9,12 @@ from sqlalchemy import and_
 
 from app.db.session import get_db
 from app.models.characteristics_v2 import (
-    Characteristic,
-    CharacteristicValue,
+    GlobalCharacteristic,
+    GlobalCharacteristicValue,
     CharacteristicClass,
     CharacteristicClassItem
 )
-from app.schemas import (
+from app.schemas.characteristics_v2 import (
     CharacteristicCreate,
     CharacteristicUpdate,
     CharacteristicResponse,
@@ -38,8 +38,8 @@ def create_characteristic(
 ):
     """Create a new characteristic"""
     # Check if characteristic with same code already exists
-    existing = db.query(Characteristic).filter(
-        Characteristic.code == characteristic.code
+    existing = db.query(GlobalCharacteristic).filter(
+        GlobalCharacteristic.code == characteristic.code
     ).first()
     if existing:
         raise HTTPException(
@@ -47,7 +47,7 @@ def create_characteristic(
             detail=f"Characteristic with code '{characteristic.code}' already exists"
         )
     
-    db_characteristic = Characteristic(**characteristic.dict())
+    db_characteristic = GlobalCharacteristic(**characteristic.dict())
     db.add(db_characteristic)
     db.commit()
     db.refresh(db_characteristic)
@@ -62,12 +62,12 @@ def list_characteristics(
     db: Session = Depends(get_db)
 ):
     """List all characteristics with pagination"""
-    query = db.query(Characteristic)
+    query = db.query(GlobalCharacteristic)
     
     if is_active is not None:
-        query = query.filter(Characteristic.is_active == is_active)
+        query = query.filter(GlobalCharacteristic.is_active == is_active)
     
-    return query.order_by(Characteristic.sequence).offset(skip).limit(limit).all()
+    return query.order_by(GlobalCharacteristic.sequence).offset(skip).limit(limit).all()
 
 
 @router.get("/characteristics/{characteristic_id}", response_model=CharacteristicResponse)
@@ -76,8 +76,8 @@ def get_characteristic(
     db: Session = Depends(get_db)
 ):
     """Get a specific characteristic by ID"""
-    characteristic = db.query(Characteristic).filter(
-        Characteristic.id == characteristic_id
+    characteristic = db.query(GlobalCharacteristic).filter(
+        GlobalCharacteristic.id == characteristic_id
     ).first()
     
     if not characteristic:
@@ -95,8 +95,8 @@ def update_characteristic(
     db: Session = Depends(get_db)
 ):
     """Update an existing characteristic"""
-    db_characteristic = db.query(Characteristic).filter(
-        Characteristic.id == characteristic_id
+    db_characteristic = db.query(GlobalCharacteristic).filter(
+        GlobalCharacteristic.id == characteristic_id
     ).first()
     
     if not db_characteristic:
@@ -107,8 +107,8 @@ def update_characteristic(
     
     # Check if new code already exists (if being changed)
     if characteristic.code != db_characteristic.code:
-        existing = db.query(Characteristic).filter(
-            Characteristic.code == characteristic.code
+        existing = db.query(GlobalCharacteristic).filter(
+            GlobalCharacteristic.code == characteristic.code
         ).first()
         if existing:
             raise HTTPException(
@@ -131,8 +131,8 @@ def delete_characteristic(
     db: Session = Depends(get_db)
 ):
     """Delete a characteristic and its associated values"""
-    db_characteristic = db.query(Characteristic).filter(
-        Characteristic.id == characteristic_id
+    db_characteristic = db.query(GlobalCharacteristic).filter(
+        GlobalCharacteristic.id == characteristic_id
     ).first()
     
     if not db_characteristic:
@@ -155,8 +155,8 @@ def add_characteristic_value(
 ):
     """Add a value to a characteristic"""
     # Verify characteristic exists
-    characteristic = db.query(Characteristic).filter(
-        Characteristic.id == characteristic_id
+    characteristic = db.query(GlobalCharacteristic).filter(
+        GlobalCharacteristic.id == characteristic_id
     ).first()
     if not characteristic:
         raise HTTPException(
@@ -164,7 +164,7 @@ def add_characteristic_value(
             detail=f"Characteristic with ID {characteristic_id} not found"
         )
     
-    db_value = CharacteristicValue(
+    db_value = GlobalCharacteristicValue(
         characteristic_id=characteristic_id,
         **value.dict()
     )
@@ -180,8 +180,8 @@ def get_characteristic_values(
     db: Session = Depends(get_db)
 ):
     """Get all values for a characteristic"""
-    characteristic = db.query(Characteristic).filter(
-        Characteristic.id == characteristic_id
+    characteristic = db.query(GlobalCharacteristic).filter(
+        GlobalCharacteristic.id == characteristic_id
     ).first()
     if not characteristic:
         raise HTTPException(
@@ -189,9 +189,9 @@ def get_characteristic_values(
             detail=f"Characteristic with ID {characteristic_id} not found"
         )
     
-    return db.query(CharacteristicValue).filter(
-        CharacteristicValue.characteristic_id == characteristic_id
-    ).order_by(CharacteristicValue.sequence).all()
+    return db.query(GlobalCharacteristicValue).filter(
+        GlobalCharacteristicValue.characteristic_id == characteristic_id
+    ).order_by(GlobalCharacteristicValue.sequence).all()
 
 
 @router.put("/values/{value_id}", response_model=CharacteristicValueResponse)
@@ -201,8 +201,8 @@ def update_characteristic_value(
     db: Session = Depends(get_db)
 ):
     """Update a characteristic value"""
-    db_value = db.query(CharacteristicValue).filter(
-        CharacteristicValue.id == value_id
+    db_value = db.query(GlobalCharacteristicValue).filter(
+        GlobalCharacteristicValue.id == value_id
     ).first()
     
     if not db_value:
@@ -226,8 +226,8 @@ def delete_characteristic_value(
     db: Session = Depends(get_db)
 ):
     """Delete a characteristic value"""
-    db_value = db.query(CharacteristicValue).filter(
-        CharacteristicValue.id == value_id
+    db_value = db.query(GlobalCharacteristicValue).filter(
+        GlobalCharacteristicValue.id == value_id
     ).first()
     
     if not db_value:
@@ -369,7 +369,7 @@ def add_characteristic_to_class(
     """Add a characteristic to a class"""
     # Verify both exist
     char_class = db.query(CharacteristicClass).filter(CharacteristicClass.id == class_id).first()
-    characteristic = db.query(Characteristic).filter(Characteristic.id == characteristic_id).first()
+    characteristic = db.query(GlobalCharacteristic).filter(GlobalCharacteristic.id == characteristic_id).first()
     
     if not char_class:
         raise HTTPException(
@@ -455,8 +455,8 @@ def get_class_characteristics(
         CharacteristicClassItem.class_id == class_id
     ).order_by(CharacteristicClassItem.sequence).all()
     
-    characteristics = [db.query(Characteristic).filter(
-        Characteristic.id == item.characteristic_id
+    characteristics = [db.query(GlobalCharacteristic).filter(
+        GlobalCharacteristic.id == item.characteristic_id
     ).first() for item in class_items]
     
     return [c for c in characteristics if c is not None]

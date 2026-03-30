@@ -28,16 +28,22 @@ def create_material(
     db: Session = Depends(get_db),
     current_user: int = Depends(get_current_user)
 ):
-    # Check duplicate code
-    existing = db.query(Material).filter(Material.code == material.code).first()
-    if existing:
-        raise HTTPException(status_code=400, detail="Material code already exists")
-    
-    db_material = Material(**material.dict(), created_by=current_user)
-    db.add(db_material)
-    db.commit()
-    db.refresh(db_material)
-    return db_material
+    try:
+        # Check duplicate code
+        existing = db.query(Material).filter(Material.code == material.code).first()
+        if existing:
+            raise HTTPException(status_code=400, detail="Material code already exists")
+        
+        db_material = Material(**material.dict(), created_by=current_user)
+        db.add(db_material)
+        db.commit()
+        db.refresh(db_material)
+        return db_material
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error creating material: {str(e)}")
 
 @router.put("/{material_id}", response_model=MaterialResponse)
 def update_material(

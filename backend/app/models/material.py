@@ -26,7 +26,12 @@ class Material(Base):
     created_by = Column(Integer, nullable=True)
 
     # Relationships
-    characteristic_class = relationship("CharacteristicClass", back_populates="finished_goods", foreign_keys=[characteristic_class_id])
+    characteristic_class = relationship(
+        "CharacteristicClass", 
+        back_populates="finished_goods", 
+        foreign_keys="Material.characteristic_class_id",
+        lazy="select"
+    )
 
     def __repr__(self):
         return f"<Material(code='{self.code}', name='{self.name}', type='{self.material_type}')>"

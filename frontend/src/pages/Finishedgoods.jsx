@@ -414,16 +414,50 @@ function CreateMaterialModal({ onClose, onSuccess }) {
   const [form, setForm] = useState({
     code: "", name: "", materialType: "RM", category: "",
     baseUOM: "KG", standardCost: 0, scrapPercent: 0,
-    leadTimeDays: 0, imageUrl: "", notes: "",
+    leadTimeDays: 0, imageUrl: "", notes: "", is_configurable: false,
+    characteristic_class_id: null,
   });
+  const [characteristicClasses, setCharacteristicClasses] = useState([]);
+  const [loadingClasses, setLoadingClasses] = useState(false);
+
+  // Fetch characteristic classes
+  useEffect(() => {
+    const fetchClasses = async () => {
+      setLoadingClasses(true);
+      try {
+        const res = await axios.get('/api/v1/config/characteristic-classes');
+        setCharacteristicClasses(res.data);
+      } catch (err) {
+        console.error('Failed to load characteristic classes:', err);
+      } finally {
+        setLoadingClasses(false);
+      }
+    };
+    fetchClasses();
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      await axios.post(`${API}/materials`, form);
+      // Prepare data for API
+      const apiData = {
+        code: form.code,
+        name: form.name,
+        material_type: form.materialType,
+        category: form.category,
+        base_uom: form.baseUOM,
+        standard_cost: form.standardCost,
+        scrap_percent: form.scrapPercent,
+        lead_time_days: form.leadTimeDays,
+        image_url: form.imageUrl,
+        notes: form.notes,
+        is_configurable: form.is_configurable,
+        characteristic_class_id: form.characteristic_class_id,
+      };
+      await axios.post(`${API}/materials`, apiData);
       onSuccess();
     } catch (err) {
-      alert(err.response?.data?.error || "Error creating material");
+      alert(err.response?.data?.detail || err.response?.data?.error || "Error creating material");
     }
   };
 
@@ -491,6 +525,43 @@ function CreateMaterialModal({ onClose, onSuccess }) {
             placeholder="https://..."
             className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm" />
         </Field>
+        
+        {/* Characteristics Section */}
+        <div className="border-t pt-4 mt-4">
+          <div className="flex items-center gap-3 mb-4">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={form.is_configurable}
+                onChange={e => setForm({ ...form, is_configurable: e.target.checked })}
+                className="w-4 h-4 rounded border-slate-300"
+              />
+              <span className="text-sm font-semibold text-slate-700">Configurable Product</span>
+            </label>
+          </div>
+          
+          {form.is_configurable && (
+            <Field label="Characteristic Class" required={form.is_configurable}>
+              <select 
+                value={form.characteristic_class_id || ""}
+                onChange={e => setForm({ ...form, characteristic_class_id: e.target.value ? Number(e.target.value) : null })}
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm"
+                disabled={loadingClasses}
+              >
+                <option value="">Select a characteristic class...</option>
+                {characteristicClasses.map(klass => (
+                  <option key={klass.id} value={klass.id}>
+                    {klass.name} ({klass.code})
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-slate-500 mt-1">
+                {loadingClasses ? "Loading classes..." : "Select the class that defines characteristics for this product"}
+              </p>
+            </Field>
+          )}
+        </div>
+
         <Field label="Notes">
           <textarea rows={2} value={form.notes}
             onChange={e => setForm({ ...form, notes: e.target.value })}

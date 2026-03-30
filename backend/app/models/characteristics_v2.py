@@ -9,9 +9,9 @@ from sqlalchemy.sql import func
 from app.db.base import Base
 
 
-class Characteristic(Base):
+class GlobalCharacteristic(Base):
     """Global Characteristic Master (e.g., Color, Size, Material)"""
-    __tablename__ = "characteristics"
+    __tablename__ = "global_characteristics"
 
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String(100), nullable=False, unique=True, index=True)  # Color, Size, Weight, etc.
@@ -30,10 +30,10 @@ class Characteristic(Base):
 
     # Relationships
     values = relationship(
-        "CharacteristicValue",
+        "GlobalCharacteristicValue",
         back_populates="characteristic",
         cascade="all, delete-orphan",
-        foreign_keys="CharacteristicValue.characteristic_id"
+        foreign_keys="GlobalCharacteristicValue.characteristic_id"
     )
     class_items = relationship(
         "CharacteristicClassItem",
@@ -43,15 +43,15 @@ class Characteristic(Base):
     )
 
     def __repr__(self):
-        return f"<Characteristic(code='{self.code}', name='{self.name}')>"
+        return f"<GlobalCharacteristic(code='{self.code}', name='{self.name}')>"
 
 
-class CharacteristicValue(Base):
+class GlobalCharacteristicValue(Base):
     """Possible values for a Characteristic (e.g., RED, BLUE, GREEN for Color)"""
-    __tablename__ = "characteristic_values"
+    __tablename__ = "global_characteristic_values"
 
     id = Column(Integer, primary_key=True, index=True)
-    characteristic_id = Column(Integer, ForeignKey("characteristics.id", ondelete="CASCADE"), nullable=False)
+    characteristic_id = Column(Integer, ForeignKey("global_characteristics.id", ondelete="CASCADE"), nullable=False)
     value = Column(String(200), nullable=False)  # e.g., "RED", "SMALL", "500gm"
     description = Column(Text, nullable=True)  # e.g., "Crimson Red", "Small Size"
     sequence = Column(Integer, default=0, nullable=False)
@@ -62,10 +62,10 @@ class CharacteristicValue(Base):
     updated_at = Column(DateTime, onupdate=func.now(), nullable=True)
 
     # Relationships
-    characteristic = relationship("Characteristic", back_populates="values", foreign_keys=[characteristic_id])
+    characteristic = relationship("GlobalCharacteristic", back_populates="values", foreign_keys=[characteristic_id])
 
     def __repr__(self):
-        return f"<CharacteristicValue(value='{self.value}')>"
+        return f"<GlobalCharacteristicValue(value='{self.value}')>"
 
 
 class CharacteristicClass(Base):
@@ -94,7 +94,8 @@ class CharacteristicClass(Base):
     finished_goods = relationship(
         "Material",
         back_populates="characteristic_class",
-        foreign_keys="Material.characteristic_class_id"
+        foreign_keys="Material.characteristic_class_id",
+        lazy="select"
     )
 
     def __repr__(self):
@@ -107,7 +108,7 @@ class CharacteristicClassItem(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     class_id = Column(Integer, ForeignKey("characteristic_classes.id", ondelete="CASCADE"), nullable=False)
-    characteristic_id = Column(Integer, ForeignKey("characteristics.id", ondelete="CASCADE"), nullable=False)
+    characteristic_id = Column(Integer, ForeignKey("global_characteristics.id", ondelete="CASCADE"), nullable=False)
     sequence = Column(Integer, default=0, nullable=False)
     is_required = Column(Boolean, default=False, nullable=False)  # Is this characteristic required for this class?
     
@@ -116,7 +117,7 @@ class CharacteristicClassItem(Base):
 
     # Relationships
     characteristic_class = relationship("CharacteristicClass", back_populates="class_items", foreign_keys=[class_id])
-    characteristic = relationship("Characteristic", back_populates="class_items", foreign_keys=[characteristic_id])
+    characteristic = relationship("GlobalCharacteristic", back_populates="class_items", foreign_keys=[characteristic_id])
 
     def __repr__(self):
         return f"<CharacteristicClassItem(class_id={self.class_id}, characteristic_id={self.characteristic_id})>"

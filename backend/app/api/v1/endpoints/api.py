@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from app.api.v1.endpoints import auth, materials, bom, costing, characteristics, bom_versions, bom_variants, bom_assembly, bom_items
+from app.api.v1.endpoints import auth, materials, bom, costing, characteristics, bom_versions, bom_variants, bom_assembly, bom_items, characteristics_v2
 
 api_router = APIRouter()
 
@@ -15,3 +15,4 @@ api_router.include_router(bom_versions.router, prefix="/bom-versions", tags=["bo
 api_router.include_router(bom_variants.router)  # No prefix since router already has prefix="/bom-variants"
 api_router.include_router(costing.router, prefix="/costing", tags=["costing"])
 api_router.include_router(characteristics.router, prefix="/config", tags=["configuration"])
+api_router.include_router(characteristics_v2.router)  # Already has /config prefix in router definition

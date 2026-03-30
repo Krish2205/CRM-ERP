@@ -24,8 +24,8 @@ from app.models.characteristics import (
     ConfigurationBOMComponent
 )
 from app.models.characteristics_v2 import (
-    Characteristic as GlobalCharacteristic,
-    CharacteristicValue as GlobalCharacteristicValue,
+    GlobalCharacteristic,
+    GlobalCharacteristicValue,
     CharacteristicClass,
     CharacteristicClassItem
 )
