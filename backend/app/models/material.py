@@ -1,4 +1,5 @@
-from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, Text
+from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, Text, ForeignKey
+from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.db.base import Base
 
@@ -18,10 +19,14 @@ class Material(Base):
     notes = Column(Text, nullable=True)
     is_active = Column(Boolean, default=True, nullable=False)
     is_configurable = Column(Boolean, default=False, nullable=False)  # Can this product be configured?
+    characteristic_class_id = Column(Integer, ForeignKey("characteristic_classes.id", ondelete="SET NULL"), nullable=True)
     
     created_at = Column(DateTime, server_default=func.now(), nullable=False)
     updated_at = Column(DateTime, onupdate=func.now(), nullable=True)
     created_by = Column(Integer, nullable=True)
+
+    # Relationships
+    characteristic_class = relationship("CharacteristicClass", back_populates="finished_goods", foreign_keys=[characteristic_class_id])
 
     def __repr__(self):
         return f"<Material(code='{self.code}', name='{self.name}', type='{self.material_type}')>"

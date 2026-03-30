@@ -23,6 +23,12 @@ from app.models.characteristics import (
     ConfigurationBOM,
     ConfigurationBOMComponent
 )
+from app.models.characteristics_v2 import (
+    Characteristic as GlobalCharacteristic,
+    CharacteristicValue as GlobalCharacteristicValue,
+    CharacteristicClass,
+    CharacteristicClassItem
+)
 from app.models.bom_characteristics import (
     BOMCharacteristic,
     BOMCharacteristicValue,
@@ -56,6 +62,10 @@ __all__ = [
     "BOMConfiguration",
     "ConfigurationBOM",
     "ConfigurationBOMComponent",
+    "GlobalCharacteristic",
+    "GlobalCharacteristicValue",
+    "CharacteristicClass",
+    "CharacteristicClassItem",
     "User",
     "BOMSimple",
     "BOMItem",
