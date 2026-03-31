@@ -6,7 +6,7 @@ import {
   AlertCircle, Search, Filter, Download, Upload, Info,
 } from "lucide-react";
 
-const API = "http://localhost:5000/api";
+const API = "http://localhost:8000/api";
 
 export default function FinishedGoods() {
   const [finishedGoods, setFinishedGoods] = useState([]);
@@ -425,7 +425,7 @@ function CreateMaterialModal({ onClose, onSuccess }) {
     const fetchClasses = async () => {
       setLoadingClasses(true);
       try {
-        const res = await axios.get('/api/v1/config/characteristic-classes');
+        const res = await axios.get('http://localhost:8000/api/v1/config/characteristic-classes');
         setCharacteristicClasses(res.data);
       } catch (err) {
         console.error('Failed to load characteristic classes:', err);

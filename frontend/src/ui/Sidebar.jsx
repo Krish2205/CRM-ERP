@@ -2,7 +2,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { 
   LayoutDashboard, Users, Megaphone, FileText, Receipt, Home,
   Package, Layers, Factory, DollarSign, ClipboardList, Settings,
-  LogOut, ChevronLeft, ChevronRight
+  LogOut, ChevronLeft, ChevronRight, Sliders, Grid3x3
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -29,6 +29,11 @@ export default function Sidebar() {
     { to: "/routing", label: "Routing", icon: Factory },
     { to: "/costing", label: "Costing", icon: DollarSign },
     { to: "/production", label: "Production", icon: ClipboardList },
+
+    // Admin Section
+    { separator: true, label: "Administration" },
+    { to: "/admin/characteristics", label: "Characteristics", icon: Sliders },
+    { to: "/admin/characteristic-classes", label: "Characteristic Classes", icon: Grid3x3 },
   ];
 
   return (

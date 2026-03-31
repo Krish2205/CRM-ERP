@@ -27,7 +27,7 @@ app.include_router(api_router, prefix="/api/v1")
 
 @app.on_event("startup")
 def startup():
-    """Create database tables on startup"""
+    """Create database tables and admin user on startup"""
     print("=" * 70)
     print("[STARTUP] BOPP ERP SYSTEM STARTING...")
     print("=" * 70)
@@ -35,6 +35,35 @@ def startup():
     print("[DB] Creating database tables if they don't exist...")
     Base.metadata.create_all(bind=engine)
     print("[SUCCESS] Database tables ready!")
+    
+    # Create admin user if not exists
+    from app.db.session import SessionLocal
+    from app.models.user import User
+    from app.core.security import get_password_hash
+    
+    db = SessionLocal()
+    try:
+        admin = db.query(User).filter(User.email == "admin@test.com").first()
+        if not admin:
+            print("[AUTH] Creating default admin user...")
+            admin = User(
+                email="admin@test.com",
+                hashed_password=get_password_hash("admin123"),
+                full_name="System Administrator",
+                is_active=True,
+                is_superuser=True
+            )
+            db.add(admin)
+            db.commit()
+            print("[SUCCESS] Admin user created!")
+        else:
+            print("[AUTH] Admin user already exists")
+    except Exception as e:
+        print(f"[WARNING] Could not create admin user: {e}")
+        db.rollback()
+    finally:
+        db.close()
+    
     print("=" * 70)
     print("[INFO] API Documentation: http://localhost:8000/docs")
     print("[INFO] Alternative Docs: http://localhost:8000/redoc")

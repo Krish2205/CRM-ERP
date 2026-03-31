@@ -88,6 +88,35 @@ def get_characteristic(
     return characteristic
 
 
+@router.get("/characteristics/available-for-class/{class_id}", response_model=List[CharacteristicResponse])
+def get_available_characteristics_for_class(
+    class_id: int,
+    db: Session = Depends(get_db)
+):
+    """Get characteristics not yet added to a class"""
+    # Verify class exists
+    char_class = db.query(CharacteristicClass).filter(CharacteristicClass.id == class_id).first()
+    if not char_class:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Class with ID {class_id} not found"
+        )
+    
+    # Get IDs of characteristics already in this class
+    used_char_ids = db.query(CharacteristicClassItem.characteristic_id).filter(
+        CharacteristicClassItem.class_id == class_id
+    ).all()
+    used_ids = [item[0] for item in used_char_ids]
+    
+    # Get characteristics not in used_ids
+    available = db.query(GlobalCharacteristic).filter(
+        ~GlobalCharacteristic.id.in_(used_ids),
+        GlobalCharacteristic.is_active == True
+    ).order_by(GlobalCharacteristic.sequence).all()
+    
+    return available
+
+
 @router.put("/characteristics/{characteristic_id}", response_model=CharacteristicResponse)
 def update_characteristic(
     characteristic_id: int,
@@ -248,21 +277,32 @@ def create_characteristic_class(
     db: Session = Depends(get_db)
 ):
     """Create a new characteristic class"""
-    # Check if class with same code already exists
-    existing = db.query(CharacteristicClass).filter(
-        CharacteristicClass.code == char_class.code
-    ).first()
-    if existing:
+    try:
+        # Check if class with same code already exists
+        existing = db.query(CharacteristicClass).filter(
+            CharacteristicClass.code == char_class.code
+        ).first()
+        if existing:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Class with code '{char_class.code}' already exists"
+            )
+        
+        # Create the class without characteristics field
+        class_data = char_class.dict(exclude={"characteristics"})
+        db_class = CharacteristicClass(**class_data)
+        db.add(db_class)
+        db.commit()
+        db.refresh(db_class)
+        return db_class
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Class with code '{char_class.code}' already exists"
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error creating characteristic class: {str(e)}"
         )
-    
-    db_class = CharacteristicClass(**char_class.dict())
-    db.add(db_class)
-    db.commit()
-    db.refresh(db_class)
-    return db_class
 
 
 @router.get("/characteristic-classes", response_model=List[CharacteristicClassResponse])
@@ -272,13 +312,20 @@ def list_characteristic_classes(
     is_active: Optional[bool] = None,
     db: Session = Depends(get_db)
 ):
-    """List all characteristic classes"""
+    """List all characteristic classes with their characteristics"""
     query = db.query(CharacteristicClass)
     
     if is_active is not None:
         query = query.filter(CharacteristicClass.is_active == is_active)
     
-    return query.order_by(CharacteristicClass.sequence).offset(skip).limit(limit).all()
+    classes = query.order_by(CharacteristicClass.sequence).offset(skip).limit(limit).all()
+    
+    # Ensure relationships are loaded
+    for char_class in classes:
+        # Force load the relationship
+        _ = char_class.class_items
+    
+    return classes
 
 
 @router.get("/characteristic-classes/{class_id}", response_model=CharacteristicClassDetailResponse)
@@ -367,51 +414,60 @@ def add_characteristic_to_class(
     db: Session = Depends(get_db)
 ):
     """Add a characteristic to a class"""
-    # Verify both exist
-    char_class = db.query(CharacteristicClass).filter(CharacteristicClass.id == class_id).first()
-    characteristic = db.query(GlobalCharacteristic).filter(GlobalCharacteristic.id == characteristic_id).first()
-    
-    if not char_class:
+    try:
+        # Verify both exist
+        char_class = db.query(CharacteristicClass).filter(CharacteristicClass.id == class_id).first()
+        characteristic = db.query(GlobalCharacteristic).filter(GlobalCharacteristic.id == characteristic_id).first()
+        
+        if not char_class:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Class with ID {class_id} not found"
+            )
+        if not characteristic:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Characteristic with ID {characteristic_id} not found"
+            )
+        
+        # Check if association already exists
+        existing = db.query(CharacteristicClassItem).filter(
+            and_(
+                CharacteristicClassItem.class_id == class_id,
+                CharacteristicClassItem.characteristic_id == characteristic_id
+            )
+        ).first()
+        if existing:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="This characteristic is already in this class"
+            )
+        
+        db_item = CharacteristicClassItem(
+            class_id=class_id,
+            characteristic_id=characteristic_id,
+            is_required=is_required,
+            sequence=sequence
+        )
+        db.add(db_item)
+        db.commit()
+        db.refresh(db_item)
+        
+        return {
+            "id": db_item.id,
+            "class_id": db_item.class_id,
+            "characteristic_id": db_item.characteristic_id,
+            "is_required": db_item.is_required,
+            "sequence": db_item.sequence
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Class with ID {class_id} not found"
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error adding characteristic to class: {str(e)}"
         )
-    if not characteristic:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Characteristic with ID {characteristic_id} not found"
-        )
-    
-    # Check if association already exists
-    existing = db.query(CharacteristicClassItem).filter(
-        and_(
-            CharacteristicClassItem.class_id == class_id,
-            CharacteristicClassItem.characteristic_id == characteristic_id
-        )
-    ).first()
-    if existing:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="This characteristic is already in this class"
-        )
-    
-    db_item = CharacteristicClassItem(
-        class_id=class_id,
-        characteristic_id=characteristic_id,
-        is_required=is_required,
-        sequence=sequence
-    )
-    db.add(db_item)
-    db.commit()
-    db.refresh(db_item)
-    
-    return {
-        "id": db_item.id,
-        "class_id": db_item.class_id,
-        "characteristic_id": db_item.characteristic_id,
-        "is_required": db_item.is_required,
-        "sequence": db_item.sequence
-    }
 
 
 @router.delete("/characteristic-classes/{class_id}/characteristics/{characteristic_id}", status_code=status.HTTP_204_NO_CONTENT)

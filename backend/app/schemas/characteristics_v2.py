@@ -117,6 +117,7 @@ class CharacteristicClassUpdate(BaseModel):
 
 
 class CharacteristicClassResponse(BaseModel):
+    """Response for a characteristic class with its characteristics"""
     id: int
     name: str
     code: str
@@ -126,12 +127,14 @@ class CharacteristicClassResponse(BaseModel):
     created_at: datetime
     updated_at: Optional[datetime]
     created_by: Optional[int]
-
+    class_items: List[CharacteristicClassItemResponse] = []
+    
     class Config:
         from_attributes = True
 
 
 class CharacteristicClassDetailResponse(BaseModel):
+    """Detail response - same as Response (for consistency)"""
     id: int
     name: str
     code: str

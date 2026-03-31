@@ -22,6 +22,10 @@ import ProductionRouting from './pages/bom/ProductionRouting';
 import CostingAnalysis from './pages/bom/CostingAnalysis';
 import ProductionOrders from './pages/bom/ProductionOrders';
 
+// Admin Pages
+import CharacteristicsManager from './pages/admin/CharacteristicsManager';
+import CharacteristicClassManager from './pages/admin/CharacteristicClassManager';
+
 
 function ProtectedRoute({ children }) {
   const token = localStorage.getItem('auth_token');
@@ -54,6 +58,10 @@ function App() {
             <Route path="routing" element={<ProductionRouting />} />
             <Route path="costing" element={<CostingAnalysis />} />
             <Route path="production" element={<ProductionOrders />} />
+            
+            {/* Admin Routes */}
+            <Route path="admin/characteristics" element={<CharacteristicsManager />} />
+            <Route path="admin/characteristic-classes" element={<CharacteristicClassManager />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />
