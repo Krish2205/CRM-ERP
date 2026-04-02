@@ -15,6 +15,8 @@ class MaterialBase(BaseModel):
     notes: Optional[str] = None
     is_configurable: bool = False
     characteristic_class_id: Optional[int] = None
+    characteristic: Optional[str] = None
+    characteristic_value: Optional[str] = None
 
 class MaterialCreate(MaterialBase):
     pass
@@ -32,6 +34,8 @@ class MaterialUpdate(BaseModel):
     notes: Optional[str] = None
     is_configurable: Optional[bool] = None
     characteristic_class_id: Optional[int] = None
+    characteristic: Optional[str] = None
+    characteristic_value: Optional[str] = None
 
 
 class GlobalCharacteristicValueRef(BaseModel):
@@ -78,6 +82,8 @@ class MaterialResponse(BaseModel):
     is_active: bool
     is_configurable: bool
     characteristic_class_id: Optional[int]
+    characteristic: Optional[str] = None
+    characteristic_value: Optional[str] = None
     created_at: datetime
     updated_at: Optional[datetime]
     characteristic_values: List[MaterialCharacteristicValueResponse] = []

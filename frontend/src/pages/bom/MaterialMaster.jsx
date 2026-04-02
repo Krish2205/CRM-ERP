@@ -48,25 +48,7 @@ export default function MaterialMaster() {
     // Create the material
     const newMaterial = await createMaterial(materialPayload);
     
-    // Add characteristic values if defined
-    const charValuesToSave = materialData.selectedCharacteristicValues || {};
-    const charsList = materialData.characteristics || [];
-    if (materialData.material_type !== 'FG' && charsList.length > 0 && newMaterial && newMaterial.id) {
-      for (const char of charsList) {
-        const valObj = charValuesToSave[char.id];
-        if (valObj && (valObj.value_id || valObj.custom_value != null)) {
-          try {
-            await api.post(`/materials/${newMaterial.id}/characteristics`, {
-              characteristic_id: char.id,
-              value_id: valObj.value_id || null,
-              custom_value: valObj.custom_value != null ? String(valObj.custom_value) : null
-            });
-          } catch(e) {
-            console.error('Error saving characteristic', e);
-          }
-        }
-      }
-    }
+    // (Legacy characteristic array loop removed - now handled directly via material schema fields)
     
     await refresh();
     alert('✅ Material created successfully!');
@@ -96,6 +78,8 @@ const handleUpdate = async (materialData) => {
       image_url: materialData.image_url,
       notes: materialData.notes,
       characteristic_class_id: materialData.material_type === 'FG' ? materialData.characteristic_class_id : null,
+      characteristic: materialData.material_type !== 'FG' ? materialData.characteristic || null : null,
+      characteristic_value: materialData.material_type !== 'FG' ? materialData.characteristic_value || null : null,
       is_configurable: materialData.material_type === 'FG',
     };
     
@@ -103,41 +87,8 @@ const handleUpdate = async (materialData) => {
     
     // Update the material
     await updateMaterial(selectedMaterial.id, materialPayload);
-
-    const charValuesToSave = materialData.selectedCharacteristicValues || {};
-    const charsList = materialData.characteristics || [];
     
-    if (materialData.material_type !== 'FG') {
-      // Find deleted ones
-      const originalCharIds = (selectedMaterial.characteristic_values || []).map(cv => cv.characteristic.id);
-      const newCharIds = charsList.map(c => c.id);
-      const deletedIds = originalCharIds.filter(id => !newCharIds.includes(id));
-      
-      for (const dId of deletedIds) {
-        try {
-          await api.delete(`/materials/${selectedMaterial.id}/characteristics/${dId}`);
-        } catch(e) {
-          console.error('Error deleting characteristic', e);
-        }
-      }
-      
-      if (charsList.length > 0 && selectedMaterial.id) {
-        for (const char of charsList) {
-        const valObj = charValuesToSave[char.id];
-        if (valObj && (valObj.value_id || valObj.custom_value != null)) {
-          try {
-            await api.post(`/materials/${selectedMaterial.id}/characteristics`, {
-              characteristic_id: char.id,
-              value_id: valObj.value_id || null,
-              custom_value: valObj.custom_value != null ? String(valObj.custom_value) : null
-            });
-          } catch(e) {
-            console.error('Error saving characteristic', e);
-          }
-        }
-      }
-      }
-    }
+    // (Legacy characteristic loop removed - now handled directly via material base update)
     
     // Close modal and clear state FIRST
     setShowEditModal(false);
@@ -179,6 +130,8 @@ const handleEdit = (material) => {
     image_url: freshMaterial.image_url || '',
     notes: freshMaterial.notes || '',
     characteristic_class_id: freshMaterial.characteristic_class_id || null,
+    characteristic: freshMaterial.characteristic || '',
+    characteristic_value: freshMaterial.characteristic_value || '',
     characteristic_values: freshMaterial.characteristic_values || [],
     components: [], // Components loaded from BOM, not from material
   };
@@ -368,12 +321,10 @@ function MaterialRow({ material, allMaterials, onEdit, onDelete }) {
             )
           ) : (
             <div className="flex flex-wrap gap-1 max-h-12 overflow-y-auto">
-              {material.characteristic_values?.length > 0 ? (
-                material.characteristic_values.map(cv => (
-                  <span key={cv.id} className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded border border-slate-200">
-                    {cv.characteristic.name}: <span className="font-semibold">{cv.value ? cv.value.value : (cv.custom_value || '—')}</span>
-                  </span>
-                ))
+              {material.characteristic && material.characteristic_value ? (
+                <span className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded border border-slate-200">
+                  {material.characteristic}: <span className="font-semibold">{material.characteristic_value}</span>
+                </span>
               ) : (
                 <span className="text-slate-400 italic">No characteristics</span>
               )}
@@ -438,6 +389,8 @@ function MaterialFormModal({ title, initialData, allMaterials, onSubmit, onClose
     notes: initialData?.notes || '',
     components: initialData?.components || [],
     characteristic_class_id: initialData?.characteristic_class_id || null,
+    characteristic: initialData?.characteristic || '',
+    characteristic_value: initialData?.characteristic_value || ''
   });
 
   const [characteristicClasses, setCharacteristicClasses] = useState([]);
@@ -583,9 +536,7 @@ function MaterialFormModal({ title, initialData, allMaterials, onSubmit, onClose
   const handleSubmit = (e) => {
     e.preventDefault();
     onSubmit({
-      ...formData,
-      selectedCharacteristicValues,
-      characteristics
+      ...formData
     });
   };
 
@@ -840,76 +791,76 @@ function MaterialFormModal({ title, initialData, allMaterials, onSubmit, onClose
             </div>
           ) : (
             <div className="mb-4 bg-slate-50 border border-slate-200 rounded-lg p-4">
-              <p className="text-sm font-bold text-slate-700 mb-2">Associate Characteristics</p>
-              <div className="flex gap-2">
-                <select 
-                  onChange={(e) => { addIndividualCharacteristic(e.target.value); e.target.value = ""; }}
-                  className="flex-1 px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white"
-                  defaultValue=""
-                >
-                  <option value="" disabled>+ Pick a characteristic to add...</option>
-                  {allCharacteristics.filter(c => !characteristics.find(sc => sc.id === c.id)).map(char => (
-                    <option key={char.id} value={char.id}>{char.name} ({char.data_type})</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          )}
-
-          {formData.material_type !== 'FG' && characteristics.length > 0 && (
-            <div className="mt-4 p-3 bg-indigo-50 border border-indigo-200 rounded-lg">
-              <p className="text-xs font-semibold text-indigo-900 mb-3">Characteristic Values</p>
-              
-              {characteristics.length > 0 ? (
-                <div className="space-y-3">
-                  {characteristics.map(char => (
-                    <div key={char.id}>
-                      <label className="text-xs font-medium text-slate-700 block mb-1">{char.name}</label>
-                      {char.data_type === 'ENUM' || (char.data_type === 'STRING' && char.values && char.values.length > 0) ? (
+              <p className="text-sm font-bold text-slate-700 mb-4">Ad-Hoc Characteristic (Optional)</p>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Characteristic</label>
+                  <select
+                    value={formData.characteristic || ''}
+                    onChange={e => setFormData({ ...formData, characteristic: e.target.value, characteristic_value: '' })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white"
+                  >
+                    <option value="">Select Characteristic...</option>
+                    {allCharacteristics.map(c => (
+                      <option key={c.id} value={c.name}>{c.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Value</label>
+                  {(() => {
+                    const activeChar = allCharacteristics.find(c => c.name === formData.characteristic);
+                    if (!activeChar) {
+                      return (
+                        <input
+                          type="text"
+                          value={formData.characteristic_value || ''}
+                          onChange={e => setFormData({ ...formData, characteristic_value: e.target.value })}
+                          placeholder="Select a characteristic first..."
+                          className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-slate-100 cursor-not-allowed"
+                          disabled
+                        />
+                      );
+                    }
+                    if (activeChar.data_type === 'ENUM' || activeChar.data_type === 'STRING') {
+                      return (
                         <select
-                          value={selectedCharacteristicValues[char.id]?.value_id || ""}
-                          onChange={e => handleCharChange(char.id, e.target.value, false)}
-                          className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm"
+                          value={formData.characteristic_value || ''}
+                          onChange={e => setFormData({ ...formData, characteristic_value: e.target.value })}
+                          className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white"
                         >
-                          <option value="">Select {char.name}...</option>
-                          {char.values?.map(value => (
-                            <option key={value.id} value={value.id}>{value.value}</option>
+                          <option value="">Select Value...</option>
+                          {activeChar.values?.map(val => (
+                            <option key={val.id} value={val.value}>{val.value}</option>
                           ))}
                         </select>
-                      ) : char.data_type === 'BOOLEAN' ? (
-                        <div className="flex items-center mt-2">
-                          <input
-                            type="checkbox"
-                            checked={selectedCharacteristicValues[char.id]?.custom_value === 'true'}
-                            onChange={e => handleCharChange(char.id, e.target.checked ? 'true' : 'false', true)}
-                            className="w-4 h-4 rounded border-slate-300 text-indigo-600"
-                          />
-                          <span className="ml-2 text-sm text-slate-600">Yes</span>
-                        </div>
-                      ) : (
-                        <input
-                          type={char.data_type === 'NUMBER' ? "number" : "text"}
-                          value={selectedCharacteristicValues[char.id]?.custom_value || ""}
-                          onChange={e => handleCharChange(char.id, e.target.value, true)}
-                          placeholder={`Enter ${char.name}...`}
-                          className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm"
-                        />
-                      )}
-                      {formData.material_type !== 'FG' && (
-                        <button 
-                          type="button" 
-                          onClick={() => removeCharacteristic(char.id)}
-                          className="text-xs text-red-500 hover:text-red-700 font-semibold mt-1"
+                      );
+                    }
+                    if (activeChar.data_type === 'BOOLEAN') {
+                      return (
+                        <select
+                          value={formData.characteristic_value || ''}
+                          onChange={e => setFormData({ ...formData, characteristic_value: e.target.value })}
+                          className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white"
                         >
-                          Remove Characteristic
-                        </button>
-                      )}
-                    </div>
-                  ))}
+                          <option value="">Select...</option>
+                          <option value="true">Yes</option>
+                          <option value="false">No</option>
+                        </select>
+                      );
+                    }
+                    return (
+                      <input
+                        type="text"
+                        value={formData.characteristic_value || ''}
+                        onChange={e => setFormData({ ...formData, characteristic_value: e.target.value })}
+                        placeholder={`Enter ${activeChar.name}...`}
+                        className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white"
+                      />
+                    );
+                  })()}
                 </div>
-              ) : (
-                <p className="text-xs text-slate-500">No characteristics found</p>
-              )}
+              </div>
             </div>
           )}
         </div>
