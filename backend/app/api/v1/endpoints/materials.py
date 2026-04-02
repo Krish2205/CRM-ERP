@@ -1,9 +1,17 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from typing import List
 from app.db.session import get_db
-from app.models.material import Material
-from app.schemas.material import MaterialCreate, MaterialUpdate, MaterialResponse
+from app.models.material import Material, MaterialCharacteristicValue
+from app.models.characteristics_v2 import GlobalCharacteristic, GlobalCharacteristicValue
+from app.schemas.material import (
+    MaterialCreate, 
+    MaterialUpdate, 
+    MaterialResponse,
+    MaterialCharacteristicValueCreate,
+    MaterialCharacteristicValueResponse,
+    MaterialCharacteristicValueDelete
+)
 from typing import Optional
 from app.core.security import get_current_user
 
@@ -15,6 +23,12 @@ def get_materials(
     db: Session = Depends(get_db)
 ):
     query = db.query(Material).filter(Material.is_active == True)
+    
+    # Eager load relationships
+    query = query.options(
+        selectinload(Material.characteristic_values).selectinload(MaterialCharacteristicValue.characteristic),
+        selectinload(Material.characteristic_values).selectinload(MaterialCharacteristicValue.value)
+    )
     
     if material_type:
         query = query.filter(Material.material_type == material_type)
@@ -53,7 +67,10 @@ def update_material(
     current_user: int = Depends(get_current_user)
 ):
     """Update a material"""
-    material = db.query(Material).filter(Material.id == material_id).first()
+    material = db.query(Material).filter(Material.id == material_id).options(
+        selectinload(Material.characteristic_values).selectinload(MaterialCharacteristicValue.characteristic),
+        selectinload(Material.characteristic_values).selectinload(MaterialCharacteristicValue.value)
+    ).first()
     if not material:
         raise HTTPException(status_code=404, detail="Material not found")
     
@@ -94,3 +111,101 @@ def delete_material(
     db_material.is_active = False
     db.commit()
     return {"message": "Material deleted"}
+
+
+# ============ MATERIAL CHARACTERISTIC VALUE ENDPOINTS ============
+
+@router.get("/{material_id}/characteristics", response_model=List[MaterialCharacteristicValueResponse])
+def get_material_characteristics(
+    material_id: int,
+    db: Session = Depends(get_db)
+):
+    """Get all characteristic values assigned to a material"""
+    material = db.query(Material).filter(Material.id == material_id).first()
+    if not material:
+        raise HTTPException(status_code=404, detail="Material not found")
+    
+    return material.characteristic_values
+
+
+@router.post("/{material_id}/characteristics", response_model=MaterialCharacteristicValueResponse)
+def add_material_characteristic_value(
+    material_id: int,
+    char_value: MaterialCharacteristicValueCreate,
+    db: Session = Depends(get_db),
+    current_user: int = Depends(get_current_user)
+):
+    """Add a characteristic value to a material"""
+    # Validate material exists
+    material = db.query(Material).filter(Material.id == material_id).first()
+    if not material:
+        raise HTTPException(status_code=404, detail="Material not found")
+    
+    # Validate characteristic exists
+    characteristic = db.query(GlobalCharacteristic).filter(
+        GlobalCharacteristic.id == char_value.characteristic_id
+    ).first()
+    if not characteristic:
+        raise HTTPException(status_code=404, detail="Characteristic not found")
+    
+    # Validate value exists if provided
+    if char_value.value_id is not None:
+        value = db.query(GlobalCharacteristicValue).filter(
+            GlobalCharacteristicValue.id == char_value.value_id
+        ).first()
+        if not value:
+            raise HTTPException(status_code=404, detail="Characteristic value not found")
+    
+    # Check if this characteristic already exists for the material
+    existing = db.query(MaterialCharacteristicValue).filter(
+        MaterialCharacteristicValue.material_id == material_id,
+        MaterialCharacteristicValue.characteristic_id == char_value.characteristic_id
+    ).first()
+    
+    if existing:
+        # Update the existing value
+        existing.value_id = char_value.value_id
+        existing.custom_value = char_value.custom_value
+        db.commit()
+        db.refresh(existing)
+        return existing
+    else:
+        # Create new characteristic value assignment
+        db_char_value = MaterialCharacteristicValue(
+            material_id=material_id,
+            characteristic_id=char_value.characteristic_id,
+            value_id=char_value.value_id,
+            custom_value=char_value.custom_value
+        )
+        db.add(db_char_value)
+        db.commit()
+        db.refresh(db_char_value)
+        return db_char_value
+
+
+@router.delete("/{material_id}/characteristics/{characteristic_id}")
+def remove_material_characteristic(
+    material_id: int,
+    characteristic_id: int,
+    db: Session = Depends(get_db),
+    current_user: int = Depends(get_current_user)
+):
+    """Remove a characteristic from a material"""
+    # Validate material exists
+    material = db.query(Material).filter(Material.id == material_id).first()
+    if not material:
+        raise HTTPException(status_code=404, detail="Material not found")
+    
+    # Find and delete the characteristic value assignment
+    char_value = db.query(MaterialCharacteristicValue).filter(
+        MaterialCharacteristicValue.material_id == material_id,
+        MaterialCharacteristicValue.characteristic_id == characteristic_id
+    ).first()
+    
+    if not char_value:
+        raise HTTPException(status_code=404, detail="Characteristic not assigned to this material")
+    
+    db.delete(char_value)
+    db.commit()
+    
+    return {"message": "Characteristic removed from material"}

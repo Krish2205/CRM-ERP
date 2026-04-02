@@ -32,8 +32,7 @@ export default function Sidebar() {
 
     // Admin Section
     { separator: true, label: "Administration" },
-    { to: "/admin/characteristics", label: "Characteristics", icon: Sliders },
-    { to: "/admin/characteristic-classes", label: "Characteristic Classes", icon: Grid3x3 },
+    { to: "/admin/config", label: "Dynamic Config", icon: Sliders },
   ];
 
   return (

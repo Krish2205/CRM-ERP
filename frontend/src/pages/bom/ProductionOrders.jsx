@@ -5,6 +5,7 @@ import { useMaterials } from '../../hooks/useMaterials';
 import Modal from '../../components/shared/Modal';
 import StatusBadge from '../../components/shared/StatusBadge';
 import { formatCurrency, formatDateTime } from '../../utils/formatters';
+import DynamicConfigurator from '../../components/shared/DynamicConfigurator';
 
 export default function ProductionOrders() {
   const [orders, setOrders] = useState([]);
@@ -281,12 +282,23 @@ function CreateOrderModal({ onClose, onSuccess }) {
     uom: 'KG',
     planned_start: '',
     planned_end: '',
+    config_data: {},
   });
+
+  const selectedFG = finishedGoods.find(fg => fg.id === parseInt(formData.bom_id));
+  const classId = selectedFG?.characteristic_class_id;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      await productionService.createProductionOrder(formData);
+      // Include configuration data as stringified JSON if present
+      const submissionData = {
+        ...formData,
+        notes: Object.keys(formData.config_data || {}).length > 0 
+          ? `Configuration: ${JSON.stringify(formData.config_data)}` 
+          : undefined
+      };
+      await productionService.createProductionOrder(submissionData);
       onSuccess();
     } catch (error) {
       alert('Error creating order: ' + error.message);
@@ -314,6 +326,14 @@ function CreateOrderModal({ onClose, onSuccess }) {
             ))}
           </select>
         </div>
+
+        {/* Dynamic Configurator */}
+        {classId && (
+          <DynamicConfigurator 
+            classId={classId} 
+            onConfigurationChange={(data) => setFormData(prev => ({ ...prev, config_data: data }))} 
+          />
+        )}
 
         <div className="grid grid-cols-2 gap-4">
           <div>

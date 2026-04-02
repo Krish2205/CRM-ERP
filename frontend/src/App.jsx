@@ -23,8 +23,7 @@ import CostingAnalysis from './pages/bom/CostingAnalysis';
 import ProductionOrders from './pages/bom/ProductionOrders';
 
 // Admin Pages
-import CharacteristicsManager from './pages/admin/CharacteristicsManager';
-import CharacteristicClassManager from './pages/admin/CharacteristicClassManager';
+import ConfigurationMaster from './pages/admin/ConfigurationMaster';
 
 
 function ProtectedRoute({ children }) {
@@ -60,8 +59,7 @@ function App() {
             <Route path="production" element={<ProductionOrders />} />
             
             {/* Admin Routes */}
-            <Route path="admin/characteristics" element={<CharacteristicsManager />} />
-            <Route path="admin/characteristic-classes" element={<CharacteristicClassManager />} />
+            <Route path="admin/config" element={<ConfigurationMaster />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

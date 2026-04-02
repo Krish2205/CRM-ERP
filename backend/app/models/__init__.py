@@ -1,4 +1,4 @@
-from app.models.material import Material
+from app.models.material import Material, MaterialCharacteristicValue
 from app.models.bom import (
     BOMHeader,
     BOMComponent,
@@ -41,6 +41,7 @@ from app.models.user import User
 
 __all__ = [
     "Material",
+    "MaterialCharacteristicValue",
     "BOMHeader",
     "BOMComponent",
     "BOMRevisionHistory",

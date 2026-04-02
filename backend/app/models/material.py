@@ -32,6 +32,43 @@ class Material(Base):
         foreign_keys="Material.characteristic_class_id",
         lazy="select"
     )
+    
+    characteristic_values = relationship(
+        "MaterialCharacteristicValue",
+        back_populates="material",
+        cascade="all, delete-orphan",
+        lazy="select"
+    )
 
     def __repr__(self):
         return f"<Material(code='{self.code}', name='{self.name}', type='{self.material_type}')>"
+
+
+class MaterialCharacteristicValue(Base):
+    """Links specific characteristic values to a material"""
+    __tablename__ = "material_characteristic_values"
+
+    id = Column(Integer, primary_key=True, index=True)
+    material_id = Column(Integer, ForeignKey("materials.id", ondelete="CASCADE"), nullable=False)
+    characteristic_id = Column(Integer, ForeignKey("global_characteristics.id", ondelete="CASCADE"), nullable=False)
+    value_id = Column(Integer, ForeignKey("global_characteristic_values.id", ondelete="CASCADE"), nullable=True)
+    custom_value = Column(String(255), nullable=True)
+    
+    created_at = Column(DateTime, server_default=func.now(), nullable=False)
+    updated_at = Column(DateTime, onupdate=func.now(), nullable=True)
+
+    # Relationships
+    material = relationship("Material", back_populates="characteristic_values", foreign_keys=[material_id])
+    characteristic = relationship(
+        "GlobalCharacteristic",
+        foreign_keys=[characteristic_id],
+        lazy="select"
+    )
+    value = relationship(
+        "GlobalCharacteristicValue",
+        foreign_keys=[value_id],
+        lazy="select"
+    )
+
+    def __repr__(self):
+        return f"<MaterialCharacteristicValue(material_id={self.material_id}, characteristic_id={self.characteristic_id}, value_id={self.value_id})>"

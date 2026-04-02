@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import Optional
+from typing import Optional, List
 from datetime import datetime
 
 class MaterialBase(BaseModel):
@@ -33,6 +33,36 @@ class MaterialUpdate(BaseModel):
     is_configurable: Optional[bool] = None
     characteristic_class_id: Optional[int] = None
 
+
+class GlobalCharacteristicValueRef(BaseModel):
+    """Reference to a characteristic value"""
+    id: int
+    value: str
+    
+    class Config:
+        from_attributes = True
+
+
+class GlobalCharacteristicRef(BaseModel):
+    """Reference to a characteristic"""
+    id: int
+    name: str
+    
+    class Config:
+        from_attributes = True
+
+
+class MaterialCharacteristicValueResponse(BaseModel):
+    """Response for a characteristic value assigned to a material"""
+    id: int
+    characteristic: GlobalCharacteristicRef
+    value: Optional[GlobalCharacteristicValueRef] = None
+    custom_value: Optional[str] = None
+    
+    class Config:
+        from_attributes = True
+
+
 class MaterialResponse(BaseModel):
     id: int
     code: str
@@ -50,6 +80,19 @@ class MaterialResponse(BaseModel):
     characteristic_class_id: Optional[int]
     created_at: datetime
     updated_at: Optional[datetime]
+    characteristic_values: List[MaterialCharacteristicValueResponse] = []
 
     class Config:
         from_attributes = True
+
+
+class MaterialCharacteristicValueCreate(BaseModel):
+    """Create a characteristic value assignment for a material"""
+    characteristic_id: int
+    value_id: Optional[int] = None
+    custom_value: Optional[str] = None
+
+
+class MaterialCharacteristicValueDelete(BaseModel):
+    """Delete a characteristic from a material"""
+    characteristic_id: int
