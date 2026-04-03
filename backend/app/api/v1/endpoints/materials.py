@@ -90,8 +90,7 @@ def update_material(
     update_data = material_update.dict(exclude_unset=True)
     
     for field, value in update_data.items():
-        if value is not None:
-            setattr(material, field, value)
+        setattr(material, field, value)
     
     db.commit()
     db.refresh(material)

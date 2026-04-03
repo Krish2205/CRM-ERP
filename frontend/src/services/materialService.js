@@ -23,6 +23,8 @@ export const materialService = {
       notes: materialData.notes || null,
       characteristic_class_id: materialData.characteristic_class_id || null,
       is_configurable: materialData.is_configurable || false,
+      characteristic: materialData.characteristic || null,
+      characteristic_value: materialData.characteristic_value || null,
     };
 
     console.log('Material service - sending:', cleanData);
@@ -45,6 +47,8 @@ export const materialService = {
       notes: materialData.notes || null,
       characteristic_class_id: materialData.characteristic_class_id || null,
       is_configurable: materialData.is_configurable || false,
+      characteristic: materialData.characteristic || null,
+      characteristic_value: materialData.characteristic_value || null,
     };
 
     console.log('Material service - updating:', id, cleanData);

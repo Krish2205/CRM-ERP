@@ -40,6 +40,8 @@ export default function MaterialMaster() {
       image_url: materialData.image_url,
       notes: materialData.notes,
       characteristic_class_id: materialData.material_type === 'FG' ? materialData.characteristic_class_id : null,
+      characteristic: materialData.material_type !== 'FG' ? materialData.characteristic || null : null,
+      characteristic_value: materialData.material_type !== 'FG' ? materialData.characteristic_value || null : null,
       is_configurable: materialData.material_type === 'FG',
     };
     
