@@ -20,6 +20,8 @@ class Material(Base):
     is_active = Column(Boolean, default=True, nullable=False)
     is_configurable = Column(Boolean, default=False, nullable=False)  # Can this product be configured?
     characteristic_class_id = Column(Integer, ForeignKey("characteristic_classes.id", ondelete="SET NULL"), nullable=True)
+    characteristic = Column(String(100), nullable=True)  # Main characteristic Name (for RM/SF)
+    characteristic_value = Column(String(100), nullable=True)  # Characteristic Value (for RM/SF)
     
     created_at = Column(DateTime, server_default=func.now(), nullable=False)
     updated_at = Column(DateTime, onupdate=func.now(), nullable=True)
