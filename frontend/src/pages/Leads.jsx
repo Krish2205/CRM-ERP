@@ -23,7 +23,7 @@ import {
   Eye,
 } from "lucide-react";
 
-const API_URL = "http://localhost:5000/api/leads";
+const API_URL = "http://localhost:8000/api/leads";
 const ITEMS_PER_PAGE = 10;
 
 export default function Leads() {

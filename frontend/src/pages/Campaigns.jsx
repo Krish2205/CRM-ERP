@@ -20,7 +20,7 @@ import {
   BarChart3,
 } from "lucide-react";
 
-const API = "http://localhost:5000/api/campaigns";
+const API = "http://localhost:8000/api/campaigns";
 
 export default function Campaigns() {
   const [campaigns, setCampaigns] = useState([]);
