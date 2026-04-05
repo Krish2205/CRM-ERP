@@ -15,8 +15,6 @@ class MaterialBase(BaseModel):
     notes: Optional[str] = None
     is_configurable: bool = False
     characteristic_class_id: Optional[int] = None
-    characteristic: Optional[str] = None
-    characteristic_value: Optional[str] = None
 
 class MaterialCreate(MaterialBase):
     pass
@@ -34,14 +32,12 @@ class MaterialUpdate(BaseModel):
     notes: Optional[str] = None
     is_configurable: Optional[bool] = None
     characteristic_class_id: Optional[int] = None
-    characteristic: Optional[str] = None
-    characteristic_value: Optional[str] = None
 
 
 class GlobalCharacteristicValueRef(BaseModel):
     """Reference to a characteristic value"""
     id: int
-    value: str
+    name: str
     
     class Config:
         from_attributes = True
@@ -60,8 +56,7 @@ class MaterialCharacteristicValueResponse(BaseModel):
     """Response for a characteristic value assigned to a material"""
     id: int
     characteristic: GlobalCharacteristicRef
-    value: Optional[GlobalCharacteristicValueRef] = None
-    custom_value: Optional[str] = None
+    value: GlobalCharacteristicValueRef
     
     class Config:
         from_attributes = True
@@ -82,8 +77,6 @@ class MaterialResponse(BaseModel):
     is_active: bool
     is_configurable: bool
     characteristic_class_id: Optional[int]
-    characteristic: Optional[str] = None
-    characteristic_value: Optional[str] = None
     created_at: datetime
     updated_at: Optional[datetime]
     characteristic_values: List[MaterialCharacteristicValueResponse] = []
@@ -95,8 +88,7 @@ class MaterialResponse(BaseModel):
 class MaterialCharacteristicValueCreate(BaseModel):
     """Create a characteristic value assignment for a material"""
     characteristic_id: int
-    value_id: Optional[int] = None
-    custom_value: Optional[str] = None
+    value_id: int
 
 
 class MaterialCharacteristicValueDelete(BaseModel):

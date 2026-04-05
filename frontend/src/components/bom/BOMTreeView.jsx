@@ -53,7 +53,20 @@ export default function BOMTreeView({ items, onAddAssembly, onAddComponent, onEd
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
               <span className="font-medium text-slate-900 truncate">
-                {isAssembly ? item.name : item.material_code}
+                {isAssembly ? (
+                  <>
+                    {item.name}
+                    {item.characteristic_code && (
+                      <span className="ml-2 text-indigo-600 font-bold bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-100 uppercase">
+                        {item.characteristic_code}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {item.material_code}
+                  </>
+                )}
               </span>
               <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 whitespace-nowrap">
                 {isAssembly ? 'Assembly' : 'Component'}
@@ -68,8 +81,13 @@ export default function BOMTreeView({ items, onAddAssembly, onAddComponent, onEd
           </div>
 
           {/* Quantity */}
-          <div className="text-right">
-            <p className="text-sm font-semibold text-slate-900">
+          <div className="flex items-center gap-4 text-right">
+            {isComponent && item.characteristic_value && (
+              <span className="text-indigo-600 font-bold bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100 text-xs">
+                {item.characteristic_value}
+              </span>
+            )}
+            <p className="text-sm font-semibold text-slate-900 whitespace-nowrap">
               Qty: <span className="font-bold text-indigo-600">{item.quantity}</span>
             </p>
           </div>

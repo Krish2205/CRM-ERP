@@ -21,10 +21,6 @@ class Material(Base):
     is_configurable = Column(Boolean, default=False, nullable=False)  # Can this product be configured?
     characteristic_class_id = Column(Integer, ForeignKey("characteristic_classes.id", ondelete="SET NULL"), nullable=True)
     
-    # Optional ad-hoc characteristic/value for RM/SF
-    characteristic = Column(String(100), nullable=True)
-    characteristic_value = Column(String(100), nullable=True)
-    
     created_at = Column(DateTime, server_default=func.now(), nullable=False)
     updated_at = Column(DateTime, onupdate=func.now(), nullable=True)
     created_by = Column(Integer, nullable=True)
@@ -55,8 +51,7 @@ class MaterialCharacteristicValue(Base):
     id = Column(Integer, primary_key=True, index=True)
     material_id = Column(Integer, ForeignKey("materials.id", ondelete="CASCADE"), nullable=False)
     characteristic_id = Column(Integer, ForeignKey("global_characteristics.id", ondelete="CASCADE"), nullable=False)
-    value_id = Column(Integer, ForeignKey("global_characteristic_values.id", ondelete="CASCADE"), nullable=True)
-    custom_value = Column(String(255), nullable=True)
+    value_id = Column(Integer, ForeignKey("global_characteristic_values.id", ondelete="CASCADE"), nullable=False)
     
     created_at = Column(DateTime, server_default=func.now(), nullable=False)
     updated_at = Column(DateTime, onupdate=func.now(), nullable=True)

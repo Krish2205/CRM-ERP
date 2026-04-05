@@ -2,15 +2,37 @@ import React, { useState, useEffect } from 'react';
 import { Plus, X, Layers, Package, Loader, AlertCircle } from 'lucide-react';
 import Modal from '../shared/Modal';
 import { materialService } from '../../services/materialService';
+import api from '../../services/api';
 
 export function AddAssemblyModal({ isOpen, onClose, onAdd, parentName = null }) {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
-    quantity: 1
+    quantity: 1,
+    characteristic_id: ''
   });
+  const [characteristics, setCharacteristics] = useState([]);
+  const [loadingChars, setLoadingChars] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (isOpen) {
+      loadCharacteristics();
+    }
+  }, [isOpen]);
+
+  const loadCharacteristics = async () => {
+    try {
+      setLoadingChars(true);
+      const response = await api.get('/config/characteristics');
+      setCharacteristics(response.data || []);
+    } catch (err) {
+      console.error('Error loading characteristics:', err);
+    } finally {
+      setLoadingChars(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -24,7 +46,7 @@ export function AddAssemblyModal({ isOpen, onClose, onAdd, parentName = null }) 
       setLoading(true);
       setError('');
       await onAdd(formData);
-      setFormData({ name: '', description: '', quantity: 1 });
+      setFormData({ name: '', description: '', quantity: 1, characteristic_id: '' });
       onClose();
     } catch (err) {
       setError(err.message || 'Failed to add assembly');
@@ -85,6 +107,32 @@ export function AddAssemblyModal({ isOpen, onClose, onAdd, parentName = null }) 
               rows="3"
               className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
             />
+          </div>
+
+          {/* Characteristic Selection */}
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
+              Characteristic (Optional)
+            </label>
+            {loadingChars ? (
+              <div className="flex items-center justify-center py-2 border border-slate-200 rounded-lg">
+                <Loader size={16} className="text-orange-600 animate-spin mr-2" />
+                <span className="text-xs text-slate-600">Loading characteristics...</span>
+              </div>
+            ) : (
+              <select
+                value={formData.characteristic_id}
+                onChange={(e) => setFormData({ ...formData, characteristic_id: e.target.value ? parseInt(e.target.value) : '' })}
+                className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent font-medium text-sm"
+              >
+                <option value="">-- No Characteristic --</option>
+                {characteristics.map(char => (
+                  <option key={char.id} value={char.id}>
+                    {char.code}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           {/* Quantity */}

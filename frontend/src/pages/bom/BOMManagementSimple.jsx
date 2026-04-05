@@ -33,13 +33,29 @@ export default function BOMManagementSimple() {
     bom_name: ''
   });
   
+  const [allCharacteristics, setAllCharacteristics] = useState([]);
+  const [loadingChars, setLoadingChars] = useState(false);
+  
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   // Load BOMs on mount
   useEffect(() => {
     loadBOMs();
+    loadAllCharacteristics();
   }, []);
+
+  const loadAllCharacteristics = async () => {
+    try {
+      setLoadingChars(true);
+      const response = await api.get('/characteristics/');
+      setAllCharacteristics(response.data || []);
+    } catch (err) {
+      console.error('Error loading characteristics:', err);
+    } finally {
+      setLoadingChars(false);
+    }
+  };
 
   const loadBOMs = async () => {
     try {
@@ -207,7 +223,8 @@ export default function BOMManagementSimple() {
         quantity: parseFloat(formData.quantity),
         notes: formData.notes || null,
         name: formData.name || undefined,
-        description: formData.description || undefined
+        description: formData.description || undefined,
+        characteristic_id: formData.characteristic_id || null
       });
 
       // Reload tree
@@ -229,7 +246,8 @@ export default function BOMManagementSimple() {
       quantity: item.quantity,
       notes: item.notes || item.engineering_notes || '',
       name: item.name || '',
-      description: item.description || ''
+      description: item.description || '',
+      characteristic_id: item.characteristic_id || ''
     });
     setShowEditItemModal(true);
   };
@@ -260,6 +278,11 @@ export default function BOMManagementSimple() {
                 </h2>
                 <p className="text-sm text-slate-600 mt-1">
                   {bomTree.finished_good_code} - {bomTree.finished_good_name}
+                  {bomTree.finished_good_characteristic_class_code && (
+                    <span className="ml-2 px-1.5 py-0.5 bg-indigo-100 text-indigo-700 rounded text-xs font-bold uppercase border border-indigo-200">
+                      Class: {bomTree.finished_good_characteristic_class_code}
+                    </span>
+                  )}
                 </p>
               </div>
               <button
@@ -366,47 +389,71 @@ export default function BOMManagementSimple() {
               <p className="text-slate-500 text-sm mt-2">Click "Create New BOM" to get started</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {boms.map(bom => (
-                <div
-                  key={bom.id}
-                  className="group bg-white rounded-lg border border-slate-200 hover:border-indigo-300 hover:shadow-lg transition-all overflow-hidden"
-                >
-                  <button
-                    onClick={() => {
-                      setSelectedBOM(bom.id);
-                      loadBOMTree(bom.id);
-                      setShowFullScreen(true);
-                    }}
-                    className="w-full text-left p-6 flex items-start justify-between group-hover:bg-indigo-50 transition-colors"
-                  >
-                    <div className="flex-1">
-                      <h3 className="text-lg font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">
-                        {bom.bom_name || `BOM ${bom.id}`}
-                      </h3>
-                      <p className="text-sm text-slate-600 mt-1">
-                        {bom.finished_good_code}
-                      </p>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        {bom.finished_good_name}
-                      </p>
-                    </div>
-                    <ChevronRight size={20} className="text-slate-400 group-hover:text-indigo-600 opacity-0 group-hover:opacity-100 transition-all mt-1 ml-2" />
-                  </button>
-
-                  {/* Delete Button */}
-                  <div className="px-6 py-3 border-t border-slate-200 flex gap-2">
-                    <button
-                      onClick={() => handleDeleteBOM(bom.id)}
-                      className="flex-1 px-3 py-2 text-red-600 hover:bg-red-50 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2 group-hover:opacity-100"
-                      title="Delete BOM"
+            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200">
+                    <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">BOM Name</th>
+                    <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Material Code</th>
+                    <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Material Name</th>
+                    <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-center">Class</th>
+                    <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {boms.map(bom => (
+                    <tr 
+                      key={bom.id}
+                      className="hover:bg-indigo-50/50 transition-colors cursor-pointer group"
+                      onClick={() => {
+                        setSelectedBOM(bom.id);
+                        loadBOMTree(bom.id);
+                        setShowFullScreen(true);
+                      }}
                     >
-                      <Trash2 size={16} /> Delete
-                    </button>
-                  </div>
-                </div>
-              ))}
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-lg bg-indigo-100 flex items-center justify-center text-indigo-600">
+                             <Layers size={16} />
+                          </div>
+                          <span className="font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">
+                            {bom.bom_name || `BOM ${bom.id}`}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 font-mono text-sm text-indigo-600 font-semibold">
+                        {bom.finished_good_code}
+                      </td>
+                      <td className="px-6 py-4 text-sm text-slate-600">
+                        {bom.finished_good_name}
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        {bom.finished_good_characteristic_class_code ? (
+                          <span className="px-2 py-1 bg-slate-100 text-slate-600 rounded text-[10px] font-bold uppercase border border-slate-200">
+                            {bom.finished_good_characteristic_class_code}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400 italic text-xs">—</span>
+                        )}
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteBOM(bom.id);
+                          }}
+                          className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                          title="Delete BOM"
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
+
           )}
         </div>
       </div>
@@ -553,6 +600,25 @@ export default function BOMManagementSimple() {
                       rows="3"
                       className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                     />
+                  </div>
+
+                  {/* Characteristic */}
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-2">
+                      Characteristic (Optional)
+                    </label>
+                    <select
+                      value={editItemData.characteristic_id}
+                      onChange={(e) => setEditItemData({ ...editItemData, characteristic_id: e.target.value ? parseInt(e.target.value) : '' })}
+                      className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent font-medium text-sm"
+                    >
+                      <option value="">-- No Characteristic --</option>
+                      {allCharacteristics.map(char => (
+                        <option key={char.id} value={char.id}>
+                          {char.char_code} - {char.char_name}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </>
               )}

@@ -78,6 +78,18 @@ class BOMSimple(Base):
     created_by = Column(Integer, nullable=True)
     approved_by = Column(Integer, nullable=True)
     approved_at = Column(DateTime, nullable=True)
+    
+    @property
+    def finished_good_code(self):
+        return self.finished_good.code if self.finished_good else None
+        
+    @property
+    def finished_good_name(self):
+        return self.finished_good.name if self.finished_good else None
+        
+    @property
+    def finished_good_characteristic_class_code(self):
+        return self.finished_good.characteristic_class.code if self.finished_good and self.finished_good.characteristic_class else None
 
     # Relationships
     finished_good = relationship("Material", foreign_keys=[finished_good_id])
@@ -137,6 +149,7 @@ class BOMItem(Base):
     scrap_percent = Column(Float, default=0)  # Component scrap
     yield_percent = Column(Float, default=100)
     lead_time_days = Column(Integer, nullable=True)
+    characteristic_id = Column(Integer, ForeignKey("global_characteristics.id"), nullable=True)
     
     # Sequencing
     sequence = Column(Integer, default=0)
@@ -173,6 +186,22 @@ class BOMItem(Base):
     created_at = Column(DateTime, server_default=func.now(), nullable=False)
     updated_at = Column(DateTime, onupdate=func.now(), nullable=True)
     created_by = Column(Integer, nullable=True)
+    
+    @property
+    def material_code(self):
+        return self.material.code if self.material else None
+        
+    @property
+    def material_name(self):
+        return self.material.name if self.material else None
+        
+    @property
+    def characteristic(self):
+        return self.material.characteristic if self.material else None
+        
+    @property
+    def characteristic_value(self):
+        return self.material.characteristic_value if self.material else None
 
     # Relationships
     parent = relationship(
@@ -182,6 +211,11 @@ class BOMItem(Base):
         backref="children"
     )
     material = relationship("Material", foreign_keys=[material_id])
+    characteristic_model = relationship("GlobalCharacteristic", foreign_keys=[characteristic_id])
+
+    @property
+    def characteristic_code(self):
+        return self.characteristic_model.code if self.characteristic_model else None
     alternates = relationship(
         "BOMItemAlternate",
         foreign_keys="BOMItemAlternate.item_id",

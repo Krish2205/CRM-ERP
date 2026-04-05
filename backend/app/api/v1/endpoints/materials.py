@@ -90,7 +90,8 @@ def update_material(
     update_data = material_update.dict(exclude_unset=True)
     
     for field, value in update_data.items():
-        setattr(material, field, value)
+        if value is not None:
+            setattr(material, field, value)
     
     db.commit()
     db.refresh(material)
@@ -147,13 +148,12 @@ def add_material_characteristic_value(
     if not characteristic:
         raise HTTPException(status_code=404, detail="Characteristic not found")
     
-    # Validate value exists if provided
-    if char_value.value_id is not None:
-        value = db.query(GlobalCharacteristicValue).filter(
-            GlobalCharacteristicValue.id == char_value.value_id
-        ).first()
-        if not value:
-            raise HTTPException(status_code=404, detail="Characteristic value not found")
+    # Validate value exists
+    value = db.query(GlobalCharacteristicValue).filter(
+        GlobalCharacteristicValue.id == char_value.value_id
+    ).first()
+    if not value:
+        raise HTTPException(status_code=404, detail="Characteristic value not found")
     
     # Check if this characteristic already exists for the material
     existing = db.query(MaterialCharacteristicValue).filter(
@@ -164,7 +164,6 @@ def add_material_characteristic_value(
     if existing:
         # Update the existing value
         existing.value_id = char_value.value_id
-        existing.custom_value = char_value.custom_value
         db.commit()
         db.refresh(existing)
         return existing
@@ -173,8 +172,7 @@ def add_material_characteristic_value(
         db_char_value = MaterialCharacteristicValue(
             material_id=material_id,
             characteristic_id=char_value.characteristic_id,
-            value_id=char_value.value_id,
-            custom_value=char_value.custom_value
+            value_id=char_value.value_id
         )
         db.add(db_char_value)
         db.commit()

@@ -128,6 +128,7 @@ class BOMItemService:
             description=data.description,
             quantity=data.quantity,
             sequence=max_seq + 1,
+            characteristic_id=data.characteristic_id,
             engineering_notes=data.notes
         )
         
@@ -262,6 +263,7 @@ class BOMItemService:
                 "finished_good_id": bom.finished_good_id,
                 "finished_good_code": bom.finished_good.code if bom.finished_good else None,
                 "finished_good_name": bom.finished_good.name if bom.finished_good else None,
+                "finished_good_characteristic_class_code": bom.finished_good.characteristic_class.code if bom.finished_good and bom.finished_good.characteristic_class else None,
                 "bom_name": bom.bom_name,
                 "description": bom.description,
                 "version": bom.version,
@@ -289,10 +291,14 @@ class BOMItemService:
         if item.item_type == ItemType.ASSEMBLY:
             node["name"] = item.name
             node["description"] = item.description
+            node["characteristic_id"] = item.characteristic_id
+            node["characteristic_code"] = item.characteristic_code
         else:  # COMPONENT
             node["material_id"] = item.material_id
             node["material_code"] = item.material.code if item.material else None
             node["material_name"] = item.material.name if item.material else None
+            node["characteristic"] = item.material.characteristic if item.material else None
+            node["characteristic_value"] = item.material.characteristic_value if item.material else None
         
         # Get children
         children = self.db.query(BOMItem).filter(

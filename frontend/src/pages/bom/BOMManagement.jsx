@@ -210,76 +210,76 @@ export default function BOMManagement() {
             </div>
           </div>
         ) : (
-          <div className="grid gap-4">
-            {filteredBoms.map(bom => (
-              <div
-                key={bom.id}
-                className="bg-white rounded-xl border border-slate-200 p-6 hover:shadow-lg transition-shadow"
-              >
-                <div className="flex items-start justify-between gap-4">
-                  {/* Info */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-3 mb-2">
-                      <h3 className="text-lg font-bold text-slate-900">
-                        {bom.bom_name || bom.bom_number}
-                      </h3>
-                      <span className={`px-3 py-1 rounded-full text-xs font-semibold ${statusColors[bom.status] || statusColors['Draft']}`}>
-                        {bom.status || 'Draft'}
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
-                      <div>
-                        <p className="text-xs text-slate-500 uppercase tracking-wide">BOM Number</p>
-                        <p className="text-sm font-medium text-slate-900">{bom.bom_number}</p>
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-slate-50 border-b border-slate-200">
+                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">BOM Info</th>
+                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-center">Status</th>
+                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Material</th>
+                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-center">Output</th>
+                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-center">Created</th>
+                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {filteredBoms.map(bom => (
+                <tr 
+                  key={bom.id}
+                  className="hover:bg-slate-50 transition-colors group"
+                >
+                  <td className="px-6 py-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-indigo-100 flex items-center justify-center text-indigo-600">
+                        <Layers size={20} />
                       </div>
-
                       <div>
-                        <p className="text-xs text-slate-500 uppercase tracking-wide">Material</p>
-                        <p className="text-sm font-medium text-slate-900">
-                          {bom.material_code}
+                        <p className="font-bold text-slate-900">
+                          {bom.bom_name || bom.bom_number}
                         </p>
-                        <p className="text-xs text-slate-500">{bom.material_name}</p>
-                      </div>
-
-                      <div>
-                        <p className="text-xs text-slate-500 uppercase tracking-wide">Output</p>
-                        <p className="text-sm font-medium text-slate-900">
-                          {bom.output_qty} {bom.output_uom}
-                        </p>
-                      </div>
-
-                      <div>
-                        <p className="text-xs text-slate-500 uppercase tracking-wide">Created</p>
-                        <p className="text-sm font-medium text-slate-900">
-                          {new Date(bom.created_at).toLocaleDateString()}
-                        </p>
+                        <p className="text-xs text-slate-500">{bom.bom_number}</p>
                       </div>
                     </div>
-                  </div>
+                  </td>
+                  <td className="px-6 py-4 text-center">
+                    <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${statusColors[bom.status] || statusColors['Draft']}`}>
+                      {bom.status || 'Draft'}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4">
+                    <p className="font-mono text-sm text-indigo-600 font-semibold">{bom.material_code}</p>
+                    <p className="text-xs text-slate-500">{bom.material_name}</p>
+                  </td>
+                  <td className="px-6 py-4 text-center font-medium text-slate-700">
+                    {bom.output_qty} {bom.output_uom}
+                  </td>
+                  <td className="px-6 py-4 text-center text-slate-500 text-sm">
+                    {new Date(bom.created_at).toLocaleDateString()}
+                  </td>
+                  <td className="px-6 py-4 text-right">
+                    <div className="flex items-center justify-end gap-1">
+                      <button
+                        onClick={() => setSelectedBomForBuilder(bom.id)}
+                        className="p-2 hover:bg-indigo-100 rounded-lg text-indigo-600 transition-colors"
+                        title="Edit BOM"
+                      >
+                        <Edit2 size={18} />
+                      </button>
+                      <button
+                        onClick={() => handleDeleteBOM(bom.id)}
+                        className="p-2 hover:bg-red-100 rounded-lg text-red-600 transition-colors"
+                        title="Delete BOM"
+                      >
+                        <Trash2 size={18} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
-                  {/* Actions */}
-                  <div className="flex items-center gap-2 flex-shrink-0">
-                    <button
-                      onClick={() => setSelectedBomForBuilder(bom.id)}
-                      className="p-2 hover:bg-indigo-100 rounded-lg text-indigo-600 transition-colors"
-                      title="Edit BOM"
-                    >
-                      <Edit2 size={20} />
-                    </button>
-
-                    <button
-                      onClick={() => handleDeleteBOM(bom.id)}
-                      className="p-2 hover:bg-red-100 rounded-lg text-red-600 transition-colors"
-                      title="Delete BOM"
-                    >
-                      <Trash2 size={20} />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
         )}
       </div>
 

@@ -19,6 +19,7 @@ class BOMItemAssemblyCreate(BOMItemBase):
     item_type: ItemType = ItemType.ASSEMBLY
     name: str = Field(min_length=1, max_length=200)
     description: Optional[str] = None
+    characteristic_id: Optional[int] = None
     parent_id: Optional[int] = None
 
 
@@ -55,6 +56,10 @@ class BOMItemResponse(BOMItemBase):
     material_id: Optional[int] = None
     material_code: Optional[str] = None
     material_name: Optional[str] = None
+    characteristic_id: Optional[int] = None
+    characteristic_code: Optional[str] = None
+    characteristic: Optional[str] = None
+    characteristic_value: Optional[str] = None
     created_at: datetime
     updated_at: Optional[datetime] = None
 
@@ -101,6 +106,9 @@ class BOMSimpleResponse(BaseModel):
     """Response for BOM"""
     id: int
     finished_good_id: int
+    finished_good_code: Optional[str] = None
+    finished_good_name: Optional[str] = None
+    finished_good_characteristic_class_code: Optional[str] = None
     bom_name: Optional[str] = None
     description: Optional[str] = None
     version: str
@@ -117,6 +125,7 @@ class BOMSimpleDetailResponse(BOMSimpleResponse):
     """Detailed BOM response with items"""
     finished_good_code: Optional[str] = None
     finished_good_name: Optional[str] = None
+    finished_good_characteristic_class_code: Optional[str] = None
     items: List[BOMItemTreeNode] = []
 
     class Config:
