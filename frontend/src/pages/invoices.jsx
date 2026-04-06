@@ -6,7 +6,7 @@ import {
   Building2, FileText, IndianRupee,
 } from "lucide-react";
 
-const API = "http://localhost:5000/api";
+const API = "http://localhost:8000/api";
 
 export default function Invoices() {
   const [invoices,    setInvoices]    = useState([]);

@@ -8,7 +8,7 @@ import {
   AlertCircle, XCircle, Zap,
 } from "lucide-react";
 
-const API = "http://localhost:5000/api";
+const API = "http://localhost:8000/api";
 
 export default function Dashboard() {
   const [leads,      setLeads]      = useState([]);

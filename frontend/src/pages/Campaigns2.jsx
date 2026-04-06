@@ -37,7 +37,7 @@ export default function Campaigns() {
   }, []);
 
   const fetchCampaigns = async () => {
-    const res = await axios.get("http://localhost:5000/api/campaigns");
+    const res = await axios.get("http://localhost:8000/api/campaigns");
     setCampaigns(res.data);
   };
 
@@ -79,11 +79,11 @@ export default function Campaigns() {
 
     if (selectedCampaign) {
       await axios.put(
-        `http://localhost:5000/api/campaigns/${selectedCampaign.id}`,
+        `http://localhost:8000/api/campaigns/${selectedCampaign.id}`,
         payload
       );
     } else {
-      await axios.post("http://localhost:5000/api/campaigns", payload);
+      await axios.post("http://localhost:8000/api/campaigns", payload);
     }
 
     fetchCampaigns();
@@ -93,7 +93,7 @@ export default function Campaigns() {
   const deleteCampaign = async () => {
     if (!confirm("Delete this campaign?")) return;
     await axios.delete(
-      `http://localhost:5000/api/campaigns/${selectedCampaign.id}`
+      `http://localhost:8000/api/campaigns/${selectedCampaign.id}`
     );
     fetchCampaigns();
     setModalOpen(false);
