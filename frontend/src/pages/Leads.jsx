@@ -49,6 +49,8 @@ export default function Leads() {
     phone: "",
     jobTitle: "",
     company: "",
+    companyAddress: "",
+    pincode: "",
     leadSource: "",
     leadStatus: "New",
     assignedTo: "",
@@ -200,6 +202,8 @@ export default function Leads() {
         phone: "",
         jobTitle: "",
         company: "",
+        companyAddress: "",
+        pincode: "",
         leadSource: "",
         leadStatus: "New",
         assignedTo: "",
@@ -231,13 +235,16 @@ export default function Leads() {
     }
   };
 
-  const deleteLead = async (id) => {
-    if (!confirm("Delete this lead? This action cannot be undone.")) return;
+  const deleteLead = async (id, permanent = false) => {
+    const msg = permanent 
+      ? "Permanently delete this lead? This action is irreversible!"
+      : "Archive this lead? You can still view it in the list.";
+    if (!confirm(msg)) return;
 
     try {
-      await axios.delete(`${API_URL}/${id}`);
+      await axios.delete(`${API_URL}/${id}${permanent ? "?permanent=true" : ""}`);
       fetchLeads();
-      setSelectedLead(null);
+      if (selectedLead?.id === id) setSelectedLead(null);
     } catch (e) {
       console.error(e);
       alert("Error deleting lead");
@@ -288,17 +295,17 @@ export default function Leads() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-purple-50 p-6">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-purple-50 p-4">
       <div className="max-w-7xl mx-auto">
 
         {/* ================= HEADER ================= */}
         <div className="mb-8">
           <div className="flex justify-between items-start mb-6">
             <div>
-              <h1 className="text-4xl font-bold text-slate-900 mb-2 tracking-tight">
+              <h1 className="text-2xl font-bold text-slate-900 mb-0.5 tracking-tight">
                 Sales Leads
               </h1>
-              <p className="text-slate-600">
+              <p className="text-slate-500 text-xs">
                 Manage your full sales pipeline and track lead progression
               </p>
             </div>
@@ -307,7 +314,7 @@ export default function Leads() {
                 setErrors({});
                 setShowAddModal(true);
               }}
-              className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-6 py-3 rounded-xl font-semibold shadow-lg shadow-purple-200 hover:shadow-xl hover:scale-105 transition-all duration-200 flex items-center gap-2"
+              className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-4 py-2 rounded-xl text-xs font-semibold shadow-lg shadow-purple-200 hover:shadow-xl hover:scale-105 transition-all duration-200 flex items-center gap-2"
             >
               <Plus size={18} />
               Add Lead
@@ -359,7 +366,7 @@ export default function Leads() {
                     setSearch(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="w-full px-4 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
                 />
               </div>
 
@@ -370,7 +377,7 @@ export default function Leads() {
                   setStatusFilter(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="px-4 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white"
+                className="px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white"
               >
                 <option value="All">All Statuses</option>
                 {stages.map((s) => (
@@ -387,7 +394,7 @@ export default function Leads() {
                   setSourceFilter(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="px-4 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white"
+                className="px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white"
               >
                 <option value="All">All Sources</option>
                 {leadSources.map((s) => (
@@ -404,7 +411,7 @@ export default function Leads() {
                   setAssignedFilter(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="px-4 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white"
+                className="px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white"
               >
                 <option value="All">All Assignees</option>
                 {teamMembers.map((m) => (
@@ -418,7 +425,7 @@ export default function Leads() {
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="px-4 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white"
+                className="px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white"
               >
                 <option value="newest">Newest First</option>
                 <option value="oldest">Oldest First</option>
@@ -434,20 +441,19 @@ export default function Leads() {
           <table className="w-full">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr className="text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                <th className="px-6 py-4">Lead Info</th>
-                <th className="px-6 py-4">Company</th>
-                <th className="px-6 py-4">Contact</th>
-                <th className="px-6 py-4">Source</th>
-                <th className="px-6 py-4">Status</th>
-                <th className="px-6 py-4">Type</th>
-                <th className="px-6 py-4">Assigned To</th>
-                <th className="px-6 py-4">Actions</th>
+                <th className="px-3 py-2">Lead Info</th>
+                <th className="px-3 py-2">Company</th>
+                <th className="px-3 py-2">Contact</th>
+                <th className="px-3 py-2">Source</th>
+                <th className="px-3 py-2">Status</th>
+                <th className="px-3 py-2">Type</th>
+                <th className="px-3 py-2">Assigned To</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {paginatedLeads.length === 0 ? (
                 <tr>
-                  <td colSpan="8" className="px-6 py-12 text-center text-slate-500">
+                  <td colSpan="7" className="px-6 py-12 text-center text-slate-500">
                     {search || statusFilter !== "All" || sourceFilter !== "All"
                       ? "No leads found matching your filters"
                       : "No leads yet. Add your first lead to get started."}
@@ -457,9 +463,33 @@ export default function Leads() {
                 paginatedLeads.map((lead) => (
                   <tr
                     key={lead.id}
-                    className="hover:bg-slate-50 transition-colors group"
+                    onClick={() => {
+                      if (!lead.is_active) return;
+                      setSelectedLead(lead);
+                      setEditLead({ ...lead });
+                      setIsEditing(false);
+                    }}
+                    className={`transition-all group relative ${
+                      lead.is_active 
+                        ? "hover:bg-slate-50 cursor-pointer" 
+                        : "bg-slate-50 opacity-50 grayscale select-none"
+                    }`}
                   >
-                    <td className="px-6 py-4">
+                    {!lead.is_active && (
+                      <div className="absolute inset-0 flex items-center justify-end px-4 z-10 pointer-events-none group-hover:pointer-events-auto opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            deleteLead(lead.id, true);
+                          }}
+                          className="p-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-200 transition-colors shadow-sm cursor-pointer"
+                          title="Permanently Delete"
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      </div>
+                    )}
+                    <td className="px-3 py-2">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-indigo-500 flex items-center justify-center text-white text-sm font-bold shadow-md">
                           {lead.name?.charAt(0).toUpperCase()}
@@ -476,13 +506,13 @@ export default function Leads() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-3 py-2">
                       <div className="flex items-center gap-2 text-sm text-slate-700 font-medium">
                         <Building2 size={14} className="text-slate-400" />
                         {lead.company || "—"}
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-3 py-2">
                       <div className="space-y-1">
                         {lead.email && (
                           <div className="flex items-center gap-2 text-xs text-slate-600">
@@ -498,41 +528,26 @@ export default function Leads() {
                         )}
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-3 py-2">
                       <span className="inline-flex px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-100 text-slate-700">
                         {lead.leadSource || "—"}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-3 py-2">
                       <span className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full border ${getStatusColor(lead.leadStatus)}`}>
                         {getStatusIcon(lead.leadStatus)}
                         {lead.leadStatus}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-3 py-2">
                       <span className={`inline-flex px-2.5 py-1 text-xs font-semibold rounded-lg ${getTypeColor(lead.type)}`}>
                         {lead.type || "—"}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-3 py-2">
                       <div className="flex items-center gap-2 text-sm text-slate-700 font-medium">
                         <User size={14} className="text-slate-400" />
                         {lead.assignedTo || "Unassigned"}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button
-                          onClick={() => {
-                            setSelectedLead(lead);
-                            setEditLead({ ...lead });
-                            setIsEditing(false);
-                          }}
-                          className="text-purple-600 hover:text-purple-700 p-1 rounded-lg hover:bg-purple-50 transition-colors"
-                          title="View Details"
-                        >
-                          <Eye size={16} />
-                        </button>
                       </div>
                     </td>
                   </tr>
@@ -594,9 +609,9 @@ export default function Leads() {
         />
       )}
 
-      {/* ================= LEAD DETAIL DRAWER ================= */}
+      {/* ================= LEAD DETAIL MODAL ================= */}
       {selectedLead && (
-        <LeadDetailDrawer
+        <LeadDetailModal
           selectedLead={selectedLead}
           setSelectedLead={setSelectedLead}
           isEditing={isEditing}
@@ -625,11 +640,11 @@ export default function Leads() {
 
 function StatCard({ icon, label, value, subValue, color }) {
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-5 hover:shadow-md transition-shadow">
+    <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-3 hover:shadow-md transition-shadow">
       <div className="flex items-start justify-between mb-3">
         <div className={`p-3 rounded-lg bg-${color}-50`}>{icon}</div>
       </div>
-      <div className="text-2xl font-bold text-slate-900 mb-1">{value}</div>
+      <div className="text-xl font-bold text-slate-900 mb-0.5">{value}</div>
       <div className="text-xs text-slate-600 mb-1 font-medium">{label}</div>
       <div className="text-xs text-slate-500">{subValue}</div>
     </div>
@@ -655,8 +670,8 @@ function AddLeadModal({
           shake ? "animate-shake" : ""
         }`}
       >
-        <div className="px-8 py-6 border-b border-slate-100 flex justify-between items-center bg-gradient-to-r from-slate-50 to-white">
-          <h2 className="text-2xl font-bold text-slate-900">Add New Lead</h2>
+        <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-gradient-to-r from-slate-50 to-white">
+          <h2 className="text-xl font-bold text-slate-900">Add New Lead</h2>
           <button
             onClick={() => setShowAddModal(false)}
             className="text-slate-400 hover:text-slate-600 p-2 rounded-lg hover:bg-slate-100 transition-colors"
@@ -665,7 +680,7 @@ function AddLeadModal({
           </button>
         </div>
 
-        <div className="p-8 overflow-y-auto flex-1">
+        <div className="p-6 overflow-y-auto flex-1">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <InputField
               label="Full Name"
@@ -705,6 +720,26 @@ function AddLeadModal({
               error={errors.company}
               required
             />
+            <InputField
+              label="Pincode"
+              field="pincode"
+              value={newLead.pincode}
+              onChange={(field, value) => setNewLead({ ...newLead, [field]: value })}
+            />
+            <div className="md:col-span-2">
+              <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">
+                Company Address
+              </label>
+              <textarea
+                rows={2}
+                value={newLead.companyAddress || ""}
+                onChange={(e) =>
+                  setNewLead({ ...newLead, companyAddress: e.target.value })
+                }
+                className="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm transition-all outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                placeholder="Enter company's physical address..."
+              />
+            </div>
             <SelectField
               label="Lead Source"
               field="leadSource"
@@ -758,7 +793,7 @@ function AddLeadModal({
           </div>
         </div>
 
-        <div className="px-8 py-6 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
+        <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
           <button
             onClick={() => setShowAddModal(false)}
             className="px-6 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-all"
@@ -777,7 +812,7 @@ function AddLeadModal({
   );
 }
 
-function LeadDetailDrawer({
+function LeadDetailModal({
   selectedLead,
   setSelectedLead,
   isEditing,
@@ -797,26 +832,30 @@ function LeadDetailDrawer({
   getTypeColor,
   formatDate,
 }) {
+  const [tab, setTab] = useState("overview");
+
+  if (!selectedLead) return null;
+
   return (
-    <div className="fixed inset-0 z-[110] flex justify-end">
-      <div
-        className="absolute inset-0 bg-slate-900/30 backdrop-blur-sm"
-        onClick={() => setSelectedLead(null)}
-      />
-      <div className="relative h-full w-full max-w-[600px] bg-white shadow-2xl flex flex-col animate-slide-in">
-        {/* Header */}
-        <div className="p-8 border-b border-slate-100 flex items-start justify-between bg-gradient-to-r from-slate-50 to-white">
-          <div className="flex items-center gap-5">
-            <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-600 text-white flex items-center justify-center font-bold text-2xl shadow-xl uppercase">
+    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-[110] p-4">
+      <div 
+        className="bg-white rounded-3xl w-full max-w-3xl shadow-2xl overflow-hidden max-h-[95vh] flex flex-col scale-in-center"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-50 to-white">
+          <div className="flex items-center gap-4">
+            <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-600 text-white flex items-center justify-center font-bold text-xl shadow-lg shadow-purple-200 uppercase">
               {selectedLead.name?.charAt(0)}
             </div>
             <div>
-              <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
-                {selectedLead.name}
-              </h2>
-              <p className="text-purple-600 font-semibold text-sm uppercase tracking-wide">
-                {selectedLead.company}
-              </p>
+              <h2 className="text-2xl font-bold text-slate-900">{selectedLead.name}</h2>
+              <div className="flex items-center gap-2 mt-0.5">
+                <span className="text-purple-600 font-bold text-xs uppercase tracking-wider">{selectedLead.company}</span>
+                <span className="text-slate-300">•</span>
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getStatusColor(selectedLead.Status)} bg-white`}>
+                  {selectedLead.leadStatus}
+                </span>
+              </div>
             </div>
           </div>
           <button
@@ -827,190 +866,244 @@ function LeadDetailDrawer({
           </button>
         </div>
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto p-8 space-y-8">
+        {/* Tabs Bar */}
+        {!isEditing && (
+          <div className="px-8 border-b border-slate-100 flex gap-8 bg-white flex-shrink-0">
+            {["overview", "address", "timeline"].map((t) => (
+              <button
+                key={t}
+                onClick={() => setTab(t)}
+                className={`py-4 text-xs font-bold uppercase tracking-widest border-b-2 transition-all ${
+                  tab === t
+                    ? "border-purple-600 text-purple-600"
+                    : "border-transparent text-slate-400 hover:text-slate-600"
+                }`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="flex-1 overflow-y-auto p-6 bg-slate-50/30">
           {!isEditing ? (
-            <>
-              {/* Status & Type */}
-              <div className="flex gap-3">
-                <span className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-full border ${getStatusColor(selectedLead.leadStatus)}`}>
-                  {getStatusIcon(selectedLead.leadStatus)}
-                  {selectedLead.leadStatus}
-                </span>
-                <span className={`inline-flex px-4 py-2 text-sm font-semibold rounded-full ${getTypeColor(selectedLead.type)}`}>
-                  {selectedLead.type}
-                </span>
-              </div>
-
-              {/* Contact Information */}
-              <Section title="Contact Information">
-                <div className="grid grid-cols-2 gap-6">
-                  <InfoItem icon={<Mail size={16} />} label="Email" value={selectedLead.email} />
-                  <InfoItem icon={<Phone size={16} />} label="Phone" value={selectedLead.phone} />
-                  <InfoItem icon={<Briefcase size={16} />} label="Job Title" value={selectedLead.jobTitle} />
-                  <InfoItem icon={<Building2 size={16} />} label="Company" value={selectedLead.company} />
+            <div className="max-w-3xl mx-auto space-y-6">
+              {tab === "overview" && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <Section title="Contact Information">
+                    <div className="space-y-4">
+                      <InfoItem icon={<Mail size={16} />} label="Email" value={selectedLead.email} />
+                      <InfoItem icon={<Phone size={16} />} label="Phone" value={selectedLead.phone} />
+                      <InfoItem icon={<Briefcase size={16} />} label="Job Title" value={selectedLead.jobTitle} />
+                    </div>
+                  </Section>
+                  <Section title="Source & Assignment">
+                    <div className="space-y-4">
+                      <InfoItem icon={<Tag size={16} />} label="Source" value={selectedLead.leadSource} />
+                      <InfoItem icon={<User size={16} />} label="Assigned To" value={selectedLead.assignedTo} />
+                      <InfoItem icon={<Tag size={16} />} label="Lead Type" value={selectedLead.type} />
+                    </div>
+                  </Section>
+                  <div className="md:col-span-2">
+                    <Section title="Description / Notes">
+                      <div className="bg-white border border-slate-200 rounded-2xl p-6 text-sm text-slate-600 leading-relaxed shadow-sm italic">
+                        {selectedLead.description || "No description provided for this lead."}
+                      </div>
+                    </Section>
+                  </div>
                 </div>
-              </Section>
+              )}
 
-              {/* Lead Details */}
-              <Section title="Lead Details">
-                <div className="grid grid-cols-2 gap-6">
-                  <InfoItem icon={<Tag size={16} />} label="Source" value={selectedLead.leadSource} />
-                  <InfoItem icon={<User size={16} />} label="Assigned To" value={selectedLead.assignedTo} />
+              {tab === "address" && (
+                <div className="space-y-6">
+                  <Section title="Company Address">
+                    <div className="bg-white border border-slate-200 rounded-2xl p-8 shadow-sm">
+                      <div className="flex items-start gap-4 mb-6">
+                        <div className="p-3 bg-purple-50 rounded-xl text-purple-600">
+                          <Building2 size={24} />
+                        </div>
+                        <div>
+                          <p className="text-lg font-bold text-slate-900">{selectedLead.company}</p>
+                          <p className="text-sm text-slate-500">Corporate HQ / Office</p>
+                        </div>
+                      </div>
+                      <div className="space-y-4 pt-4 border-t border-slate-100">
+                        <InfoItem icon={<Building2 size={16} />} label="Street Address" value={selectedLead.companyAddress} />
+                        <InfoItem icon={<Tag size={16} />} label="Pincode" value={selectedLead.pincode} />
+                      </div>
+                    </div>
+                  </Section>
                 </div>
-              </Section>
+              )}
 
-              {/* Description */}
-              {selectedLead.description && (
-                <Section title="Description">
-                  <div className="bg-slate-50 border border-slate-100 rounded-xl p-5 text-sm text-slate-600 leading-relaxed">
-                    {selectedLead.description}
+              {tab === "timeline" && (
+                <Section title="Activity History">
+                  <div className="bg-white border border-slate-200 rounded-2xl p-8 shadow-sm">
+                    <div className="space-y-6">
+                      <TimelineItem
+                        icon={<Plus size={16} />}
+                        text="Lead was initialized in the system"
+                        date={selectedLead.createdAt}
+                      />
+                      {selectedLead.updatedAt && (
+                        <TimelineItem
+                          icon={<Pencil size={16} />}
+                          text="Lead profile was updated"
+                          date={selectedLead.updatedAt}
+                        />
+                      )}
+                    </div>
                   </div>
                 </Section>
               )}
 
-              {/* Activity Timeline */}
-              <Section title="Activity Timeline">
-                <div className="space-y-4">
-                  <TimelineItem
-                    icon={<Plus size={16} />}
-                    text="Lead created"
-                    date={selectedLead.createdAt}
-                  />
-                  {selectedLead.updatedAt && (
-                    <TimelineItem
-                      icon={<Pencil size={16} />}
-                      text="Last updated"
-                      date={selectedLead.updatedAt}
-                    />
-                  )}
-                </div>
-              </Section>
-
-              {/* Actions */}
-              <div className="flex gap-3 pt-6 border-t border-slate-100">
+              {/* Action Buttons (Footer-like) */}
+              <div className="flex gap-4 pt-8">
                 <button
                   onClick={() => setIsEditing(true)}
-                  className="flex-1 bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-3.5 rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all"
+                  className="flex-1 bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-4 rounded-2xl font-bold shadow-lg shadow-purple-200 hover:shadow-xl hover:scale-[1.02] transition-all"
                 >
-                  Edit Lead
+                  Edit Information
                 </button>
                 <button
                   onClick={() => deleteLead(selectedLead.id)}
-                  className="px-5 border border-red-200 text-red-600 hover:bg-red-50 rounded-xl transition-all flex items-center gap-2"
+                  className="px-6 py-4 border-2 border-red-50 text-red-500 hover:bg-red-50 rounded-2xl transition-all flex items-center justify-center gap-2 font-bold"
+                  title="Delete Lead"
                 >
-                  <Trash2 size={16} />
+                  <Trash2 size={20} />
                 </button>
               </div>
-            </>
+            </div>
           ) : (
-            <div className={`space-y-6 ${shake ? "animate-shake" : ""}`}>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <InputField
-                  label="Full Name"
-                  field="name"
-                  value={editLead.name}
-                  onChange={(field, value) => setEditLead({ ...editLead, [field]: value })}
-                  error={errors.name}
-                  required
-                />
-                <InputField
-                  label="Email"
-                  field="email"
-                  type="email"
-                  value={editLead.email}
-                  onChange={(field, value) => setEditLead({ ...editLead, [field]: value })}
-                  error={errors.email}
-                  required
-                />
-                <InputField
-                  label="Phone"
-                  field="phone"
-                  value={editLead.phone}
-                  onChange={(field, value) => setEditLead({ ...editLead, [field]: value })}
-                  error={errors.phone}
-                />
-                <InputField
-                  label="Job Title"
-                  field="jobTitle"
-                  value={editLead.jobTitle}
-                  onChange={(field, value) => setEditLead({ ...editLead, [field]: value })}
-                />
-                <InputField
-                  label="Company"
-                  field="company"
-                  value={editLead.company}
-                  onChange={(field, value) => setEditLead({ ...editLead, [field]: value })}
-                  error={errors.company}
-                  required
-                />
-                <SelectField
-                  label="Source"
-                  field="leadSource"
-                  value={editLead.leadSource}
-                  onChange={(field, value) => setEditLead({ ...editLead, [field]: value })}
-                  options={leadSources}
-                  error={errors.leadSource}
-                  required
-                />
-                <SelectField
-                  label="Status"
-                  field="leadStatus"
-                  value={editLead.leadStatus}
-                  onChange={(field, value) => setEditLead({ ...editLead, [field]: value })}
-                  options={stages}
-                  error={errors.leadStatus}
-                  required
-                />
-                <SelectField
-                  label="Assigned To"
-                  field="assignedTo"
-                  value={editLead.assignedTo}
-                  onChange={(field, value) => setEditLead({ ...editLead, [field]: value })}
-                  options={teamMembers}
-                  error={errors.assignedTo}
-                  required
-                />
-                <SelectField
-                  label="Type"
-                  field="type"
-                  value={editLead.type}
-                  onChange={(field, value) => setEditLead({ ...editLead, [field]: value })}
-                  options={leadTypes}
-                  error={errors.type}
-                  required
-                />
-                <div className="md:col-span-2">
-                  <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">
-                    Description
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={editLead.description || ""}
-                    onChange={(e) =>
-                      setEditLead({ ...editLead, description: e.target.value })
-                    }
-                    className="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm transition-all outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+            <div className={`max-w-2xl mx-auto space-y-6 ${shake ? "animate-shake" : ""}`}>
+              <div className="bg-white border border-slate-200 rounded-3xl p-8 shadow-sm">
+                <h3 className="text-lg font-bold text-slate-900 mb-6">Edit Lead Information</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <InputField
+                    label="Full Name"
+                    field="name"
+                    value={editLead.name}
+                    onChange={(field, value) => setEditLead({ ...editLead, [field]: value })}
+                    error={errors.name}
+                    required
                   />
+                  <InputField
+                    label="Email"
+                    field="email"
+                    type="email"
+                    value={editLead.email}
+                    onChange={(field, value) => setEditLead({ ...editLead, [field]: value })}
+                    error={errors.email}
+                    required
+                  />
+                  <InputField
+                    label="Phone"
+                    field="phone"
+                    value={editLead.phone}
+                    onChange={(field, value) => setEditLead({ ...editLead, [field]: value })}
+                    error={errors.phone}
+                  />
+                  <InputField
+                    label="Job Title"
+                    field="jobTitle"
+                    value={editLead.jobTitle}
+                    onChange={(field, value) => setEditLead({ ...editLead, [field]: value })}
+                  />
+                  <InputField
+                    label="Company"
+                    field="company"
+                    value={editLead.company}
+                    onChange={(field, value) => setEditLead({ ...editLead, [field]: value })}
+                    error={errors.company}
+                    required
+                  />
+                  <InputField
+                    label="Pincode"
+                    field="pincode"
+                    value={editLead.pincode}
+                    onChange={(field, value) => setEditLead({ ...editLead, [field]: value })}
+                  />
+                  <div className="md:col-span-2">
+                    <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">
+                      Company Address
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={editLead.companyAddress || ""}
+                      onChange={(e) =>
+                        setEditLead({ ...editLead, companyAddress: e.target.value })
+                      }
+                      className="w-full border border-slate-200 rounded-2xl px-4 py-3 text-sm transition-all outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    />
+                  </div>
+                  <SelectField
+                    label="Source"
+                    field="leadSource"
+                    value={editLead.leadSource}
+                    onChange={(field, value) => setEditLead({ ...editLead, [field]: value })}
+                    options={leadSources}
+                    error={errors.leadSource}
+                    required
+                  />
+                  <SelectField
+                    label="Status"
+                    field="leadStatus"
+                    value={editLead.leadStatus}
+                    onChange={(field, value) => setEditLead({ ...editLead, [field]: value })}
+                    options={stages}
+                    error={errors.leadStatus}
+                    required
+                  />
+                  <SelectField
+                    label="Assigned To"
+                    field="assignedTo"
+                    value={editLead.assignedTo}
+                    onChange={(field, value) => setEditLead({ ...editLead, [field]: value })}
+                    options={teamMembers}
+                    error={errors.assignedTo}
+                    required
+                  />
+                  <SelectField
+                    label="Type"
+                    field="type"
+                    value={editLead.type}
+                    onChange={(field, value) => setEditLead({ ...editLead, [field]: value })}
+                    options={leadTypes}
+                    error={errors.type}
+                    required
+                  />
+                  <div className="md:col-span-2">
+                    <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">
+                      Description
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={editLead.description || ""}
+                      onChange={(e) =>
+                        setEditLead({ ...editLead, description: e.target.value })
+                      }
+                      className="w-full border border-slate-200 rounded-2xl px-4 py-3 text-sm transition-all outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    />
+                  </div>
                 </div>
-              </div>
 
-              <div className="flex flex-col gap-3 pt-6 border-t border-slate-100">
-                <button
-                  onClick={updateLead}
-                  className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-4 rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all"
-                >
-                  Save Changes
-                </button>
-                <button
-                  onClick={() => {
-                    setIsEditing(false);
-                    setEditLead({ ...selectedLead });
-                  }}
-                  className="w-full text-slate-500 font-semibold py-2 text-sm hover:text-slate-800 transition-colors"
-                >
-                  Cancel
-                </button>
+                <div className="flex gap-4 pt-8">
+                  <button
+                    onClick={updateLead}
+                    className="flex-1 bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-4 rounded-2xl font-bold shadow-lg hover:shadow-xl transition-all"
+                  >
+                    Save Changes
+                  </button>
+                  <button
+                    onClick={() => {
+                      setIsEditing(false);
+                      setEditLead({ ...selectedLead });
+                    }}
+                    className="px-8 py-2 text-slate-500 font-bold hover:text-slate-800 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                </div>
               </div>
             </div>
           )}
@@ -1019,8 +1112,8 @@ function LeadDetailDrawer({
 
       <style dangerouslySetInnerHTML={{
         __html: `
-          @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
-          .animate-slide-in { animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+          @keyframes scaleIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+          .scale-in-center { animation: scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
           @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
           .animate-shake { animation: shake 0.4s ease-in-out; }
         `,

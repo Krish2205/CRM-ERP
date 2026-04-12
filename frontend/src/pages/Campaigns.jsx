@@ -18,6 +18,7 @@ import {
   Filter,
   Download,
   BarChart3,
+  Info
 } from "lucide-react";
 
 const API = "http://localhost:8000/api/campaigns";
@@ -187,11 +188,15 @@ export default function Campaigns() {
     }
   };
 
-  const deleteCampaign = async () => {
-    if (!confirm("Delete this campaign? This action cannot be undone.")) return;
+  const deleteCampaign = async (id, permanent = false) => {
+    const msg = permanent 
+      ? "Permanently delete this campaign? This action is irreversible!"
+      : "Archive this campaign? You can still view it in the list.";
+    if (!confirm(msg)) return;
 
     try {
-      await axios.delete(`${API}/${selectedCampaign.id}`);
+      const targetId = id || selectedCampaign?.id;
+      await axios.delete(`${API}/${targetId}${permanent ? "?permanent=true" : ""}`);
       fetchCampaigns();
       setModalOpen(false);
     } catch (error) {
@@ -236,23 +241,23 @@ export default function Campaigns() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50 p-6">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 p-4">
       <div className="max-w-7xl mx-auto">
 
         {/* ================= HEADER ================= */}
-        <div className="mb-8">
-          <div className="flex justify-between items-start mb-6">
+        <div className="mb-6">
+          <div className="flex justify-between items-start mb-4">
             <div>
-              <h1 className="text-4xl font-bold text-slate-900 mb-2 tracking-tight">
+              <h1 className="text-2xl font-bold text-slate-900 tracking-tight mb-0.5">
                 Marketing Campaigns
               </h1>
-              <p className="text-slate-600">
+              <p className="text-slate-600 text-sm">
                 Track performance, budgets, and ROI across all campaigns
               </p>
             </div>
             <button
               onClick={() => openModal()}
-              className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-6 py-3 rounded-xl font-semibold shadow-lg shadow-blue-200 hover:shadow-xl hover:scale-105 transition-all duration-200 flex items-center gap-2"
+              className="bg-gradient-to-r from-indigo-600 to-blue-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-lg shadow-indigo-100 hover:shadow-xl hover:scale-105 transition-all flex items-center gap-2"
             >
               <Plus size={18} />
               New Campaign
@@ -354,20 +359,19 @@ export default function Campaigns() {
           <table className="w-full">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr className="text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                <th className="px-6 py-4">Campaign</th>
-                <th className="px-6 py-4">Owner</th>
-                <th className="px-6 py-4">Timeline</th>
-                <th className="px-6 py-4">Budget</th>
-                <th className="px-6 py-4">Revenue</th>
-                <th className="px-6 py-4">ROI</th>
-                <th className="px-6 py-4">Status</th>
-                <th className="px-6 py-4">Actions</th>
+                <th className="px-4 py-3">Campaign</th>
+                <th className="px-4 py-3">Owner</th>
+                <th className="px-4 py-3">Timeline</th>
+                <th className="px-4 py-3">Budget</th>
+                <th className="px-4 py-3">Revenue</th>
+                <th className="px-4 py-3">ROI</th>
+                <th className="px-4 py-3">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredCampaigns.length === 0 ? (
                 <tr>
-                  <td colSpan="8" className="px-6 py-12 text-center text-slate-500">
+                  <td colSpan="7" className="px-6 py-12 text-center text-slate-500">
                     {searchTerm || statusFilter !== "All" || typeFilter !== "All"
                       ? "No campaigns found matching your filters"
                       : "No campaigns yet. Create your first campaign to get started."}
@@ -383,9 +387,31 @@ export default function Campaigns() {
                   return (
                     <tr
                       key={campaign.id}
-                      className="hover:bg-slate-50 transition-colors group"
+                      onClick={() => {
+                        if (!campaign.is_active) return;
+                        openModal(campaign);
+                      }}
+                      className={`transition-all group relative ${
+                        campaign.is_active 
+                          ? "hover:bg-slate-50 cursor-pointer" 
+                          : "bg-slate-50 opacity-50 grayscale select-none"
+                      }`}
                     >
-                      <td className="px-6 py-4">
+                      {!campaign.is_active && (
+                        <div className="absolute inset-0 flex items-center justify-end px-4 z-10 pointer-events-none group-hover:pointer-events-auto opacity-0 group-hover:opacity-100 transition-opacity">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              deleteCampaign(campaign.id, true);
+                            }}
+                            className="p-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-200 transition-colors shadow-sm cursor-pointer"
+                            title="Permanently Delete"
+                          >
+                            <Trash2 size={18} />
+                          </button>
+                        </div>
+                      )}
+                      <td className="px-4 py-3">
                         <div className="font-semibold text-slate-900">
                           {campaign.name}
                         </div>
@@ -409,7 +435,7 @@ export default function Campaigns() {
                           to {formatDate(campaign.endDate)}
                         </div>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-4 py-3">
                         <div className="text-sm font-semibold text-slate-900">
                           {formatCurrency(campaign.budgetedCost)}
                         </div>
@@ -431,12 +457,12 @@ export default function Campaigns() {
                           </div>
                         )}
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-4 py-3">
                         <div className="text-sm font-semibold text-emerald-700">
                           {formatCurrency(campaign.expectedRevenue)}
                         </div>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-4 py-3">
                         <div className={`flex items-center gap-1 text-sm font-semibold ${
                           roi >= 0 ? "text-emerald-700" : "text-red-700"
                         }`}>
@@ -448,21 +474,10 @@ export default function Campaigns() {
                           {roi.toFixed(1)}%
                         </div>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-4 py-3">
                         <span className={`inline-flex px-3 py-1 text-xs font-semibold rounded-full border ${getStatusColor(campaign.status)}`}>
                           {campaign.status}
                         </span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <button
-                            onClick={() => openModal(campaign)}
-                            className="text-blue-600 hover:text-blue-700 p-1 rounded-lg hover:bg-blue-50 transition-colors"
-                            title="View Details"
-                          >
-                            <Eye size={16} />
-                          </button>
-                        </div>
                       </td>
                     </tr>
                   );
@@ -475,236 +490,226 @@ export default function Campaigns() {
 
       {/* ================= CAMPAIGN MODAL ================= */}
       {modalOpen && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
-          <div className="bg-white rounded-3xl w-full max-w-5xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+        <CampaignModal
+          selectedCampaign={selectedCampaign}
+          formData={formData}
+          isEditing={isEditing}
+          setIsEditing={setIsEditing}
+          updateField={updateField}
+          saveCampaign={saveCampaign}
+          setModalOpen={setModalOpen}
+          formatCurrency={formatCurrency}
+        />
+      )}
+    </div>
+  );
+}
 
-            {/* Modal Header */}
-            <div className="px-8 py-6 border-b border-slate-100 flex justify-between items-center bg-gradient-to-r from-slate-50 to-white">
-              <div>
-                <h2 className="text-2xl font-bold text-slate-900">
-                  {selectedCampaign ? formData.name || "Campaign Details" : "New Campaign"}
-                </h2>
-                <p className="text-slate-500 text-sm mt-1">
-                  {selectedCampaign && formData.type}
-                </p>
-              </div>
+function CampaignModal({
+  selectedCampaign,
+  formData,
+  isEditing,
+  setIsEditing,
+  updateField,
+  saveCampaign,
+  setModalOpen,
+  formatCurrency,
+}) {
+  const [tab, setTab] = useState("overview");
 
-              <div className="flex items-center gap-3">
-                {selectedCampaign && !isEditing && (
-                  <button
-                    onClick={() => setIsEditing(true)}
-                    className="bg-slate-900 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-slate-800 transition-all flex items-center gap-2"
-                  >
-                    <Pencil size={14} />
-                    Edit
-                  </button>
-                )}
-                <button
-                  onClick={() => setModalOpen(false)}
-                  className="text-slate-400 hover:text-slate-600 p-2 rounded-lg hover:bg-slate-100 transition-colors"
-                >
-                  <X size={20} />
-                </button>
-              </div>
+  return (
+    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-[110] p-4">
+      <div 
+        className="bg-white rounded-3xl w-full max-w-3xl shadow-2xl overflow-hidden max-h-[95vh] flex flex-col scale-in-center"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Modal Header */}
+        <div className="px-6 py-4 border-b border-slate-100 flex items-start justify-between bg-gradient-to-r from-slate-50 to-white flex-shrink-0">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white font-bold text-2xl shadow-lg shadow-indigo-100">
+              <Megaphone size={28} />
             </div>
-
-            {/* Modal Body */}
-            <div className="p-8 overflow-y-auto flex-1">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <InputField
-                  icon={Megaphone}
-                  label="Campaign Name"
-                  name="name"
-                  value={formData.name}
-                  onChange={updateField}
-                  disabled={!isEditing && selectedCampaign}
-                  required
-                />
-
-                <InputField
-                  icon={User}
-                  label="Campaign Owner"
-                  name="campaignOwner"
-                  value={formData.campaignOwner}
-                  onChange={updateField}
-                  disabled={!isEditing && selectedCampaign}
-                  required
-                />
-
-                <SelectField
-                  icon={Tag}
-                  label="Campaign Type"
-                  name="type"
-                  value={formData.type}
-                  onChange={updateField}
-                  disabled={!isEditing && selectedCampaign}
-                  options={[
-                    { value: "", label: "Select Type" },
-                    { value: "Email", label: "Email Marketing" },
-                    { value: "Social", label: "Social Media" },
-                    { value: "Event", label: "Event Marketing" },
-                    { value: "Content", label: "Content Marketing" },
-                    { value: "PPC", label: "Pay-Per-Click" },
-                    { value: "SEO", label: "SEO Campaign" },
-                  ]}
-                />
-
-                <SelectField
-                  icon={Tag}
-                  label="Status"
-                  name="status"
-                  value={formData.status}
-                  onChange={updateField}
-                  disabled={!isEditing && selectedCampaign}
-                  options={[
-                    { value: "Planned", label: "Planned" },
-                    { value: "Active", label: "Active" },
-                    { value: "Paused", label: "Paused" },
-                    { value: "Completed", label: "Completed" },
-                  ]}
-                />
-
-                <InputField
-                  icon={Calendar}
-                  label="Start Date"
-                  name="startDate"
-                  type="date"
-                  value={formData.startDate}
-                  onChange={updateField}
-                  disabled={!isEditing && selectedCampaign}
-                />
-
-                <InputField
-                  icon={Calendar}
-                  label="End Date"
-                  name="endDate"
-                  type="date"
-                  value={formData.endDate}
-                  onChange={updateField}
-                  disabled={!isEditing && selectedCampaign}
-                />
-
-                <InputField
-                  icon={DollarSign}
-                  label="Budgeted Cost (₹)"
-                  name="budgetedCost"
-                  type="number"
-                  value={formData.budgetedCost}
-                  onChange={updateField}
-                  disabled={!isEditing && selectedCampaign}
-                />
-
-                <InputField
-                  icon={DollarSign}
-                  label="Actual Cost (₹)"
-                  name="actualCost"
-                  type="number"
-                  value={formData.actualCost}
-                  onChange={updateField}
-                  disabled={!isEditing && selectedCampaign}
-                />
-
-                <InputField
-                  icon={DollarSign}
-                  label="Expected Revenue (₹)"
-                  name="expectedRevenue"
-                  type="number"
-                  value={formData.expectedRevenue}
-                  onChange={updateField}
-                  disabled={!isEditing && selectedCampaign}
-                />
-
-                <div className="md:col-span-3">
-                  <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2 flex items-center gap-2">
-                    <FileText size={14} />
-                    Description
-                  </label>
-                  <textarea
-                    value={formData.description}
-                    disabled={!isEditing && selectedCampaign}
-                    onChange={(e) => updateField("description", e.target.value)}
-                    rows={4}
-                    className={`w-full border rounded-lg px-4 py-3 text-sm transition-all outline-none ${
-                      isEditing || !selectedCampaign
-                        ? "border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
-                        : "border-transparent bg-slate-50 text-slate-700"
-                    }`}
-                    placeholder="Campaign objectives, target audience, key messages..."
-                  />
-                </div>
-              </div>
-
-              {/* Campaign Metrics Preview */}
-              {selectedCampaign && !isEditing && (
-                <div className="mt-8 p-6 bg-gradient-to-br from-slate-50 to-blue-50 rounded-xl border border-slate-200">
-                  <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider mb-4">
-                    Campaign Metrics
-                  </h3>
-                  <div className="grid grid-cols-3 gap-6">
-                    <MetricCard
-                      label="Budget Utilization"
-                      value={`${((formData.actualCost / formData.budgetedCost) * 100).toFixed(1)}%`}
-                      subValue={`${formatCurrency(formData.actualCost)} / ${formatCurrency(formData.budgetedCost)}`}
-                    />
-                    <MetricCard
-                      label="Expected ROI"
-                      value={`${calculateROI(formData).toFixed(1)}%`}
-                      subValue={`Revenue - Cost`}
-                      trend={calculateROI(formData) >= 0 ? "up" : "down"}
-                    />
-                    <MetricCard
-                      label="Net Profit"
-                      value={formatCurrency(formData.expectedRevenue - formData.actualCost)}
-                      subValue={`Projected`}
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Modal Footer */}
-            <div className="px-8 py-6 bg-slate-50 border-t border-slate-100 flex justify-between items-center">
-              <div>
-                {selectedCampaign && (
-                  <button
-                    onClick={deleteCampaign}
-                    className="px-5 py-2 text-sm font-semibold text-red-600 border border-red-200 rounded-xl hover:bg-red-50 transition-all flex items-center gap-2"
-                  >
-                    <Trash2 size={14} />
-                    Delete Campaign
-                  </button>
-                )}
-              </div>
-
-              <div className="flex gap-3">
-                {(isEditing || !selectedCampaign) && (
-                  <>
-                    <button
-                      onClick={() => {
-                        if (selectedCampaign) {
-                          setIsEditing(false);
-                          setFormData({ ...selectedCampaign });
-                        } else {
-                          setModalOpen(false);
-                        }
-                      }}
-                      className="px-6 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-all"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      onClick={saveCampaign}
-                      className="px-8 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl text-sm font-semibold shadow-lg hover:shadow-xl transition-all"
-                    >
-                      {selectedCampaign ? "Save Changes" : "Create Campaign"}
-                    </button>
-                  </>
-                )}
+            <div>
+              <h2 className="text-2xl font-bold text-slate-900">
+                {selectedCampaign ? formData.name || "Campaign Details" : "New Campaign"}
+              </h2>
+              <div className="flex items-center gap-2 mt-0.5">
+                <span className="text-indigo-600 font-bold text-xs uppercase tracking-wider">{formData.type || "General Campaign"}</span>
+                <span className="text-slate-300">•</span>
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border border-slate-200 bg-white`}>
+                  {formData.status}
+                </span>
               </div>
             </div>
           </div>
+
+          <div className="flex items-center gap-3">
+            {selectedCampaign && !isEditing && (
+              <button
+                onClick={() => setIsEditing(true)}
+                className="bg-gradient-to-r from-indigo-600 to-blue-600 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg hover:shadow-xl transition-all flex items-center gap-2"
+              >
+                <Pencil size={14} />
+                Edit Campaign
+              </button>
+            )}
+            <button
+              onClick={() => setModalOpen(false)}
+              className="h-10 w-10 flex items-center justify-center rounded-full hover:bg-slate-100 text-slate-400 transition-all"
+            >
+              <X size={20} />
+            </button>
+          </div>
         </div>
-      )}
+
+        {/* Tabs Bar */}
+        {selectedCampaign && !isEditing && (
+          <div className="px-8 border-b border-slate-100 flex gap-8 bg-white flex-shrink-0">
+            {["overview", "financials", "metrics"].map((t) => (
+              <button
+                key={t}
+                onClick={() => setTab(t)}
+                className={`py-4 text-xs font-bold uppercase tracking-widest border-b-2 transition-all ${
+                  tab === t
+                    ? "border-indigo-600 text-indigo-600"
+                    : "border-transparent text-slate-400 hover:text-slate-600"
+                }`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Modal Body */}
+        <div className="flex-1 overflow-y-auto p-6 bg-slate-50/30">
+          <div className="max-w-4xl mx-auto">
+            {isEditing || !selectedCampaign ? (
+              <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  <InputField icon={Megaphone} label="Campaign Name" name="name" value={formData.name} onChange={updateField} required />
+                  <InputField icon={User} label="Campaign Owner" name="campaignOwner" value={formData.campaignOwner} onChange={updateField} required />
+                  <SelectField icon={Tag} label="Campaign Type" name="type" value={formData.type} onChange={updateField} options={[
+                    { value: "Email", label: "Email Marketing" }, { value: "Social", label: "Social Media" },
+                    { value: "Event", label: "Event Marketing" }, { value: "Content", label: "Content Marketing" },
+                    { value: "PPC", label: "Pay-Per-Click" }, { value: "SEO", label: "SEO Campaign" },
+                  ]} />
+                  <SelectField icon={Tag} label="Status" name="status" value={formData.status} onChange={updateField} options={[
+                    { value: "Planned", label: "Planned" }, { value: "Active", label: "Active" },
+                    { value: "Paused", label: "Paused" }, { value: "Completed", label: "Completed" },
+                  ]} />
+                  <InputField icon={Calendar} label="Start Date" name="startDate" type="date" value={formData.startDate} onChange={updateField} />
+                  <InputField icon={Calendar} label="End Date" name="endDate" type="date" value={formData.endDate} onChange={updateField} />
+                  <InputField icon={DollarSign} label="Budgeted Cost (₹)" name="budgetedCost" type="number" value={formData.budgetedCost} onChange={updateField} />
+                  <InputField icon={DollarSign} label="Actual Cost (₹)" name="actualCost" type="number" value={formData.actualCost} onChange={updateField} />
+                  <InputField icon={DollarSign} label="Expected Revenue (₹)" name="expectedRevenue" type="number" value={formData.expectedRevenue} onChange={updateField} />
+                </div>
+                <div className="space-y-2">
+                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                    <FileText size={12} />
+                    Description
+                  </label>
+                  <textarea value={formData.description} onChange={(e) => updateField("description", e.target.value)} rows={4}
+                    className="w-full border border-slate-200 rounded-2xl px-5 py-4 text-sm transition-all focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                    placeholder="Campaign objectives..." />
+                </div>
+
+                <div className="flex gap-4 pt-6">
+                  <button onClick={saveCampaign} className="flex-1 bg-gradient-to-r from-indigo-600 to-blue-600 text-white py-4 rounded-2xl font-bold shadow-lg hover:shadow-xl transition-all">
+                    {selectedCampaign ? "Update Campaign" : "Launch Campaign"}
+                  </button>
+                  <button onClick={() => { if (!selectedCampaign) setModalOpen(false); else setIsEditing(false); }} className="px-8 py-4 text-slate-500 font-bold hover:text-slate-800 transition-colors">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {tab === "overview" && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-4">
+                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Identification</p>
+                      <DetailItem icon={<User size={16} />} label="Owner" value={formData.campaignOwner} />
+                      <DetailItem icon={<Calendar size={16} />} label="Timeline" value={`${formData.startDate || "N/A"} to ${formData.endDate || "N/A"}`} />
+                    </div>
+                    <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-4">
+                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Context</p>
+                      <DetailItem icon={<Tag size={16} />} label="Type" value={formData.type} />
+                      <DetailItem icon={<Info size={16} />} label="Status" value={formData.status} />
+                    </div>
+                    <div className="md:col-span-2 bg-white border border-slate-200 rounded-3xl p-8 shadow-sm">
+                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Campaign Description</p>
+                      <p className="text-slate-600 italic leading-relaxed">{formData.description || "No detailed description provided."}</p>
+                    </div>
+                  </div>
+                )}
+
+                {tab === "financials" && (
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <FinanceCard label="Budgeted Cost" value={formData.budgetedCost} formatCurrency={formatCurrency} color="indigo" />
+                    <FinanceCard label="Actual Cost" value={formData.actualCost} formatCurrency={formatCurrency} color="orange" />
+                    <FinanceCard label="Expected Revenue" value={formData.expectedRevenue} formatCurrency={formatCurrency} color="emerald" />
+                  </div>
+                )}
+
+                {tab === "metrics" && (
+                  <div className="bg-white border border-slate-200 rounded-3xl p-8 shadow-sm">
+                    <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider mb-8">Performance Analysis</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center divide-x divide-slate-100">
+                      <div>
+                        <p className="text-3xl font-black text-indigo-600 mb-1">
+                          {((formData.actualCost / (formData.budgetedCost || 1)) * 100).toFixed(1)}%
+                        </p>
+                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Budget Utilization</p>
+                      </div>
+                      <div>
+                        <p className="text-3xl font-black text-emerald-600 mb-1">
+                          {((formData.expectedRevenue / (formData.actualCost || 1))).toFixed(2)}x
+                        </p>
+                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Return Ratio</p>
+                      </div>
+                      <div>
+                        <p className="text-3xl font-black text-blue-600 mb-1">Active</p>
+                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Campaign Health</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+      <style dangerouslySetInnerHTML={{ __html: `
+        @keyframes scaleIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .scale-in-center { animation: scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+      `}} />
+    </div>
+  );
+}
+
+function DetailItem({ icon, label, value }) {
+  return (
+    <div className="flex items-start gap-3">
+      <div className="mt-1 text-slate-400">{icon}</div>
+      <div>
+        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-0.5">{label}</p>
+        <p className="text-sm font-bold text-slate-800">{value || "—"}</p>
+      </div>
+    </div>
+  );
+}
+
+function FinanceCard({ label, value, formatCurrency, color }) {
+  const colors = {
+    indigo: "from-indigo-500 to-blue-600 text-white shadow-indigo-100",
+    orange: "from-orange-400 to-red-500 text-white shadow-orange-100",
+    emerald: "from-emerald-500 to-teal-600 text-white shadow-emerald-100",
+  };
+  return (
+    <div className={`bg-gradient-to-br ${colors[color]} rounded-3xl p-8 shadow-xl`}>
+      <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">{label}</p>
+      <p className="text-2xl font-black tracking-tighter">{formatCurrency(value)}</p>
     </div>
   );
 }

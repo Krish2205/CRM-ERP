@@ -118,13 +118,13 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 p-6">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 p-4">
       <div className="max-w-7xl mx-auto space-y-6">
 
         {/* ── Page Header ── */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Dashboard</h1>
+            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Dashboard</h1>
             <p className="text-slate-500 text-sm mt-1">
               {new Date().toLocaleDateString("en-IN", { weekday:"long", day:"numeric", month:"long", year:"numeric" })}
             </p>
@@ -286,12 +286,12 @@ export default function Dashboard() {
                 No leads yet
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2">
                 {recentLeads.map(lead => (
                   <div key={lead.id}
                     onClick={() => navigate("/leads")}
-                    className="flex items-center gap-4 p-3 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer">
-                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-purple-500 to-indigo-500 flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
+                    className="flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer">
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-indigo-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
                       {lead.name?.charAt(0).toUpperCase()}
                     </div>
                     <div className="flex-1 min-w-0">
@@ -382,10 +382,10 @@ function KpiCard({ label, value, sub, icon, accent, onClick }) {
   return (
     <div
       onClick={onClick}
-      className="bg-white rounded-xl shadow-sm border border-slate-200 p-5 hover:shadow-md transition-all cursor-pointer hover:-translate-y-0.5"
+      className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 hover:shadow-md transition-all cursor-pointer hover:-translate-y-0.5"
     >
       <div className={`inline-flex p-2.5 rounded-lg ${bg} mb-3`}>{icon}</div>
-      <p className="text-2xl font-bold text-slate-900 mb-0.5">{value}</p>
+      <p className="text-xl font-bold text-slate-900 mb-0.5">{value}</p>
       <p className="text-xs font-medium text-slate-600">{label}</p>
       <p className="text-[11px] text-slate-400 mt-0.5">{sub}</p>
     </div>
