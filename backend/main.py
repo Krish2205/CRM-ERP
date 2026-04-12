@@ -22,9 +22,13 @@ from reportlab.lib.enums import TA_RIGHT, TA_CENTER
 
 # Existing ERP Imports
 from app.core.config import settings
-from app.db.session import engine as erp_engine
+from app.db.session import engine as erp_engine, SessionLocal as ERPSessionLocal
 from app.db.base import Base as ERPBase
 from app.api.v1.endpoints.api import api_router
+from app.models import (
+    Material, BOMHeader, User as ERPUser, BOMSimple,
+    CRMUser, CRMCampaign, CRMLead, CRMQuotation, CRMQuotationItem, CRMInvoice
+)
 
 # ==============================================================================
 # 1. INITIALIZATION & CONFIGURATION
@@ -56,175 +60,25 @@ app.add_middleware(
 )
 
 # ==============================================================================
-# 2. CRM DATABASE CONFIGURATION
+# 2. DATABASE CONFIGURATION (Consolidated)
 # ==============================================================================
+# The system is now fully unified using bopp_erp.db as the single source of truth.
 
-# New CRM Database location as requested: next to bopp_erp.db
-CRM_DATABASE_URL = "sqlite:///./bopp_crm.db"
-
-crm_engine = create_engine(
-    CRM_DATABASE_URL,
-    connect_args={"check_same_thread": False},
-    echo=False
-)
-
-# Enable foreign keys for CRM SQLite
-@event.listens_for(crm_engine, "connect")
-def set_sqlite_pragma(dbapi_conn, connection_record):
-    cursor = dbapi_conn.cursor()
-    cursor.execute("PRAGMA foreign_keys=ON")
-    cursor.close()
-
-CRMSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=crm_engine)
-CRMBase = declarative_base()
-
-def get_crm_db():
-    db = CRMSessionLocal()
+def get_db():
+    """Shared database session for both CRM and ERP operations"""
+    db = ERPSessionLocal()
     try:
         yield db
     finally:
         db.close()
 
-# ==============================================================================
-# 3. CRM MODELS (Migrated from appp.py)
-# ==============================================================================
-
-class CRMUser(CRMBase):
-    __tablename__ = "users"
-    id = Column(Integer, primary_key=True)
-    email = Column(String(100), unique=True, nullable=False)
-    password = Column(String(200), nullable=False)
-
-class CRMCampaign(CRMBase):
-    __tablename__ = "campaigns"
-    id = Column(Integer, primary_key=True)
-    name = Column(String(100), nullable=False)
-    start_date = Column(String(20), nullable=False)
-    end_date = Column(String(20), nullable=False)
-    description = Column(Text)
-    campaign_owner = Column(String(100))
-    type = Column(String(50))
-    status = Column(String(50))
-    budgeted_cost = Column(Float, default=0)
-    actual_cost = Column(Float, default=0)
-    expected_revenue = Column(Float, default=0)
-
-class CRMLead(CRMBase):
-    __tablename__ = "leads"
-    id = Column(Integer, primary_key=True)
-    name = Column(String(100), nullable=False)
-    job_title = Column(String(100))
-    company = Column(String(150))
-    email = Column(String(100))
-    phone = Column(String(20))
-    lead_status = Column(String(50))
-    lead_source = Column(String(50))
-    type = Column(String(50))
-    assigned_to = Column(String(100))
-    description = Column(Text)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
-
-class CRMQuotation(CRMBase):
-    __tablename__ = "quotations"
-    id = Column(Integer, primary_key=True)
-    quote_number = Column(String(50), unique=True)
-    lead_id = Column(Integer, ForeignKey("leads.id"), nullable=False)
-    campaign_id = Column(Integer, ForeignKey("campaigns.id"), nullable=True)
-    status = Column(String(50), default="Draft")
-    subtotal = Column(Float, default=0)
-    tax = Column(Float, default=0)
-    discount = Column(Float, default=0)
-    total = Column(Float, default=0)
-    valid_until = Column(String(20))
-    notes = Column(Text)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
-    
-    items = relationship("CRMQuotationItem", back_populates="quotation", cascade="all, delete-orphan")
-
-class CRMQuotationItem(CRMBase):
-    __tablename__ = "quotation_items"
-    id = Column(Integer, primary_key=True)
-    quotation_id = Column(Integer, ForeignKey("quotations.id"))
-    name = Column(String(150))
-    description = Column(Text)
-    quantity = Column(Integer)
-    price = Column(Float)
-    total = Column(Float)
-
-    quotation = relationship("CRMQuotation", back_populates="items")
-
-class CRMInvoice(CRMBase):
-    __tablename__ = "invoices"
-    id = Column(Integer, primary_key=True)
-    invoice_number = Column(String(50), unique=True)
-    quotation_id = Column(Integer, ForeignKey("quotations.id"))
-    total = Column(Float)
-    status = Column(String(50), default="Pending")
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
-
-# Legacy ERP models in CRM DB (to maintain appp.py compatibility)
-class CRMMaterial(CRMBase):
-    __tablename__ = "material"
-    id = Column(Integer, primary_key=True)
-    code = Column(String(50), unique=True, nullable=False)
-    name = Column(String(200), nullable=False)
-    material_type = Column(String(50), nullable=False)
-    category = Column(String(100))
-    base_uom = Column(String(20), nullable=False)
-    standard_cost = Column(Float, default=0)
-    scrap_percent = Column(Float, default=0)
-    lead_time_days = Column(Integer, default=0)
-    is_active = Column(Boolean, default=True)
-    image_url = Column(String(500))
-    notes = Column(Text)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
-    
-class CRMBOMHeader(CRMBase):
-    __tablename__ = "bom_header"
-    id = Column(Integer, primary_key=True)
-    material_id = Column(Integer, ForeignKey("material.id"), unique=True)
-    bom_number = Column(String(50), unique=True)
-    version = Column(String(20), default="1.0")
-    output_qty = Column(Float, default=1.0)
-    output_uom = Column(String(20))
-    process_scrap_notes = Column(Text)
-
-class CRMBOMItem(CRMBase):
-    __tablename__ = "bom_item"
-    id = Column(Integer, primary_key=True)
-    bom_id = Column(Integer, ForeignKey("bom_header.id"))
-    component_id = Column(Integer, ForeignKey("material.id"))
-    quantity = Column(Float)
-    uom = Column(String(20))
-    scrap_percent = Column(Float, default=0)
-    sequence = Column(Integer, default=0)
-    notes = Column(Text)
-    is_optional = Column(Boolean, default=False)
-
-class CRMUOMConversion(CRMBase):
-    __tablename__ = "uom_conversion"
-    id = Column(Integer, primary_key=True)
-    from_uom = Column(String(20), nullable=False)
-    to_uom = Column(String(20), nullable=False)
-    conversion_factor = Column(Float, nullable=False)
-    formula = Column(String(200))
-    notes = Column(Text)
-
-class CRMScrapConfig(CRMBase):
-    __tablename__ = "scrap_config"
-    id = Column(Integer, primary_key=True)
-    scrap_type = Column(String(100), unique=True)
-    source_process = Column(String(100))
-    erp_treatment = Column(String(100))
-    is_recoverable = Column(Boolean, default=False)
-    is_saleable = Column(Boolean, default=False)
-    recovery_rate = Column(Float, default=0)
-    notes = Column(Text)
+# Aliases for backward compatibility in existing CRM endpoints
+get_crm_db = get_db
+CRMBase = ERPBase
+crm_engine = erp_engine
 
 # ==============================================================================
-# 4. HELPER FUNCTIONS
+# 3. HELPER FUNCTIONS
 # ==============================================================================
 
 def generate_crm_quote_number(db: Session):
@@ -239,7 +93,7 @@ def generate_crm_invoice_number(db: Session):
 
 def generate_crm_bom_number(db: Session):
     year = datetime.datetime.utcnow().year
-    count = db.query(CRMBOMHeader).count() + 1
+    count = db.query(BOMHeader).count() + 1
     return f"BOM-{year}-{str(count).zfill(4)}"
 
 # ==============================================================================
@@ -272,7 +126,8 @@ def get_campaigns(db: Session = Depends(get_crm_db)):
         "id": c.id, "name": c.name, "startDate": c.start_date, "endDate": c.end_date,
         "description": c.description, "campaignOwner": c.campaign_owner,
         "type": c.type, "status": c.status, "budgetedCost": c.budgeted_cost,
-        "actualCost": c.actual_cost, "expectedRevenue": c.expected_revenue
+        "actualCost": c.actual_cost, "expectedRevenue": c.expected_revenue,
+        "is_active": c.is_active
     } for c in campaigns]
 
 @app.post("/api/campaigns")
@@ -307,12 +162,15 @@ def update_campaign(id: int, data: dict = Body(...), db: Session = Depends(get_c
     return {"message": "Campaign updated"}
 
 @app.delete("/api/campaigns/{id}")
-def delete_campaign(id: int, db: Session = Depends(get_crm_db)):
+def delete_campaign(id: int, permanent: bool = False, db: Session = Depends(get_crm_db)):
     c = db.query(CRMCampaign).get(id)
     if not c: raise HTTPException(404, "Campaign not found")
-    db.delete(c)
+    if permanent:
+        db.delete(c)
+    else:
+        c.is_active = False
     db.commit()
-    return {"message": "Campaign deleted"}
+    return {"message": "Campaign " + ("deleted permanently" if permanent else "soft deleted")}
 
 # Leads
 @app.get("/api/leads")
@@ -320,16 +178,18 @@ def get_leads(db: Session = Depends(get_crm_db)):
     leads = db.query(CRMLead).order_by(CRMLead.created_at.desc()).all()
     return [{
         "id": l.id, "name": l.name, "jobTitle": l.job_title, "company": l.company,
+        "companyAddress": l.company_address, "pincode": l.pincode,
         "email": l.email, "phone": l.phone, "leadStatus": l.lead_status,
         "leadSource": l.lead_source, "type": l.type, "assignedTo": l.assigned_to,
         "description": l.description, "createdAt": l.created_at.isoformat(),
-        "updatedAt": l.updated_at.isoformat()
+        "updatedAt": l.updated_at.isoformat(), "is_active": l.is_active
     } for l in leads]
 
 @app.post("/api/leads")
 def add_lead(data: dict = Body(...), db: Session = Depends(get_crm_db)):
     l = CRMLead(
         name=data["name"], job_title=data.get("jobTitle"), company=data.get("company"),
+        company_address=data.get("companyAddress"), pincode=data.get("pincode"),
         email=data.get("email"), phone=data.get("phone"), lead_status=data.get("leadStatus", "New"),
         lead_source=data.get("leadSource"), type=data.get("type"), assigned_to=data.get("assignedTo"),
         description=data.get("description")
@@ -337,6 +197,32 @@ def add_lead(data: dict = Body(...), db: Session = Depends(get_crm_db)):
     db.add(l)
     db.commit()
     return {"message": "Lead added", "id": l.id}
+
+@app.put("/api/leads/{id}")
+def update_lead(id: int, data: dict = Body(...), db: Session = Depends(get_crm_db)):
+    l = db.query(CRMLead).get(id)
+    if not l: raise HTTPException(404, "Lead not found")
+    for k, v in data.items():
+        key = k
+        if k == "jobTitle": key = "job_title"
+        elif k == "leadStatus": key = "lead_status"
+        elif k == "leadSource": key = "lead_source"
+        elif k == "assignedTo": key = "assigned_to"
+        elif k == "companyAddress": key = "company_address"
+        if hasattr(l, key): setattr(l, key, v)
+    db.commit()
+    return {"message": "Lead updated"}
+
+@app.delete("/api/leads/{id}")
+def delete_lead(id: int, permanent: bool = False, db: Session = Depends(get_crm_db)):
+    l = db.query(CRMLead).get(id)
+    if not l: raise HTTPException(404, "Lead not found")
+    if permanent:
+        db.delete(l)
+    else:
+        l.is_active = False
+    db.commit()
+    return {"message": "Lead " + ("deleted permanently" if permanent else "soft deleted")}
 
 # Quotations
 @app.get("/api/quotations")
@@ -349,7 +235,7 @@ def get_quotations(db: Session = Depends(get_crm_db)):
         res.append({
             "id": q.id, "quoteNumber": q.quote_number, "lead": lead.name if lead else None,
             "campaign": camp.name if camp else None, "status": q.status,
-            "total": q.total, "createdAt": q.created_at.isoformat()
+            "total": q.total, "createdAt": q.created_at.isoformat(), "is_active": q.is_active
         })
     return res
 
@@ -367,7 +253,8 @@ def get_single_quote(id: int, db: Session = Depends(get_crm_db)):
         "validUntil": q.valid_until, "notes": q.notes, "createdAt": q.created_at.isoformat(),
         "items": [{
             "id": i.id, "name": i.name, "description": i.description,
-            "quantity": i.quantity, "price": i.price, "total": i.total
+            "quantity": i.quantity, "price": i.price, "total": i.total,
+            "material_id": i.material_id
         } for i in q.items]
     }
 
@@ -384,9 +271,24 @@ def create_quote(data: dict = Body(...), db: Session = Depends(get_crm_db)):
     for item in data.get("items", []):
         lt = item["quantity"] * item["price"]
         subtotal += lt
+        
+        # Extract BOM ID and Material ID, handling potential prefixes from frontend
+        raw_bom_id = item.get("bom_id")
+        clean_bom_id = None
+        if isinstance(raw_bom_id, str):
+            if raw_bom_id.startswith("hdr_"): clean_bom_id = int(raw_bom_id.replace("hdr_", ""))
+            elif raw_bom_id.startswith("smp_"): clean_bom_id = int(raw_bom_id.replace("smp_", ""))
+        elif isinstance(raw_bom_id, int):
+            clean_bom_id = raw_bom_id
+
         q.items.append(CRMQuotationItem(
-            name=item["name"], description=item.get("description", ""),
-            quantity=item["quantity"], price=item["price"], total=lt
+            name=item["name"], 
+            description=item.get("description", ""),
+            quantity=item["quantity"], 
+            price=item["price"], 
+            total=lt,
+            material_id=item.get("material_id"),
+            bom_id=clean_bom_id
         ))
     tax_p = float(data.get("tax", 0))
     tax_a = (subtotal * tax_p) / 100
@@ -395,6 +297,71 @@ def create_quote(data: dict = Body(...), db: Session = Depends(get_crm_db)):
     db.add(q)
     db.commit()
     return {"message": "Quotation created", "id": q.id, "quoteNumber": q.quote_number}
+
+@app.put("/api/quotations/{id}")
+def update_quote(id: int, data: dict = Body(...), db: Session = Depends(get_crm_db)):
+    q = db.query(CRMQuotation).get(id)
+    if not q: raise HTTPException(404, "Quote not found")
+    
+    if "status" in data: q.status = data["status"]
+    if "notes" in data: q.notes = data["notes"]
+    if "validUntil" in data: q.valid_until = data["validUntil"]
+    if "tax" in data: q.tax = float(data["tax"])
+    if "discount" in data: q.discount = float(data["discount"])
+    
+    if "items" in data:
+        # Clear existing items and re-add
+        for item in q.items: db.delete(item)
+        q.items = []
+        subtotal = 0
+        for item in data["items"]:
+            lt = item["quantity"] * item["price"]
+            subtotal += lt
+            
+            # Handle BOM ID extraction
+            raw_bom_id = item.get("bom_id")
+            clean_bom_id = None
+            if isinstance(raw_bom_id, str):
+                if raw_bom_id.startswith("hdr_"): clean_bom_id = int(raw_bom_id.replace("hdr_", ""))
+                elif raw_bom_id.startswith("smp_"): clean_bom_id = int(raw_bom_id.replace("smp_", ""))
+            elif isinstance(raw_bom_id, int):
+                clean_bom_id = raw_bom_id
+
+            q.items.append(CRMQuotationItem(
+                name=item["name"], 
+                description=item.get("description", ""),
+                quantity=item["quantity"], 
+                price=item["price"], 
+                total=lt,
+                material_id=item.get("material_id"),
+                bom_id=clean_bom_id
+            ))
+        q.subtotal = subtotal
+        tax_a = (subtotal * q.tax) / 100
+        q.total = subtotal + tax_a - q.discount
+        
+    db.commit()
+    return {"message": "Quotation updated"}
+
+@app.delete("/api/quotations/{id}")
+def delete_quotation(id: int, permanent: bool = False, db: Session = Depends(get_crm_db)):
+    q = db.query(CRMQuotation).get(id)
+    if not q: raise HTTPException(404, "Quotation not found")
+    if permanent:
+        db.delete(q)
+    else:
+        q.is_active = False
+    db.commit()
+    return {"message": "Quotation " + ("deleted permanently" if permanent else "soft deleted")}
+
+@app.patch("/api/quotations/{id}/status")
+def update_quotation_status(id: int, data: dict = Body(...), db: Session = Depends(get_crm_db)):
+    q = db.query(CRMQuotation).get(id)
+    if not q: raise HTTPException(404, "Quotation not found")
+    if "status" in data:
+        q.status = data["status"]
+        db.commit()
+    return {"message": "Status updated"}
 
 # PDF Generator (converted from Flask send_file)
 @app.get("/api/quotations/{id}/pdf")
@@ -468,26 +435,77 @@ def get_quotation_stats(db: Session = Depends(get_crm_db)):
         "conversionRate": (len(accepted)/len(quotes)*100) if quotes else 0
     }
 
-# CRM Legacy ERP Routes (for Materials/BOM in CRM database)
+# CRM Unified ERP Routes (now fetching from shared ERP database)
 @app.get("/api/materials")
-def get_crm_materials(type: Optional[str] = None, db: Session = Depends(get_crm_db)):
-    query = db.query(CRMMaterial).filter(CRMMaterial.is_active == True)
-    if type: query = query.filter(CRMMaterial.material_type == type)
+def get_integrated_materials(type: Optional[str] = None, db: Session = Depends(get_crm_db)):
+    query = db.query(Material).filter(Material.is_active == True)
+    if type: query = query.filter(Material.material_type == type)
     materials = query.all()
-    return [{
-        "id": m.id, "code": m.code, "name": m.name, "materialType": m.material_type,
-        "baseUom": m.base_uom, "standardCost": m.standard_cost, "hasBOM": False # Simplified for CRM
-    } for m in materials]
+    
+    # Check for BOMs for each material to provide rich data to CRM
+    res = []
+    for m in materials:
+        bom = db.query(BOMHeader).filter(BOMHeader.material_id == m.id, BOMHeader.is_active == True).first()
+        res.append({
+            "id": m.id, 
+            "code": m.code, 
+            "name": m.name, 
+            "materialType": m.material_type,
+            "baseUom": m.base_uom, 
+            "standardCost": m.standard_cost, 
+            "hasBOM": bom is not None,
+            "bom_id": bom.id if bom else None,
+            "notes": m.notes
+        })
+    return res
+
+@app.get("/api/boms")
+def get_quotation_boms(db: Session = Depends(get_crm_db)):
+    # 1. Fetch from BOMHeader (Standard ERP)
+    boms_header = db.query(BOMHeader).filter(BOMHeader.is_active == True).all()
+    
+    # 2. Fetch from BOMSimple (Hierarchical BOMs)
+    boms_simple = db.query(BOMSimple).filter(BOMSimple.is_active == True).all()
+    
+    res = []
+    
+    # Process Standard BOMs
+    for b in boms_header:
+        res.append({
+            "id": f"hdr_{b.id}",
+            "original_id": b.id,
+            "type": "standard",
+            "bom_number": b.bom_number,
+            "bom_name": b.bom_name or f"BOM {b.bom_number}",
+            "material_id": b.material_id,
+            "material_name": b.material.name if b.material else "Unknown",
+            "material_code": b.material.code if b.material else "—",
+            "standard_cost": b.standard_cost or 0
+        })
+        
+    # Process Hierarchical BOMs
+    for b in boms_simple:
+        res.append({
+            "id": f"smp_{b.id}",
+            "original_id": b.id,
+            "type": "hierarchical",
+            "bom_number": f"H-{b.id}",
+            "bom_name": b.bom_name or f"Hierarchical BOM {b.id}",
+            "material_id": b.finished_good_id,
+            "material_name": b.finished_good.name if b.finished_good else "Unknown",
+            "material_code": b.finished_good.code if b.finished_good else "—",
+            "standard_cost": b.standard_cost or 0
+        })
+        
+    return res
 
 @app.get("/api/uom-conversions")
 def get_crm_uoms(db: Session = Depends(get_crm_db)):
-    uoms = db.query(CRMUOMConversion).all()
-    return [{"id": c.id, "fromUOM": c.from_uom, "toUOM": c.to_uom, "conversionFactor": c.conversion_factor} for c in uoms]
+    return [] # Legacy placeholder
 
 @app.get("/api/scrap-config")
 def get_crm_scrap(db: Session = Depends(get_crm_db)):
-    configs = db.query(CRMScrapConfig).all()
-    return [{"id": c.id, "scrapType": c.scrap_type} for c in configs]
+    return [] # Legacy placeholder
 
 # ==============================================================================
 # 6. ERP SYSTEM INTEGRATION
@@ -503,16 +521,14 @@ app.include_router(api_router, prefix="/api/v1")
 @app.on_event("startup")
 def startup():
     print("=" * 80)
-    print("🚀 INTEGRATED BOPP ERP & CRM SYSTEM STARTING...")
+    print("[STARTUP] INTEGRATED BOPP ERP & CRM SYSTEM STARTING...")
     print("=" * 80)
     
-    # 1. Prepare Databases
-    print(f"[DB] ERP Database: {settings.DATABASE_URL}")
-    print(f"[DB] CRM Database: {CRM_DATABASE_URL} (Renamed from crm.db)")
+    # 1. Prepare Linked Database
+    print(f"[DB] Shared ERP & CRM Database: {settings.DATABASE_URL}")
     
     ERPBase.metadata.create_all(bind=erp_engine)
-    CRMBase.metadata.create_all(bind=crm_engine)
-    print("[SUCCESS] All database tables ready!")
+    print("[SUCCESS] Integrated database tables ready!")
     
     # 2. Setup Default Users (ERP)
     from app.db.session import SessionLocal as ERPSessionLocal
@@ -529,7 +545,7 @@ def startup():
     finally: db_erp.close()
     
     # 3. Setup Default Users (CRM)
-    db_crm = CRMSessionLocal()
+    db_crm = ERPSessionLocal()
     try:
         if not db_crm.query(CRMUser).filter(CRMUser.email == "admin@test.com").first():
             print("[AUTH] Creating default CRM admin...")
@@ -539,10 +555,10 @@ def startup():
     finally: db_crm.close()
 
     print("=" * 80)
-    print("✅ SYSTEM READY")
-    print(f"👉 ERP API: http://localhost:8000/api/v1")
-    print(f"👉 CRM API: http://localhost:8000/api")
-    print(f"👉 DOCS:    http://localhost:8000/docs")
+    print("SYSTEM READY")
+    print(f"ERP API: http://localhost:8000/api/v1")
+    print(f"CRM API: http://localhost:8000/api")
+    print(f"DOCS:    http://localhost:8000/docs")
     print("=" * 80)
 
 @app.get("/")

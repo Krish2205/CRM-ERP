@@ -38,6 +38,9 @@ from app.models.bom_characteristics import (
     BOMSelectionVariant
 )
 from app.models.user import User
+from app.models.crm import (
+    CRMUser, CRMCampaign, CRMLead, CRMQuotation, CRMQuotationItem, CRMInvoice
+)
 
 __all__ = [
     "Material",
@@ -70,5 +73,11 @@ __all__ = [
     "User",
     "BOMSimple",
     "BOMItem",
-    "ItemType"
+    "ItemType",
+    "CRMUser",
+    "CRMCampaign",
+    "CRMLead",
+    "CRMQuotation",
+    "CRMQuotationItem",
+    "CRMInvoice"
 ]

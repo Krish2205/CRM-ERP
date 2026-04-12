@@ -156,23 +156,23 @@ const handleEdit = (material) => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 p-6">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 p-4">
       <div className="max-w-7xl mx-auto space-y-6">
         
         {/* Header */}
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center shadow-lg">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center shadow-lg">
               <Package size={24} className="text-white" />
             </div>
             <div>
-              <h1 className="text-4xl font-bold text-slate-900">Material Master</h1>
+               <h1 className="text-2xl font-bold text-slate-900">Material Master</h1>
               <p className="text-slate-500 text-sm">Manage raw materials, semi-finished & finished goods</p>
             </div>
           </div>
           <button
             onClick={() => setShowCreateModal(true)}
-            className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all flex items-center gap-2"
+             className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl text-xs font-semibold shadow-lg hover:shadow-xl transition-all flex items-center gap-2"
           >
             <Plus size={16} /> New Material
           </button>
@@ -212,8 +212,8 @@ const handleEdit = (material) => {
                 }`}
               >
                 {type === 'ALL' ? 'All' : 
-                 type === 'RM' ? 'Raw Materials' :
-                 type === 'SF' ? 'Semi-Finished' : 'Finished Goods'}
+                 type === 'RM' ? 'RM' :
+                 type === 'SF' ? 'SF' : 'FG'}
               </button>
             ))}
           </div>
@@ -225,7 +225,7 @@ const handleEdit = (material) => {
               placeholder="Search materials..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+               className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
             />
           </div>
         </div>
@@ -293,7 +293,7 @@ function MaterialRow({ material, allMaterials, onEdit, onDelete }) {
 
   return (
     <div className="flex items-center hover:bg-slate-50 transition-colors border-b border-slate-100 last:border-0">
-      <div className="flex-1 grid grid-cols-10 gap-4 px-6 py-4 items-center">
+      <div className="flex-1 grid grid-cols-10 gap-4 px-3 py-2 items-center">
         <div className="font-mono font-semibold text-indigo-600">
           {material.code}
         </div>
@@ -370,9 +370,9 @@ function StatCard({ label, value, color }) {
   };
 
   return (
-    <div className={`bg-gradient-to-br ${colorClasses[color]} rounded-2xl p-6 text-white shadow-lg`}>
+    <div className={`bg-gradient-to-br ${colorClasses[color]} rounded-2xl p-3 text-white shadow-lg`}>
       <div className="text-sm font-medium opacity-90 mb-2">{label}</div>
-      <div className="text-3xl font-bold">{value}</div>
+       <div className="text-xl font-bold">{value}</div>
     </div>
   );
 }
