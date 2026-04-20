@@ -3,11 +3,13 @@ import jwt
 import datetime
 from typing import List, Optional
 from io import BytesIO
+import json
+
 
 from fastapi import FastAPI, Request, Depends, HTTPException, status, Query, Body
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, FileResponse, StreamingResponse
-from sqlalchemy import create_engine, Column, Integer, String, Float, Boolean, DateTime, Text, ForeignKey, event, func
+from sqlalchemy import create_engine, Column, Integer, String, Float, Boolean, DateTime, Text, ForeignKey, event, func, or_, and_
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, Session, relationship
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -58,6 +60,18 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.middleware("http")
+async def error_logging_middleware(request: Request, call_next):
+    try:
+        return await call_next(request)
+    except Exception as e:
+        import traceback
+        with open("error_debug.log", "a") as f:
+            f.write(f"\n[{datetime.datetime.utcnow()}] Error processing {request.method} {request.url}\n")
+            f.write(traceback.format_exc())
+            f.write("-" * 80 + "\n")
+        raise e
 
 # ==============================================================================
 # 2. DATABASE CONFIGURATION (Consolidated)
@@ -235,6 +249,7 @@ def get_quotations(db: Session = Depends(get_crm_db)):
         res.append({
             "id": q.id, "quoteNumber": q.quote_number, "lead": lead.name if lead else None,
             "campaign": camp.name if camp else None, "status": q.status,
+            "referenceNumber": q.reference_number,
             "total": q.total, "createdAt": q.created_at.isoformat(), "is_active": q.is_active
         })
     return res
@@ -251,44 +266,91 @@ def get_single_quote(id: int, db: Session = Depends(get_crm_db)):
         "campaignName": camp.name if camp else None, "status": q.status,
         "subtotal": q.subtotal, "tax": q.tax, "discount": q.discount, "total": q.total,
         "validUntil": q.valid_until, "notes": q.notes, "createdAt": q.created_at.isoformat(),
+        "referenceNumber": q.reference_number, "paymentTerms": q.payment_terms,
+        "deliveryTerms": q.delivery_terms, "leadTime": q.lead_time,
+        "shippingAddress": q.shipping_address, "contactPerson": q.contact_person,
         "items": [{
             "id": i.id, "name": i.name, "description": i.description,
             "quantity": i.quantity, "price": i.price, "total": i.total,
-            "material_id": i.material_id
+            "material_id": i.material_id, "bom_id": i.bom_id,
+            "bom_type": i.bom_type,
+            "characteristic_selections": json.loads(i.characteristic_selections) if i.characteristic_selections else {},
+            "matched_variant_code": i.matched_variant_code
         } for i in q.items]
     }
 
 @app.post("/api/quotations")
 def create_quote(data: dict = Body(...), db: Session = Depends(get_crm_db)):
-    if not data.get("leadId"): raise HTTPException(400, "Lead is required")
+    # Validate Lead ID
+    lead_id_raw = data.get("leadId")
+    if not lead_id_raw or str(lead_id_raw).strip() == "":
+        raise HTTPException(400, "Lead is required")
+    
+    try:
+        lead_id = int(lead_id_raw)
+    except (ValueError, TypeError):
+        raise HTTPException(400, f"Invalid Lead ID: {lead_id_raw}")
+
+    # Process Campaign ID (Optional)
+    campaign_id = None
+    camp_id_raw = data.get("campaignId")
+    if camp_id_raw and str(camp_id_raw).strip() != "":
+        try:
+            campaign_id = int(camp_id_raw)
+        except (ValueError, TypeError):
+            pass # Ignore invalid campaign ID
+            
     q = CRMQuotation(
         quote_number=generate_crm_quote_number(db),
-        lead_id=data["leadId"],
-        campaign_id=data.get("campaignId"),
-        status="Draft", valid_until=data.get("validUntil"), notes=data.get("notes")
+        lead_id=lead_id,
+        campaign_id=campaign_id,
+        status="Draft", 
+        valid_until=data.get("validUntil") if (data.get("validUntil") and str(data.get("validUntil")).strip() != "") else None, 
+        notes=data.get("notes") if data.get("notes") else None,
+        reference_number=data.get("referenceNumber"),
+        payment_terms=data.get("paymentTerms"),
+        delivery_terms=data.get("deliveryTerms"),
+        lead_time=data.get("leadTime"),
+        shipping_address=data.get("shippingAddress"),
+        contact_person=data.get("contactPerson")
     )
     subtotal = 0
     for item in data.get("items", []):
-        lt = item["quantity"] * item["price"]
+        qty = float(item.get("quantity", 0))
+        price = float(item.get("price", 0))
+        lt = qty * price
         subtotal += lt
         
         # Extract BOM ID and Material ID, handling potential prefixes from frontend
         raw_bom_id = item.get("bom_id")
         clean_bom_id = None
+        bom_type = None
         if isinstance(raw_bom_id, str):
-            if raw_bom_id.startswith("hdr_"): clean_bom_id = int(raw_bom_id.replace("hdr_", ""))
-            elif raw_bom_id.startswith("smp_"): clean_bom_id = int(raw_bom_id.replace("smp_", ""))
+            if str(raw_bom_id).strip() != "":
+                if raw_bom_id.startswith("hdr_"): 
+                    clean_bom_id = int(raw_bom_id.replace("hdr_", ""))
+                    bom_type = "standard"
+                elif raw_bom_id.startswith("smp_"): 
+                    clean_bom_id = int(raw_bom_id.replace("smp_", ""))
+                    bom_type = "hierarchical"
+                else:
+                    try: clean_bom_id = int(raw_bom_id)
+                    except: pass
         elif isinstance(raw_bom_id, int):
             clean_bom_id = raw_bom_id
+            bom_type = item.get("bom_type", "standard")
 
         q.items.append(CRMQuotationItem(
-            name=item["name"], 
+            name=item.get("name", "Unnamed Item"), 
             description=item.get("description", ""),
-            quantity=item["quantity"], 
-            price=item["price"], 
-            total=lt,
-            material_id=item.get("material_id"),
-            bom_id=clean_bom_id
+            quantity=int(float(item.get("quantity", 1))), 
+            price=float(item.get("price", 0)), 
+            total=float(lt),
+            material_id=int(item["material_id"]) if (item.get("material_id") and str(item["material_id"]).strip() != "") else None,
+            bom_id=clean_bom_id,
+            bom_type=bom_type,
+            characteristic_selections=json.dumps(item.get("characteristic_selections", {})) if item.get("characteristic_selections") else None,
+            matched_variant_code=item.get("matched_variant_code")
         ))
     tax_p = float(data.get("tax", 0))
     tax_a = (subtotal * tax_p) / 100
@@ -303,9 +365,40 @@ def update_quote(id: int, data: dict = Body(...), db: Session = Depends(get_crm_
     q = db.query(CRMQuotation).get(id)
     if not q: raise HTTPException(404, "Quote not found")
     
+    # Validate Lead ID
+    lead_id_raw = data.get("leadId")
+    if not lead_id_raw or str(lead_id_raw).strip() == "":
+        raise HTTPException(400, "Lead is required")
+    
+    try:
+        q.lead_id = int(lead_id_raw)
+    except (ValueError, TypeError):
+        raise HTTPException(400, f"Invalid Lead ID: {lead_id_raw}")
+
+    # Process Campaign ID (Optional)
+    campaign_id = None
+    camp_id_raw = data.get("campaignId")
+    if camp_id_raw and str(camp_id_raw).strip() != "":
+        try:
+            campaign_id = int(camp_id_raw)
+        except (ValueError, TypeError):
+            pass 
+        q.campaign_id = campaign_id
+    else:
+        q.campaign_id = None
+
+    q.valid_until = data.get("validUntil") if (data.get("validUntil") and str(data.get("validUntil")).strip() != "") else None
+    q.notes = data.get("notes") if data.get("notes") else None
+    
+    # Update Industrial Fields
+    if "referenceNumber" in data: q.reference_number = data["referenceNumber"]
+    if "paymentTerms" in data: q.payment_terms = data["paymentTerms"]
+    if "deliveryTerms" in data: q.delivery_terms = data["deliveryTerms"]
+    if "leadTime" in data: q.lead_time = data["leadTime"]
+    if "shippingAddress" in data: q.shipping_address = data["shippingAddress"]
+    if "contactPerson" in data: q.contact_person = data["contactPerson"]
+    
     if "status" in data: q.status = data["status"]
-    if "notes" in data: q.notes = data["notes"]
-    if "validUntil" in data: q.valid_until = data["validUntil"]
     if "tax" in data: q.tax = float(data["tax"])
     if "discount" in data: q.discount = float(data["discount"])
     
@@ -315,26 +408,40 @@ def update_quote(id: int, data: dict = Body(...), db: Session = Depends(get_crm_
         q.items = []
         subtotal = 0
         for item in data["items"]:
-            lt = item["quantity"] * item["price"]
+            qty = float(item.get("quantity", 0))
+            price = float(item.get("price", 0))
+            lt = qty * price
             subtotal += lt
             
-            # Handle BOM ID extraction
             raw_bom_id = item.get("bom_id")
             clean_bom_id = None
+            bom_type = None
             if isinstance(raw_bom_id, str):
-                if raw_bom_id.startswith("hdr_"): clean_bom_id = int(raw_bom_id.replace("hdr_", ""))
-                elif raw_bom_id.startswith("smp_"): clean_bom_id = int(raw_bom_id.replace("smp_", ""))
+                if str(raw_bom_id).strip() != "":
+                    if raw_bom_id.startswith("hdr_"): 
+                        clean_bom_id = int(raw_bom_id.replace("hdr_", ""))
+                        bom_type = "standard"
+                    elif raw_bom_id.startswith("smp_"): 
+                        clean_bom_id = int(raw_bom_id.replace("smp_", ""))
+                        bom_type = "hierarchical"
+                    else:
+                        try: clean_bom_id = int(raw_bom_id)
+                        except: pass
             elif isinstance(raw_bom_id, int):
                 clean_bom_id = raw_bom_id
+                bom_type = item.get("bom_type", "standard")
 
             q.items.append(CRMQuotationItem(
-                name=item["name"], 
+                name=item.get("name", "Unnamed Item"), 
                 description=item.get("description", ""),
-                quantity=item["quantity"], 
-                price=item["price"], 
-                total=lt,
-                material_id=item.get("material_id"),
-                bom_id=clean_bom_id
+                quantity=int(float(item.get("quantity", 1))), 
+                price=float(item.get("price", 0)), 
+                total=float(lt),
+                material_id=int(item["material_id"]) if (item.get("material_id") and str(item["material_id"]).strip() != "") else None,
+                bom_id=clean_bom_id,
+                bom_type=bom_type,
+                characteristic_selections=json.dumps(item.get("characteristic_selections", {})) if item.get("characteristic_selections") else None,
+                matched_variant_code=item.get("matched_variant_code")
             ))
         q.subtotal = subtotal
         tax_a = (subtotal * q.tax) / 100
@@ -378,37 +485,85 @@ def get_quote_pdf(id: int, db: Session = Depends(get_crm_db)):
     title_style = ParagraphStyle('Title', parent=styles['Heading1'], fontSize=24, textColor=colors.HexColor('#1e40af'), spaceAfter=30)
     header_style = ParagraphStyle('Header', parent=styles['Heading2'], fontSize=14, textColor=colors.HexColor('#334155'), spaceAfter=12)
     
+    # Main Document Header
     elements.append(Paragraph("YOUR COMPANY NAME", title_style))
     elements.append(Paragraph("123 Business Street, City, State 12345", styles['Normal']))
-    elements.append(Spacer(1, 0.3*inch))
-    elements.append(Paragraph(f"QUOTATION", header_style))
-    elements.append(Paragraph(f"Quote #: {q.quote_number}", styles['Normal']))
-    elements.append(Paragraph(f"Date: {q.created_at.strftime('%B %d, %Y')}", styles['Normal']))
-    elements.append(Spacer(1, 0.3*inch))
+    elements.append(Spacer(1, 0.4*inch))
     
+    # Grid for Top Section (Client Info and Commercial Terms)
+    col_width = (A4[0] - 1.5*inch) / 2
+    
+    # Left Column: Client Data
+    client_paras = [Paragraph("CLIENT INFORMATION", header_style)]
     if lead:
-        elements.append(Paragraph("BILL TO:", header_style))
-        elements.append(Paragraph(f"<b>{lead.name}</b>", styles['Normal']))
-        if lead.company: elements.append(Paragraph(lead.company, styles['Normal']))
-        elements.append(Spacer(1, 0.3*inch))
+        client_paras.append(Paragraph(f"<b>To:</b> {lead.name}", styles['Normal']))
+        if lead.company: client_paras.append(Paragraph(f"<b>Company:</b> {lead.company}", styles['Normal']))
+        if q.contact_person: client_paras.append(Paragraph(f"<b>Attn:</b> {q.contact_person}", styles['Normal']))
+        if lead.email: client_paras.append(Paragraph(f"<b>Email:</b> {lead.email}", styles['Normal']))
+        if lead.company_address: client_paras.append(Paragraph(f"<b>Address:</b> {lead.company_address}", styles['Normal']))
+    
+    # Right Column: Quote Meta & Terms
+    terms_paras = [Paragraph("QUOTATION DETAILS", header_style)]
+    terms_paras.append(Paragraph(f"<b>Quote #:</b> {q.quote_number}", styles['Normal']))
+    terms_paras.append(Paragraph(f"<b>Date:</b> {q.created_at.strftime('%B %d, %Y')}", styles['Normal']))
+    if q.reference_number: terms_paras.append(Paragraph(f"<b>Ref:</b> {q.reference_number}", styles['Normal']))
+    if q.valid_until: terms_paras.append(Paragraph(f"<b>Validity:</b> {q.valid_until}", styles['Normal']))
+    if q.lead_time: terms_paras.append(Paragraph(f"<b>Lead Time:</b> {q.lead_time}", styles['Normal']))
+    if q.payment_terms: terms_paras.append(Paragraph(f"<b>Payment:</b> {q.payment_terms}", styles['Normal']))
+    if q.delivery_terms: terms_paras.append(Paragraph(f"<b>Delivery:</b> {q.delivery_terms}", styles['Normal']))
 
+    # Layout Top Section as a Table
+    top_table = Table([[client_paras, terms_paras]], colWidths=[col_width, col_width])
+    top_table.setStyle(TableStyle([
+        ('VALIGN', (0,0), (-1,-1), 'TOP'),
+        ('LEFTPADDING', (0,0), (-1,-1), 0),
+        ('RIGHTPADDING', (0,0), (-1,-1), 0),
+    ]))
+    elements.append(top_table)
+    elements.append(Spacer(1, 0.4*inch))
+
+    # Line Items Table
     table_data = [["Item", "Description", "Qty", "Price", "Total"]]
     for item in q.items:
-        table_data.append([item.name, item.description or "-", str(item.quantity), f"₹{item.price:,.2f}", f"₹{item.total:,.2f}"])
+        table_data.append([
+            Paragraph(item.name, styles['Normal']), 
+            Paragraph(item.description or "-", styles['Normal']), 
+            str(item.quantity), 
+            f"₹{item.price:,.2f}", 
+            f"₹{item.total:,.2f}"
+        ])
+    
+    # Empty rows for padding
+    for _ in range(3): table_data.append(["", "", "", "", ""])
+
+    # Summary rows
     table_data.append(["", "", "", "Subtotal:", f"₹{q.subtotal:,.2f}"])
     tax_amt = (q.subtotal * q.tax) / 100
     table_data.append(["", "", "", f"Tax ({q.tax}%):", f"₹{tax_amt:,.2f}"])
-    table_data.append(["", "", "", "TOTAL:", f"₹{q.total:,.2f}"])
+    table_data.append(["", "", "", "TOTAL AMOUNT:", f"₹{q.total:,.2f}"])
     
-    table = Table(table_data, colWidths=[2*inch, 2.5*inch, 0.75*inch, 1*inch, 1*inch])
-    table.setStyle(TableStyle([
+    item_table = Table(table_data, colWidths=[1.8*inch, 2.2*inch, 0.6*inch, 1.2*inch, 1.2*inch], repeatRows=1)
+    item_table.setStyle(TableStyle([
         ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#1e40af')),
         ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
         ('ALIGN', (0, 0), (-1, 0), 'CENTER'),
-        ('GRID', (0, 0), (-1, -4), 1, colors.HexColor('#e2e8f0')),
-        ('ALIGN', (3, 1), (-1, -1), 'RIGHT'),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, 0), (-1, 0), 10),
+        ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
+        ('GRID', (0, 0), (-1, -4), 0.5, colors.HexColor('#cbd5e1')),
+        ('ALIGN', (2, 0), (-1, -1), 'RIGHT'),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        # Styling summary rows
+        ('FONTNAME', (3, -3), (-1, -1), 'Helvetica-Bold'),
+        ('LINEABOVE', (3, -1), (-1, -1), 1, colors.black),
     ]))
-    elements.append(table)
+    elements.append(item_table)
+    
+    if q.notes:
+        elements.append(Spacer(1, 0.4*inch))
+        elements.append(Paragraph("TERMS & SPECIAL NOTES", header_style))
+        elements.append(Paragraph(q.notes, styles['Normal']))
+
     doc.build(elements)
     buffer.seek(0)
     return StreamingResponse(buffer, media_type="application/pdf", headers={"Content-Disposition": f"attachment; filename=Quote_{q.quote_number}.pdf"})
@@ -458,6 +613,412 @@ def get_integrated_materials(type: Optional[str] = None, db: Session = Depends(g
             "notes": m.notes
         })
     return res
+
+@app.get("/api/boms/{bom_id}/class-characteristics")
+def get_bom_class_characteristics(bom_id: str, db: Session = Depends(get_crm_db)):
+    """
+    Returns the characteristics (class) linked to the BOM's finished-good material.
+    Works for both BOMHeader (hdr_) and BOMSimple (smp_) BOMs.
+    
+    Returns:
+        is_configurable: bool  – whether the product has characteristics
+        characteristics: list  – [{char_code, char_name, data_type, unit, is_mandatory, values:[{value_code, value_description}]}]
+        components: list       – all BOM components (for non-configurable BOMs)
+    """
+    from app.models import (
+        Material, BOMHeader, BOMComponent,
+        ProductCharacteristic, Characteristic, CharacteristicValue
+    )
+    
+    # Resolve the real BOM header id
+    real_id = None
+    bom_type = None
+    if str(bom_id).startswith("hdr_"):
+        real_id = int(str(bom_id).replace("hdr_", ""))
+        bom_type = "standard"
+    elif str(bom_id).startswith("smp_"):
+        real_id = int(str(bom_id).replace("smp_", ""))
+        bom_type = "simple"
+    else:
+        try:
+            real_id = int(bom_id)
+            bom_type = "standard"
+        except ValueError:
+            raise HTTPException(400, "Invalid BOM ID format")
+    
+    if bom_type == "standard":
+        bom = db.query(BOMHeader).filter(
+            BOMHeader.id == real_id, BOMHeader.is_active == True
+        ).first()
+        if not bom:
+            raise HTTPException(404, "BOM not found")
+        material_id = bom.material_id
+        # Get BOM components
+        raw_components = db.query(BOMComponent).filter(
+            BOMComponent.bom_id == real_id
+        ).order_by(BOMComponent.sequence).all()
+        components = [
+            {
+                "id": c.id,
+                "sequence": c.sequence,
+                "component_id": c.component_id,
+                "name": c.component.name if c.component else "Unknown",
+                "code": c.component.code if c.component else "",
+                "quantity": c.quantity,
+                "uom": c.uom,
+                "unit_cost": c.unit_cost or (c.component.standard_cost if c.component else 0) or 0,
+                "notes": c.notes,
+                "is_optional": c.is_optional,
+                "variant_id": getattr(c, "variant_id", None),
+            }
+            for c in raw_components
+        ]
+    else:
+        # BOMSimple – components are stored as BOMItem records
+        from app.models import BOMSimple, BOMItem
+        bom = db.query(BOMSimple).filter(
+            BOMSimple.id == real_id, BOMSimple.is_active == True
+        ).first()
+        if not bom:
+            raise HTTPException(404, "BOM not found")
+        material_id = bom.finished_good_id
+        # Fetch all leaf items (COMPONENT type) from the hierarchical BOM
+        raw_items = db.query(BOMItem).filter(
+            BOMItem.bom_id == real_id,
+            BOMItem.item_type == "COMPONENT",
+            BOMItem.material_id != None
+        ).order_by(BOMItem.sequence).all()
+        components = [
+            {
+                "id": c.id,
+                "sequence": c.sequence,
+                "component_id": c.material_id,
+                "name": c.material.name if c.material else "Unknown",
+                "code": c.material.code if c.material else "",
+                "quantity": c.quantity,
+                "uom": c.uom or "PC",
+                "unit_cost": c.unit_cost or (c.material.standard_cost if c.material else 0) or 0,
+                "notes": c.engineering_notes,
+                "is_optional": c.is_optional,
+                # v2 characteristic info for filtering
+                "characteristic_id": c.characteristic_id,
+                "characteristic_code": c.characteristic_code if hasattr(c, 'characteristic_code') else None,
+            }
+            for c in raw_items
+        ]
+    
+    # Get the material
+    material = db.query(Material).filter(Material.id == material_id).first()
+    if not material:
+        raise HTTPException(404, "Material not found for this BOM")
+    
+    # ── Characteristics Resolution ────────────────────────────────────────────
+    # Check which system this material uses:
+    # System A (v1): is_configurable=True + ProductCharacteristic rows
+    # System B (v2): characteristic_class_id on the Material
+    from app.models import (
+        CharacteristicClass, CharacteristicClassItem,
+        GlobalCharacteristic, GlobalCharacteristicValue
+    )
+    
+    characteristics = []
+    is_configurable_flag = False
+    
+    # --- System B (v2) first: CharacteristicClass linked to Material ---
+    if getattr(material, 'characteristic_class_id', None):
+        cls = db.query(CharacteristicClass).filter(
+            CharacteristicClass.id == material.characteristic_class_id,
+            CharacteristicClass.is_active == True
+        ).first()
+        if cls:
+            is_configurable_flag = True
+            for ci in sorted(cls.class_items, key=lambda x: x.sequence):
+                gc = ci.characteristic
+                if not gc or not gc.is_active:
+                    continue
+                vals = db.query(GlobalCharacteristicValue).filter(
+                    GlobalCharacteristicValue.characteristic_id == gc.id,
+                    GlobalCharacteristicValue.is_active == True
+                ).order_by(GlobalCharacteristicValue.sequence).all()
+                characteristics.append({
+                    "char_id": gc.id,
+                    "char_code": gc.code,
+                    "char_name": gc.name,
+                    "data_type": gc.data_type,
+                    "unit": gc.unit,
+                    "is_mandatory": gc.is_required,
+                    "is_required": ci.is_required,
+                    "system": "v2",
+                    "values": [
+                        {
+                            "id": v.id,
+                            "value_code": v.value,
+                            "value_description": v.description or v.value,
+                            "numeric_value": None,
+                            "is_default": False,
+                        }
+                        for v in vals
+                    ],
+                })
+    
+    # --- System A (v1): ProductCharacteristic linked to Material (is_configurable=True) ---
+    if not is_configurable_flag and getattr(material, 'is_configurable', False):
+        product_chars = db.query(ProductCharacteristic).filter(
+            ProductCharacteristic.product_id == material_id
+        ).order_by(ProductCharacteristic.sequence).all()
+        
+        if product_chars:
+            is_configurable_flag = True
+            for pc in product_chars:
+                char = db.query(Characteristic).filter(
+                    Characteristic.id == pc.char_id, Characteristic.is_active == True
+                ).first()
+                if not char:
+                    continue
+                values = db.query(CharacteristicValue).filter(
+                    CharacteristicValue.char_id == pc.char_id,
+                    CharacteristicValue.is_active == True
+                ).order_by(CharacteristicValue.sort_order).all()
+                characteristics.append({
+                    "char_id": char.id,
+                    "char_code": char.char_code,
+                    "char_name": char.char_name,
+                    "data_type": char.data_type,
+                    "unit": char.unit,
+                    "is_mandatory": char.is_mandatory,
+                    "is_required": pc.is_required,
+                    "system": "v1",
+                    "values": [
+                        {
+                            "id": v.id,
+                            "value_code": v.value_code,
+                            "value_description": v.value_description or v.value_code,
+                            "numeric_value": v.numeric_value,
+                            "is_default": v.is_default,
+                        }
+                        for v in values
+                    ],
+                })
+    
+    return {
+        "bom_id": bom_id,
+        "material_id": material_id,
+        "material_name": material.name,
+        "material_code": material.code,
+        "is_configurable": is_configurable_flag,
+        "characteristics": characteristics,
+        "components": components,  # All components (used for non-configurable or as base)
+    }
+
+
+@app.post("/api/boms/resolve-components")
+def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm_db)):
+    """
+    Given a BOM ID and characteristic selections, return matching components.
+    
+    Logic:
+    - Identifies if it's a Standard (hdr_) or Hierarchical (smp_) BOM.
+    - Filters components based on:
+        1. Explicit characteristic link (characteristic_id on BOM link).
+        2. Material-level characteristic values (if material has a selected characteristic but non-matching value, it is hidden).
+        3. Variant matching (for Standard BOMs).
+    """
+    from app.models import (
+        BOMHeader, BOMComponent, BOMSelectionVariant,
+        GlobalCharacteristic, GlobalCharacteristicValue,
+        Material, MaterialCharacteristicValue
+    )
+    
+    bom_id = data.get("bom_id", "")
+    selections = data.get("selections", {}) or {} # {char_code: value_code}
+    
+    # Resolve actual numeric id and type
+    real_id = None
+    bom_type = "standard"
+    if str(bom_id).startswith("hdr_"):
+        real_id = int(str(bom_id).replace("hdr_", ""))
+        bom_type = "standard"
+    elif str(bom_id).startswith("smp_"):
+        real_id = int(str(bom_id).replace("smp_", ""))
+        bom_type = "simple"
+    else:
+        try:
+            real_id = int(bom_id)
+        except ValueError:
+            raise HTTPException(400, "Invalid BOM ID format")
+
+    def material_matches_selections(material, selections, db):
+        """Helper to check if a material is compatible with current selections"""
+        if not material or not selections:
+            return True
+            
+        from app.models import GlobalCharacteristic, MaterialCharacteristicValue
+            
+        # 1. Check v1 characteristics (characteristic label + characteristic_value string)
+        if material.characteristic:
+            char_key = None
+            # Try to match by label directly
+            if material.characteristic in selections:
+                char_key = material.characteristic
+            else:
+                # Try to map by getting GlobalCharacteristic name/code
+                # e.g. material.characteristic is "BAG-SIZE" (name), selections has "BS" (code)
+                gc = db.query(GlobalCharacteristic).filter(
+                    or_(GlobalCharacteristic.code == material.characteristic, 
+                        GlobalCharacteristic.name == material.characteristic)
+                ).first()
+                if gc and gc.code in selections:
+                    char_key = gc.code
+                elif gc and gc.name in selections:
+                    char_key = gc.name
+            
+            if char_key:
+                target_val = str(selections[char_key]).strip().upper()
+                mat_val = str(material.characteristic_value or "").strip().upper()
+                # If selection is made for this char, material MUST match if it has a value
+                if mat_val and mat_val != target_val:
+                    return False
+
+        # 2. Check v2 characteristics (MaterialCharacteristicValue link)
+        # Fetch any char values for this material that are also in our selections (by code or name)
+        mcvs = db.query(MaterialCharacteristicValue).join(GlobalCharacteristic).filter(
+            MaterialCharacteristicValue.material_id == material.id,
+            or_(
+                GlobalCharacteristic.code.in_(list(selections.keys())),
+                GlobalCharacteristic.name.in_(list(selections.keys()))
+            )
+        ).all()
+        
+        for mcv in mcvs:
+            char_code = mcv.characteristic.code
+            char_name = mcv.characteristic.name
+            
+            # Find which key is used in selections
+            target_val = selections.get(char_code) or selections.get(char_name)
+            if target_val:
+                target_val_str = str(target_val).strip().upper()
+                mat_val_str = str(mcv.value.value).strip().upper()
+                if mat_val_str != target_val_str:
+                    return False
+                
+        return True
+
+    # ── HIERARCHICAL BOM (smp_) path ──────────────────────────────────────────
+    if bom_type == "simple":
+        from app.models import BOMSimple, BOMItem
+        bom_s = db.query(BOMSimple).filter(
+            BOMSimple.id == real_id, BOMSimple.is_active == True
+        ).first()
+        if not bom_s:
+            raise HTTPException(404, "BOM not found")
+        
+        # Fetch ALL items (both Assembly and Component) to maintain tree structure
+        all_items = db.query(BOMItem).filter(
+            BOMItem.bom_id == real_id
+        ).order_by(BOMItem.sequence).all()
+        
+        filtered_items = []
+        # For hierarchical BOMs, we keep the assemblies but filter the components/sub-assemblies
+        # based on characteristics if needed.
+        for item in all_items:
+            # 1. Check explicit characteristic_id (The "Slot" restriction)
+            if item.characteristic_id:
+                gc = db.query(GlobalCharacteristic).get(item.characteristic_id)
+                if gc and gc.code in selections:
+                    target_val = str(selections[gc.code]).strip().upper()
+                    # Check if item's material or name matches this specific target value
+                    if item.material:
+                        if not material_matches_selections(item.material, {gc.code: target_val}, db):
+                            continue # Skip this alternative
+                    elif item.name:
+                        # If it's an assembly slot, check name/description if applicable
+                        pass
+            
+            # 2. General Material compatibility check
+            if item.material and not material_matches_selections(item.material, selections, db):
+                continue
+                
+            filtered_items.append(item)
+
+        res_items = filtered_items if selections else all_items
+        
+        return {
+            "components": [
+                {
+                    "id": c.id, "sequence": c.sequence, "component_id": c.material_id,
+                    "parent_id": c.parent_id,
+                    "item_type": c.item_type,
+                    "name": c.material.name if c.material else (c.name or "Unnamed Assembly"),
+                    "code": c.material.code if c.material else "",
+                    "quantity": c.quantity, "uom": c.uom or "PC",
+                    "unit_cost": c.unit_cost or (c.material.standard_cost if c.material else 0) or 0,
+                    "notes": c.engineering_notes, "is_optional": c.is_optional,
+                } for c in res_items
+            ],
+            "matched_variant": None,
+            "note": f"Filtered {len(res_items)} of {len(all_items)} items"
+        }
+
+    # ── STANDARD BOM (hdr_) path ──────────────────────────────────────────────
+    bom = db.query(BOMHeader).filter(
+        BOMHeader.id == real_id, BOMHeader.is_active == True
+    ).first()
+    if not bom:
+        raise HTTPException(404, "BOM not found")
+    
+    # Identify Matched Variant
+    matched_variant = None
+    if selections:
+        all_variants = db.query(BOMSelectionVariant).filter(
+            BOMSelectionVariant.bom_id == real_id,
+            BOMSelectionVariant.is_active == True
+        ).all()
+        for variant in all_variants:
+            v_sel = variant.selections or {}
+            # Match if all selection values provided by user match the variant's selections
+            if all(v_sel.get(k) == v for k, v in selections.items() if v):
+                matched_variant = variant
+                break
+    
+    # Get components
+    query = db.query(BOMComponent).filter(BOMComponent.bom_id == real_id)
+    
+    if matched_variant:
+        # If variant found, only include items for THIS variant OR common items (variant_id is NULL)
+        query = query.filter(or_(BOMComponent.variant_id == matched_variant.id, BOMComponent.variant_id == None))
+    
+    all_comps = query.order_by(BOMComponent.sequence).all()
+    
+    filtered_comps = []
+    for c in all_comps:
+        # Material compatibility check
+        if not material_matches_selections(c.component, selections, db):
+            continue
+        filtered_comps.append(c)
+
+    res_comps = filtered_comps if selections else all_comps
+
+    return {
+        "components": [
+            {
+                "id": c.id, "sequence": c.sequence, "component_id": c.component_id,
+                "parent_id": c.parent_component_id,
+                "item_type": "ASSEMBLY" if c.is_assembly else "COMPONENT",
+                "name": (c.component.name if c.component else c.assembly_name) or "Unknown",
+                "code": c.component.code if c.component else "",
+                "quantity": c.quantity, "uom": c.uom,
+                "unit_cost": c.unit_cost or (c.component.standard_cost if c.component else 0) or 0,
+                "notes": c.notes, "is_optional": c.is_optional,
+            } for c in res_comps
+        ],
+        "matched_variant": {
+            "id": matched_variant.id, "variant_code": matched_variant.variant_code,
+            "variant_name": matched_variant.variant_name, "selections": matched_variant.selections,
+        } if matched_variant else None,
+        "note": f"Filtered {len(res_comps)} of {len(all_comps)} components" + (f" for variant {matched_variant.variant_code}" if matched_variant else "")
+    }
+
+
 
 @app.get("/api/boms")
 def get_quotation_boms(db: Session = Depends(get_crm_db)):

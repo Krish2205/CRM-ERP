@@ -48,12 +48,16 @@ class CRMQuotationItem(Base):
     id = Column(Integer, primary_key=True)
     quotation_id = Column(Integer, ForeignKey("quotations.id"))
     material_id = Column(Integer, ForeignKey("materials.id"), nullable=True) # Linked to ERP materials
-    bom_id = Column(Integer, ForeignKey("bom_headers.id"), nullable=True) # Specific BOM selected
+    bom_id = Column(Integer, nullable=True) # Specific BOM selected (can be Standard or Hierarchical)
+    bom_type = Column(String(20), nullable=True) # 'standard' or 'hierarchical'
     name = Column(String(150))
     description = Column(Text)
     quantity = Column(Integer)
     price = Column(Float)
     total = Column(Float)
+    characteristic_selections = Column(Text, nullable=True) # JSON string of selections
+    matched_variant_code = Column(String(100), nullable=True)
+
 
     quotation = relationship("CRMQuotation", back_populates="items")
     material = relationship("Material", foreign_keys=[material_id])
@@ -65,6 +69,15 @@ class CRMQuotation(Base):
     lead_id = Column(Integer, ForeignKey("leads.id"), nullable=False)
     campaign_id = Column(Integer, ForeignKey("campaigns.id"), nullable=True)
     status = Column(String(50), default="Draft")
+    # Industrial Fields
+    reference_number = Column(String(100), nullable=True) # Customer's inquiry/ref
+    payment_terms = Column(String(200), nullable=True)    # e.g. 50% Advance
+    delivery_terms = Column(String(200), nullable=True)   # Incoterms
+    lead_time = Column(String(100), nullable=True)        # Delivery timeline
+    shipping_address = Column(Text, nullable=True)
+    contact_person = Column(String(150), nullable=True)
+    
+    # Financials
     subtotal = Column(Float, default=0)
     tax = Column(Float, default=0)
     discount = Column(Float, default=0)
