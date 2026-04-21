@@ -20,9 +20,12 @@ router = APIRouter()
 @router.get("/", response_model=List[MaterialResponse])
 def get_materials(
     material_type: str = None,
+    include_inactive: bool = False,
     db: Session = Depends(get_db)
 ):
-    query = db.query(Material).filter(Material.is_active == True)
+    query = db.query(Material)
+    if not include_inactive:
+        query = query.filter(Material.is_active == True)
     
     # Eager load relationships
     query = query.options(
@@ -101,6 +104,7 @@ def update_material(
 @router.delete("/{material_id}")
 def delete_material(
     material_id: int,
+    permanent: bool = False,
     db: Session = Depends(get_db),
     current_user: int = Depends(get_current_user)
 ):
@@ -108,9 +112,35 @@ def delete_material(
     if not db_material:
         raise HTTPException(status_code=404, detail="Material not found")
     
-    db_material.is_active = False
+    if permanent:
+        try:
+            db.delete(db_material)
+            db.commit()
+            return {"message": "Material purged from registry"}
+        except Exception:
+            db.rollback()
+            raise HTTPException(
+                status_code=400, 
+                detail="System Integrity Constraint: This SKU cannot be purged because it is currently linked to active BOMs, Quotations, or Production Orders. Please 'Archive' the record instead to preserve historical integrity."
+            )
+    else:
+        db_material.is_active = False
+        db.commit()
+        return {"message": "Material archived successfully"}
+
+@router.patch("/{material_id}/restore")
+def restore_material(
+    material_id: int,
+    db: Session = Depends(get_db),
+    current_user: int = Depends(get_current_user)
+):
+    db_material = db.query(Material).filter(Material.id == material_id).first()
+    if not db_material:
+        raise HTTPException(status_code=404, detail="Material not found")
+    
+    db_material.is_active = True
     db.commit()
-    return {"message": "Material deleted"}
+    return {"message": "Material restored"}
 
 
 # ============ MATERIAL CHARACTERISTIC VALUE ENDPOINTS ============

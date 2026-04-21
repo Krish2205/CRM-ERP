@@ -123,7 +123,7 @@ def crm_login(data: dict = Body(...), db: Session = Depends(get_crm_db)):
     if user and check_password_hash(user.password, password):
         token = jwt.encode(
             {
-                "user_id": user.id,
+                "sub": str(user.id),
                 "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=1)
             },
             settings.SECRET_KEY, # Use common secret
@@ -461,6 +461,14 @@ def delete_quotation(id: int, permanent: bool = False, db: Session = Depends(get
     db.commit()
     return {"message": "Quotation " + ("deleted permanently" if permanent else "soft deleted")}
 
+@app.patch("/api/quotations/{id}/restore")
+def restore_quotation(id: int, db: Session = Depends(get_crm_db)):
+    q = db.query(CRMQuotation).get(id)
+    if not q: raise HTTPException(404, "Quotation not found")
+    q.is_active = True
+    db.commit()
+    return {"message": "Quotation restored"}
+
 @app.patch("/api/quotations/{id}/status")
 def update_quotation_status(id: int, data: dict = Body(...), db: Session = Depends(get_crm_db)):
     q = db.query(CRMQuotation).get(id)
@@ -529,18 +537,18 @@ def get_quote_pdf(id: int, db: Session = Depends(get_crm_db)):
             Paragraph(item.name, styles['Normal']), 
             Paragraph(item.description or "-", styles['Normal']), 
             str(item.quantity), 
-            f"₹{item.price:,.2f}", 
-            f"₹{item.total:,.2f}"
+            f"INR {item.price:,.2f}", 
+            f"INR {item.total:,.2f}"
         ])
     
     # Empty rows for padding
     for _ in range(3): table_data.append(["", "", "", "", ""])
 
     # Summary rows
-    table_data.append(["", "", "", "Subtotal:", f"₹{q.subtotal:,.2f}"])
+    table_data.append(["", "", "", "Subtotal:", f"INR {q.subtotal:,.2f}"])
     tax_amt = (q.subtotal * q.tax) / 100
-    table_data.append(["", "", "", f"Tax ({q.tax}%):", f"₹{tax_amt:,.2f}"])
-    table_data.append(["", "", "", "TOTAL AMOUNT:", f"₹{q.total:,.2f}"])
+    table_data.append(["", "", "", f"Tax ({q.tax}%):", f"INR {tax_amt:,.2f}"])
+    table_data.append(["", "", "", "TOTAL AMOUNT:", f"INR {q.total:,.2f}"])
     
     item_table = Table(table_data, colWidths=[1.8*inch, 2.2*inch, 0.6*inch, 1.2*inch, 1.2*inch], repeatRows=1)
     item_table.setStyle(TableStyle([
@@ -565,10 +573,10 @@ def get_quote_pdf(id: int, db: Session = Depends(get_crm_db)):
         elements.append(Paragraph(q.notes, styles['Normal']))
 
     doc.build(elements)
-    buffer.seek(0)
-    return StreamingResponse(buffer, media_type="application/pdf", headers={"Content-Disposition": f"attachment; filename=Quote_{q.quote_number}.pdf"})
+    pdf_out = buffer.getvalue()
+    buffer.close()
+    return StreamingResponse(BytesIO(pdf_out), media_type="application/pdf", headers={"Content-Disposition": f"attachment; filename=Quote_{q.quote_number}.pdf"})
 
-# Invoices
 @app.post("/api/quotations/{id}/convert")
 def convert_to_invoice(id: int, db: Session = Depends(get_crm_db)):
     q = db.query(CRMQuotation).get(id)
@@ -577,6 +585,101 @@ def convert_to_invoice(id: int, db: Session = Depends(get_crm_db)):
     db.add(inv)
     db.commit()
     return {"message": "Converted to invoice", "invoiceNumber": inv.invoice_number}
+
+# Invoices
+@app.get("/api/invoices")
+def get_invoices(db: Session = Depends(get_crm_db)):
+    invoices = db.query(CRMInvoice).order_by(CRMInvoice.created_at.desc()).all()
+    res = []
+    for inv in invoices:
+        q = db.query(CRMQuotation).get(inv.quotation_id)
+        lead = db.query(CRMLead).get(q.lead_id) if q else None
+        res.append({
+            "id": inv.id, "invoiceNumber": inv.invoice_number, "quotationId": inv.quotation_id,
+            "quoteNumber": q.quote_number if q else None, "leadName": lead.name if lead else None,
+            "leadId": lead.id if lead else None,
+            "total": inv.total, "status": inv.status, "createdAt": inv.created_at.isoformat()
+        })
+    return res
+
+@app.patch("/api/invoices/{id}/status")
+def update_invoice_status(id: int, data: dict = Body(...), db: Session = Depends(get_crm_db)):
+    inv = db.query(CRMInvoice).get(id)
+    if not inv: raise HTTPException(404, "Invoice not found")
+    if "status" in data:
+        inv.status = data["status"]
+        db.commit()
+    return {"message": "Status updated"}
+
+@app.get("/api/invoices/{id}/pdf")
+def get_invoice_pdf(id: int, db: Session = Depends(get_crm_db)):
+    inv = db.query(CRMInvoice).get(id)
+    if not inv: raise HTTPException(404, "Invoice not found")
+    q = db.query(CRMQuotation).get(inv.quotation_id)
+    if not q: raise HTTPException(404, "Source quote not found")
+    lead = db.query(CRMLead).get(q.lead_id)
+    
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=A4, topMargin=0.5*inch, bottomMargin=0.5*inch, leftMargin=0.75*inch, rightMargin=0.75*inch)
+    elements = []
+    styles = getSampleStyleSheet()
+    
+    title_style = ParagraphStyle('Title', parent=styles['Heading1'], fontSize=24, textColor=colors.HexColor('#10b981'), spaceAfter=30)
+    header_style = ParagraphStyle('Header', parent=styles['Heading2'], fontSize=14, textColor=colors.HexColor('#334155'), spaceAfter=12)
+    
+    elements.append(Paragraph("TAX INVOICE", title_style))
+    elements.append(Paragraph("YOUR COMPANY NAME", styles['Heading3']))
+    elements.append(Paragraph("123 Business Street, City, State 12345", styles['Normal']))
+    elements.append(Spacer(1, 0.4*inch))
+    
+    col_width = (A4[0] - 1.5*inch) / 2
+    client_paras = [Paragraph("BILL TO", header_style)]
+    if lead:
+        client_paras.append(Paragraph(f"<b>{lead.name}</b>", styles['Normal']))
+        if lead.company: client_paras.append(Paragraph(lead.company, styles['Normal']))
+        if lead.company_address: client_paras.append(Paragraph(lead.company_address, styles['Normal']))
+    
+    terms_paras = [Paragraph("INVOICE DETAILS", header_style)]
+    terms_paras.append(Paragraph(f"<b>Invoice #:</b> {inv.invoice_number}", styles['Normal']))
+    terms_paras.append(Paragraph(f"<b>Date:</b> {inv.created_at.strftime('%B %d, %Y')}", styles['Normal']))
+    terms_paras.append(Paragraph(f"<b>Quote Ref:</b> {q.quote_number}", styles['Normal']))
+    terms_paras.append(Paragraph(f"<b>Status:</b> {inv.status}", styles['Normal']))
+
+    top_table = Table([[client_paras, terms_paras]], colWidths=[col_width, col_width])
+    top_table.setStyle(TableStyle([('VALIGN', (0,0), (-1,-1), 'TOP'), ('LEFTPADDING', (0,0), (-1,-1), 0), ('RIGHTPADDING', (0,0), (-1,-1), 0)]))
+    elements.append(top_table)
+    elements.append(Spacer(1, 0.4*inch))
+
+    table_data = [["Item", "Description", "Qty", "Price", "Total"]]
+    for item in q.items:
+        table_data.append([
+            Paragraph(item.name, styles['Normal']), 
+            Paragraph(item.description or "-", styles['Normal']), 
+            str(item.quantity), f"INR {item.price:,.2f}", f"INR {item.total:,.2f}"
+        ])
+    
+    for _ in range(3): table_data.append(["", "", "", "", ""])
+    table_data.append(["", "", "", "Total Payable:", f"INR {inv.total:,.2f}"])
+    
+    item_table = Table(table_data, colWidths=[1.8*inch, 2.2*inch, 0.6*inch, 1.2*inch, 1.2*inch], repeatRows=1)
+    item_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#10b981')),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+        ('ALIGN', (0, 0), (-1, 0), 'CENTER'),
+        ('GRID', (0, 0), (-1, -2), 0.5, colors.HexColor('#cbd5e1')),
+        ('ALIGN', (2, 0), (-1, -1), 'RIGHT'),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('FONTNAME', (3, -1), (-1, -1), 'Helvetica-Bold'),
+    ]))
+    elements.append(item_table)
+    
+    elements.append(Spacer(1, 1*inch))
+    elements.append(Paragraph("This is a computer generated document. No signature required.", ParagraphStyle('Note', parent=styles['Normal'], fontSize=8, textColor=colors.gray, alignment=TA_CENTER)))
+
+    doc.build(elements)
+    pdf_out = buffer.getvalue()
+    buffer.close()
+    return StreamingResponse(BytesIO(pdf_out), media_type="application/pdf", headers={"Content-Disposition": f"attachment; filename=Invoice_{inv.invoice_number}.pdf"})
 
 # Stats
 @app.get("/api/quotations/stats")

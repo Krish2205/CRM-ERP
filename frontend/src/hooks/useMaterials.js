@@ -51,12 +51,22 @@ export function useMaterials(materialType = null) {
       throw err;
     }
   };
-  const deleteMaterial = async (id) => {
+  const deleteMaterial = async (id, permanent = false) => {
     try {
-      await materialService.deleteMaterial(id);
+      await materialService.deleteMaterial(id, permanent);
       await fetchMaterials();
     } catch (err) {
       console.error('Error deleting material:', err);
+      throw err;
+    }
+  };
+
+  const restoreMaterial = async (id) => {
+    try {
+      await materialService.restoreMaterial(id);
+      await fetchMaterials();
+    } catch (err) {
+      console.error('Error restoring material:', err);
       throw err;
     }
   };
@@ -68,6 +78,7 @@ export function useMaterials(materialType = null) {
     createMaterial,
     updateMaterial,
     deleteMaterial,
+    restoreMaterial,
     refresh: fetchMaterials,
   };
 }

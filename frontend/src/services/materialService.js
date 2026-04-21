@@ -1,8 +1,11 @@
 import api from './api';
 
 export const materialService = {
-  async getMaterials(materialType = null) {
-    const params = materialType ? { material_type: materialType } : {};
+  async getMaterials(materialType = null, includeInactive = true) {
+    const params = {
+      ...(materialType && { material_type: materialType }),
+      include_inactive: includeInactive
+    };
     const response = await api.get('/materials', { params });
     return response.data;
   },
@@ -57,8 +60,13 @@ export const materialService = {
     return response.data;
   },
 
-  async deleteMaterial(id) {
-    const response = await api.delete(`/materials/${id}`);
+  async deleteMaterial(id, permanent = false) {
+    const response = await api.delete(`/materials/${id}`, { params: { permanent } });
+    return response.data;
+  },
+
+  async restoreMaterial(id) {
+    const response = await api.patch(`/materials/${id}/restore`);
     return response.data;
   },
 };

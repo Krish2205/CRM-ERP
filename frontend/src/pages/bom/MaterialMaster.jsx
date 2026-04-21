@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import api from '../../services/api';
-import { Package, Plus, Edit2, Trash2, Search, Filter, Layers, Box, Zap } from 'lucide-react';
+import { Package, Plus, Edit2, Trash2, Search, Filter, Layers, Box, Zap, RotateCcw, Archive } from 'lucide-react';
 import { useMaterials } from '../../hooks/useMaterials';
 import Modal from '../../components/shared/Modal';
 import StatusBadge from '../../components/shared/StatusBadge';
@@ -8,7 +8,7 @@ import { formatCurrency } from '../../utils/formatters';
 
 export default function MaterialMaster() {
   const [filterType, setFilterType] = useState('ALL');
-  const { materials, loading, error, createMaterial, updateMaterial, deleteMaterial, refresh } = useMaterials(filterType === 'ALL' ? null : filterType);
+  const { materials, loading, error, createMaterial, updateMaterial, deleteMaterial, restoreMaterial, refresh } = useMaterials(filterType === 'ALL' ? null : filterType);
   
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -42,12 +42,23 @@ export default function MaterialMaster() {
     }
   };
 
-  const handleDelete = async (materialId) => {
-    if (!confirm('Permanently delete this material?')) return;
+  const handleDelete = async (materialId, permanent = false) => {
+    const msg = permanent 
+      ? "Permanently purge this SKU? This will remove all associated registry data and is irreversible."
+      : "Archive this material? It will be hidden from configuration flows but preserved in history.";
+    if (!confirm(msg)) return;
     try {
-      await deleteMaterial(materialId);
+      await deleteMaterial(materialId, permanent);
     } catch (error) {
-      alert('Deletion Error: ' + error.message);
+      alert('Registry Error: ' + (error.response?.data?.detail || error.message));
+    }
+  };
+
+  const handleRestore = async (materialId) => {
+    try {
+      await restoreMaterial(materialId);
+    } catch (error) {
+      alert('Recovery Failure: ' + error.message);
     }
   };
 
@@ -89,10 +100,10 @@ export default function MaterialMaster() {
 
         {/* Tailored Analytics Bar */}
         <div className="grid grid-cols-4 gap-6 mb-10">
-          <StatCard label="Total Registry" value={materials.length} sub="Universal" icon={<Package className="text-slate-500" size={16}/>} accent="slate" />
-          <StatCard label="Raw Materials" value={materials.filter(m => m.material_type === 'RM').length} sub="Input" icon={<Zap className="text-amber-500" size={16}/>} accent="amber" />
-          <StatCard label="Semi-Finished" value={materials.filter(m => m.material_type === 'SF').length} sub="Assembly" icon={<Layers className="text-indigo-500" size={16}/>} accent="indigo" />
-          <StatCard label="Finished Goods" value={materials.filter(m => m.material_type === 'FG').length} sub="Dispatch" icon={<Box className="text-emerald-500" size={16}/>} accent="emerald" />
+          <StatCard label="Total Registry" value={materials.filter(m => m.is_active).length} sub="Active" icon={<Package className="text-slate-500" size={16}/>} accent="slate" />
+          <StatCard label="Raw Materials" value={materials.filter(m => m.is_active && m.material_type === 'RM').length} sub="Input" icon={<Zap className="text-amber-500" size={16}/>} accent="amber" />
+          <StatCard label="Semi-Finished" value={materials.filter(m => m.is_active && m.material_type === 'SF').length} sub="Assembly" icon={<Layers className="text-indigo-500" size={16}/>} accent="indigo" />
+          <StatCard label="Finished Goods" value={materials.filter(m => m.is_active && m.material_type === 'FG').length} sub="Dispatch" icon={<Box className="text-emerald-500" size={16}/>} accent="emerald" />
         </div>
 
         {/* Sophisticated Data View */}
@@ -150,7 +161,14 @@ export default function MaterialMaster() {
                   </tr>
                 ) : (
                   filteredMaterials.map((material) => (
-                    <tr key={material.id} className="group hover:bg-slate-50/80 transition-all">
+                    <tr 
+                      key={material.id} 
+                      className={`group transition-all ${
+                        material.is_active 
+                          ? "hover:bg-slate-50/80" 
+                          : "bg-slate-50/50 opacity-60 grayscale select-none"
+                      }`}
+                    >
                       <td className="px-8 py-4 text-[11px] font-black text-indigo-600/70 font-mono tracking-tight bg-indigo-50/5 group-hover:bg-indigo-50/30 transition-colors">{material.code}</td>
                       <td className="px-8 py-4">
                         <div className="truncate text-xs font-bold text-slate-700 leading-tight" title={material.name}>{material.name}</div>
@@ -180,15 +198,35 @@ export default function MaterialMaster() {
                         <div className="flex items-center justify-end gap-2.5">
                           <button 
                             onClick={() => { setSelectedMaterial(material); setShowEditModal(true); }} 
-                            className="w-8 h-8 flex items-center justify-center bg-indigo-50/50 text-indigo-500 hover:bg-indigo-600 hover:text-white rounded-lg transition-all duration-300 shadow-sm shadow-indigo-100 hover:shadow-indigo-200 group/btn" 
+                            disabled={!material.is_active}
+                            className="w-8 h-8 flex items-center justify-center bg-indigo-50/50 text-indigo-500 hover:bg-indigo-600 hover:text-white rounded-lg transition-all duration-300 shadow-sm shadow-indigo-100 hover:shadow-indigo-200 group/btn disabled:opacity-30" 
                             title="Edit SKU"
                           >
                             <Edit2 size={12} strokeWidth={2.5} className="transition-transform group-hover/btn:scale-110" />
                           </button>
+                          
+                          {material.is_active ? (
+                            <button 
+                              onClick={() => handleDelete(material.id, false)} 
+                              className="w-8 h-8 flex items-center justify-center bg-slate-50 text-slate-500 hover:bg-slate-900 hover:text-white rounded-lg transition-all duration-300 shadow-sm group/arc" 
+                              title="Archive SKU"
+                            >
+                              <Archive size={12} strokeWidth={2.5} className="transition-transform group-hover/arc:scale-110" />
+                            </button>
+                          ) : (
+                            <button 
+                              onClick={() => handleRestore(material.id)} 
+                              className="w-8 h-8 flex items-center justify-center bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white rounded-lg transition-all duration-300 shadow-sm group/res" 
+                              title="Recover SKU"
+                            >
+                              <RotateCcw size={12} strokeWidth={2.5} className="transition-transform group-hover/res:scale-110" />
+                            </button>
+                          )}
+
                           <button 
-                            onClick={() => handleDelete(material.id)} 
+                            onClick={() => handleDelete(material.id, true)} 
                             className="w-8 h-8 flex items-center justify-center bg-rose-50/50 text-rose-500 hover:bg-rose-600 hover:text-white rounded-lg transition-all duration-300 shadow-sm shadow-rose-100 hover:shadow-rose-200 group/del" 
-                            title="Delete SKU"
+                            title="Permanent Purge"
                           >
                             <Trash2 size={12} strokeWidth={2.5} className="transition-transform group-hover/del:scale-110" />
                           </button>

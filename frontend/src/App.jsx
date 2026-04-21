@@ -9,7 +9,6 @@ import Dashboard from './pages/Dashboard';
 import Home from './pages/Home';
 import Leads from './pages/Leads';
 import Campaigns from './pages/Campaigns';
-import Campaigns2 from './pages/Campaigns2';
 import Quotations from './pages/Quotations';
 import Invoices from './pages/invoices';
 
@@ -39,16 +38,15 @@ function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/" element={
-              <DashboardLayout />
+            <DashboardLayout />
           }>
             <Route index element={<Dashboard />} />
             <Route path="home" element={<Home />} />
             <Route path="leads" element={<Leads />} />
             <Route path="campaigns" element={<Campaigns />} />
-            <Route path="campaigns2" element={<Campaigns2 />} />
             <Route path="quotations" element={<Quotations />} />
             <Route path="invoices" element={<Invoices />} />
-            
+
             {/* BOM/ERP Routes */}
             <Route path="materials" element={<MaterialMaster />} />
             <Route path="bom" element={<BOMManagementSimple />} />
@@ -57,7 +55,7 @@ function App() {
             <Route path="routing" element={<ProductionRouting />} />
             <Route path="costing" element={<CostingAnalysis />} />
             <Route path="production" element={<ProductionOrders />} />
-            
+
             {/* Admin Routes */}
             <Route path="admin/config" element={<ConfigurationMaster />} />
           </Route>
