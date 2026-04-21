@@ -830,9 +830,15 @@ def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm
     )
     
     bom_id = data.get("bom_id", "")
-    selections = data.get("selections", {}) or {} # {char_code: value_code}
+    selections_raw = data.get("selections", {}) or {} # {char_code: value_code}
     
-    # Resolve actual numeric id and type
+    # Normalize selections to uppercase keys and string values
+    selections = {str(k).strip().upper(): str(v).strip().upper() for k, v in selections_raw.items() if v}
+    
+    print(f"🔍 Resolving BOM components for ID={bom_id}")
+    print(f"   Selections: {selections}")
+
+    # ... (same logic for real_id and bom_type)
     real_id = None
     bom_type = "standard"
     if str(bom_id).startswith("hdr_"):
@@ -848,117 +854,99 @@ def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm
             raise HTTPException(400, "Invalid BOM ID format")
 
     def material_matches_selections(material, selections, db):
-        """Helper to check if a material is compatible with current selections"""
+        """
+        Robust characteristic matching.
+        Checked against:
+        1. Material.characteristic (string code/name)
+        2. MaterialCharacteristicValue (linked association)
+        """
         if not material or not selections:
             return True
             
         from app.models import GlobalCharacteristic, MaterialCharacteristicValue
             
-        # 1. Check v1 characteristics (characteristic label + characteristic_value string)
-        if material.characteristic:
-            char_key = None
-            # Try to match by label directly
-            if material.characteristic in selections:
-                char_key = material.characteristic
-            else:
-                # Try to map by getting GlobalCharacteristic name/code
-                # e.g. material.characteristic is "BAG-SIZE" (name), selections has "BS" (code)
-                gc = db.query(GlobalCharacteristic).filter(
-                    or_(GlobalCharacteristic.code == material.characteristic, 
-                        GlobalCharacteristic.name == material.characteristic)
-                ).first()
-                if gc and gc.code in selections:
-                    char_key = gc.code
-                elif gc and gc.name in selections:
-                    char_key = gc.name
+        # Helper to get normalized selection value by either code or name
+        def get_selection_val(char_name_or_code):
+            key = str(char_name_or_code).strip().upper()
+            if key in selections:
+                return selections[key]
             
-            if char_key:
-                target_val = str(selections[char_key]).strip().upper()
+            # Try to resolve char from DB to get alternative keys (name vs code)
+            gc = db.query(GlobalCharacteristic).filter(
+                or_(GlobalCharacteristic.code == char_name_or_code, 
+                    GlobalCharacteristic.name == char_name_or_code)
+            ).first()
+            if gc:
+                if gc.code.upper() in selections: return selections[gc.code.upper()]
+                if gc.name.upper() in selections: return selections[gc.name.upper()]
+            return None
+
+        # 1. Check v1 characteristics
+        if material.characteristic:
+            target_val = get_selection_val(material.characteristic)
+            if target_val:
                 mat_val = str(material.characteristic_value or "").strip().upper()
-                # If selection is made for this char, material MUST match if it has a value
                 if mat_val and mat_val != target_val:
                     return False
 
-        # 2. Check v2 characteristics (MaterialCharacteristicValue link)
-        # Fetch any char values for this material that are also in our selections (by code or name)
+        # 2. Check v2 characteristics
         mcvs = db.query(MaterialCharacteristicValue).join(GlobalCharacteristic).filter(
-            MaterialCharacteristicValue.material_id == material.id,
-            or_(
-                GlobalCharacteristic.code.in_(list(selections.keys())),
-                GlobalCharacteristic.name.in_(list(selections.keys()))
-            )
+            MaterialCharacteristicValue.material_id == material.id
         ).all()
         
         for mcv in mcvs:
-            char_code = mcv.characteristic.code
-            char_name = mcv.characteristic.name
-            
-            # Find which key is used in selections
-            target_val = selections.get(char_code) or selections.get(char_name)
+            # Check both code and name for the selection mapping
+            target_val = get_selection_val(mcv.characteristic.code) or get_selection_val(mcv.characteristic.name)
             if target_val:
-                target_val_str = str(target_val).strip().upper()
-                mat_val_str = str(mcv.value.value).strip().upper()
-                if mat_val_str != target_val_str:
+                mat_val = str(mcv.value.value).strip().upper()
+                if mat_val != target_val:
                     return False
                 
         return True
 
-    # ── HIERARCHICAL BOM (smp_) path ──────────────────────────────────────────
+    # ── HIERARCHICAL BOM path ────────────────────────────────────────────────
     if bom_type == "simple":
         from app.models import BOMSimple, BOMItem
-        bom_s = db.query(BOMSimple).filter(
-            BOMSimple.id == real_id, BOMSimple.is_active == True
-        ).first()
-        if not bom_s:
-            raise HTTPException(404, "BOM not found")
-        
-        # Fetch ALL items (both Assembly and Component) to maintain tree structure
-        all_items = db.query(BOMItem).filter(
-            BOMItem.bom_id == real_id
-        ).order_by(BOMItem.sequence).all()
+        all_items = db.query(BOMItem).filter(BOMItem.bom_id == real_id).order_by(BOMItem.sequence).all()
         
         filtered_items = []
-        # For hierarchical BOMs, we keep the assemblies but filter the components/sub-assemblies
-        # based on characteristics if needed.
         for item in all_items:
-            # 1. Check explicit characteristic_id (The "Slot" restriction)
+            # 1. Check explicit slot restriction
             if item.characteristic_id:
                 gc = db.query(GlobalCharacteristic).get(item.characteristic_id)
-                if gc and gc.code in selections:
-                    target_val = str(selections[gc.code]).strip().upper()
-                    # Check if item's material or name matches this specific target value
-                    if item.material:
-                        if not material_matches_selections(item.material, {gc.code: target_val}, db):
-                            continue # Skip this alternative
-                    elif item.name:
-                        # If it's an assembly slot, check name/description if applicable
-                        pass
+                if gc:
+                    gc_code = str(gc.code).strip().upper()
+                    if gc_code in selections:
+                        target_val = selections[gc_code]
+                        if item.material:
+                            if not material_matches_selections(item.material, {gc_code: target_val}, db):
+                                continue 
             
-            # 2. General Material compatibility check
+            # 2. General compatibility
             if item.material and not material_matches_selections(item.material, selections, db):
                 continue
                 
             filtered_items.append(item)
 
-        res_items = filtered_items if selections else all_items
+        print(f"   ✅ Hierarchical resolution: {len(filtered_items)} of {len(all_items)} components kept")
         
         return {
             "components": [
                 {
                     "id": c.id, "sequence": c.sequence, "component_id": c.material_id,
-                    "parent_id": c.parent_id,
-                    "item_type": c.item_type,
+                    "parent_id": c.parent_id, "item_type": c.item_type,
                     "name": c.material.name if c.material else (c.name or "Unnamed Assembly"),
                     "code": c.material.code if c.material else "",
                     "quantity": c.quantity, "uom": c.uom or "PC",
                     "unit_cost": c.unit_cost or (c.material.standard_cost if c.material else 0) or 0,
                     "notes": c.engineering_notes, "is_optional": c.is_optional,
-                } for c in res_items
+                    "characteristic_value": c.material.characteristic_value if c.material else None,
+                    "characteristic_code": c.material.characteristic if c.material else None
+                } for c in filtered_items
             ],
             "matched_variant": None,
-            "note": f"Filtered {len(res_items)} of {len(all_items)} items"
+            "note": f"Filtered {len(filtered_items)} items"
         }
-
     # ── STANDARD BOM (hdr_) path ──────────────────────────────────────────────
     bom = db.query(BOMHeader).filter(
         BOMHeader.id == real_id, BOMHeader.is_active == True
@@ -973,19 +961,29 @@ def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm
             BOMSelectionVariant.bom_id == real_id,
             BOMSelectionVariant.is_active == True
         ).all()
+        
+        # Look for the best match (variant with most matching selections)
+        best_match = None
+        max_matches = -1
         for variant in all_variants:
-            v_sel = variant.selections or {}
-            # Match if all selection values provided by user match the variant's selections
-            if all(v_sel.get(k) == v for k, v in selections.items() if v):
-                matched_variant = variant
-                break
-    
+            v_sel = {str(k).upper(): str(v).upper() for k, v in (variant.selections or {}).items()}
+            # Variant matches if all its defined selections match the user's input
+            if all(selections.get(k) == v for k, v in v_sel.items()):
+                if len(v_sel) > max_matches:
+                    max_matches = len(v_sel)
+                    best_match = variant
+        matched_variant = best_match
+
     # Get components
     query = db.query(BOMComponent).filter(BOMComponent.bom_id == real_id)
     
-    if matched_variant:
-        # If variant found, only include items for THIS variant OR common items (variant_id is NULL)
-        query = query.filter(or_(BOMComponent.variant_id == matched_variant.id, BOMComponent.variant_id == None))
+    if selections:
+        if matched_variant:
+            # If variant found, only include items for THIS variant OR common items (variant_id is NULL)
+            query = query.filter(or_(BOMComponent.variant_id == matched_variant.id, BOMComponent.variant_id == None))
+        else:
+            # If selections provided but no variant found, ONLY show common items (exclude variant-specific items)
+            query = query.filter(BOMComponent.variant_id == None)
     
     all_comps = query.order_by(BOMComponent.sequence).all()
     
@@ -996,7 +994,9 @@ def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm
             continue
         filtered_comps.append(c)
 
-    res_comps = filtered_comps if selections else all_comps
+    res_comps = filtered_comps
+    
+    print(f"   ✅ Standard resolution: {len(res_comps)} of {len(all_comps)} components kept")
 
     return {
         "components": [
@@ -1015,7 +1015,7 @@ def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm
             "id": matched_variant.id, "variant_code": matched_variant.variant_code,
             "variant_name": matched_variant.variant_name, "selections": matched_variant.selections,
         } if matched_variant else None,
-        "note": f"Filtered {len(res_comps)} of {len(all_comps)} components" + (f" for variant {matched_variant.variant_code}" if matched_variant else "")
+        "note": f"Filtered {len(res_comps)} components"
     }
 
 

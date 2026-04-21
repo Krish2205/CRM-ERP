@@ -241,4 +241,18 @@ export const bomService = {
       return null;
     }
   },
+
+  // Resolve components based on characteristics (Standard or Hierarchical)
+  resolve_bom_components: async (bomId, selections) => {
+    try {
+      const response = await api.post('/boms/resolve-components', {
+        bom_id: bomId,
+        selections
+      });
+      return response.data;
+    } catch (err) {
+      console.error('Error resolving BOM components:', err);
+      throw err;
+    }
+  }
 };

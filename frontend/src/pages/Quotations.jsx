@@ -6,7 +6,8 @@ import {
   Plus, X, Pencil, Eye, Trash2, Download,
   Send, Copy, Receipt, Building2,
   CheckCircle2, Clock, XCircle, AlertCircle, TrendingUp,
-  ArrowUpRight, FileText, Layers, Package
+  ArrowUpRight, FileText, Layers, Package,
+  ChevronRight, ChevronDown
 } from "lucide-react";
 
 const API = "http://localhost:8000/api";
@@ -362,31 +363,37 @@ export default function Quotations() {
 
         {/* ── TABLE ──────────────────────────────────────────── */}
         <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <table className="w-full">
-            <thead className="bg-slate-50 border-b border-slate-200">
-              <tr className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                <th className="px-3 py-2">
+          <table className="w-full text-left border-collapse">
+            <thead className="bg-slate-50/80 border-b border-slate-200">
+              <tr className="text-xs font-bold text-slate-500 uppercase tracking-[0.1em]">
+                <th className="px-6 py-4 w-12">
                   <input type="checkbox"
                     checked={selectedQuotes.length === paginatedQuotes.length && paginatedQuotes.length > 0}
                     onChange={toggleSelectAll}
-                    className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 transition-all"
                   />
                 </th>
-                <th className="px-3 py-2">Invoice #</th>
-                <th className="px-3 py-2">Lead / Client</th>
-                <th className="px-3 py-2">Quote Ref</th>
-                <th className="px-3 py-2">Date</th>
-                <th className="px-3 py-2">Amount</th>
-                <th className="px-3 py-2">Status</th>
+                <th className="px-6 py-4">Invoice #</th>
+                <th className="px-6 py-4">Lead / Client</th>
+                <th className="px-6 py-4">Quote Ref</th>
+                <th className="px-6 py-4">Date</th>
+                <th className="px-6 py-4 text-right">Amount</th>
+                <th className="px-6 py-4">Status</th>
+                <th className="px-6 py-4 text-right pr-12">Registry</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {paginatedQuotes.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="px-6 py-16 text-center text-slate-400">
-                    {searchTerm || statusFilter !== "All" || leadFilter !== "All"
-                      ? "No quotations match your filters."
-                      : "No quotations yet. Create your first quotation to get started."}
+                  <td colSpan="8" className="px-12 py-24 text-center">
+                    <div className="max-w-xs mx-auto space-y-4 opacity-40">
+                       <FileText className="mx-auto text-slate-300" size={48} />
+                       <p className="text-sm font-medium text-slate-500">
+                        {searchTerm || statusFilter !== "All" || leadFilter !== "All"
+                          ? "No records match current parameters."
+                          : "Registry is empty. Initialize your first quotation."}
+                       </p>
+                    </div>
                   </td>
                 </tr>
               ) : paginatedQuotes.map(q => {
@@ -394,67 +401,71 @@ export default function Quotations() {
                 return (
                   <tr 
                     key={q.id} 
-                    onClick={() => {
-                      if (!q.is_active) return;
-                      openDetail(q.id);
-                    }}
-                    className={`transition-all group relative ${
+                    onClick={() => q.is_active && openDetail(q.id)}
+                    className={`group transition-all ${
                       q.is_active 
-                        ? "hover:bg-slate-50 cursor-pointer" 
-                        : "bg-slate-50 opacity-50 grayscale select-none"
+                        ? "hover:bg-slate-50/80 cursor-pointer" 
+                        : "bg-slate-50/50 opacity-60 grayscale select-none"
                     }`}
                   >
-                    {!q.is_active && (
-                      <div className="absolute inset-0 flex items-center justify-end px-4 z-10 pointer-events-none group-hover:pointer-events-auto opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            deleteQuote(q.id, true);
-                          }}
-                          className="p-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-200 transition-colors shadow-sm cursor-pointer"
-                          title="Permanently Delete"
-                        >
-                          <Trash2 size={18} />
-                        </button>
-                      </div>
-                    )}
-                    <td className="px-3 py-2">
+                    <td className="px-6 py-4" onClick={e => e.stopPropagation()}>
                       <input type="checkbox" checked={selectedQuotes.includes(q.id)}
                         onChange={() => toggleSelectQuote(q.id)}
-                        onClick={e => e.stopPropagation()}
-                        className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                        className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 transition-all"
                       />
                     </td>
-                    <td className="px-4 py-3 font-semibold text-indigo-600 cursor-pointer hover:text-indigo-700"
-                      onClick={() => openDetail(q.id)}>
-                      {q.quoteNumber}
+                    <td className="px-6 py-4">
+                      <span className="text-sm font-black text-indigo-600 hover:text-indigo-700 font-mono tracking-tight">{q.quoteNumber}</span>
                     </td>
-                    <td className="px-3 py-2">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-blue-500 flex items-center justify-center text-white text-xs font-semibold flex-shrink-0">
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-4">
+                        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-600 flex items-center justify-center text-white text-xs font-black shadow-lg shadow-indigo-100 flex-shrink-0">
                           {q.lead?.charAt(0).toUpperCase() || "?"}
                         </div>
                         <div>
-                          <div className="font-medium text-slate-900 text-sm">{q.lead || "—"}</div>
+                          <div className="text-sm font-bold text-slate-900 leading-none mb-1">{q.lead || "—"}</div>
                           {lead?.company && (
-                            <div className="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
+                            <div className="text-[10px] text-slate-400 font-black uppercase tracking-widest flex items-center gap-1.5">
                               <Building2 size={10} />{lead.company}
                             </div>
                           )}
                         </div>
                       </div>
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="px-6 py-4">
                       {q.campaign
-                        ? <span className="inline-flex px-2.5 py-1 text-xs font-medium rounded-lg bg-blue-50 text-blue-700">{q.campaign}</span>
-                        : <span className="text-slate-300 text-sm">—</span>}
+                        ? <span className="inline-flex px-3 py-1 text-[10px] font-black uppercase tracking-tight rounded-lg bg-blue-50 text-blue-600 border border-blue-100">{q.campaign}</span>
+                        : <span className="text-slate-300 font-bold">—</span>}
                     </td>
-                    <td className="px-4 py-3 text-sm text-slate-500">{fmtDate(q.createdAt)}</td>
-                    <td className="px-4 py-3 font-semibold text-slate-900">{fmt(q.total)}</td>
-                    <td className="px-3 py-2">
-                      <span className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full border ${getStatusColor(q.status)}`}>
-                        {getStatusIcon(q.status)}{q.status}
-                      </span>
+                    <td className="px-6 py-4">
+                       <span className="text-xs font-bold text-slate-500">{fmtDate(q.createdAt)}</span>
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                       <span className="text-sm font-black text-slate-900 tabular-nums tracking-tight">{fmt(q.total)}</span>
+                    </td>
+                    <td className="px-6 py-4">
+                        <span className={`inline-flex items-center gap-2 px-3 py-1.5 text-[10px] font-black uppercase tracking-widest rounded-full border shadow-sm transition-all group-hover:scale-105 ${getStatusColor(q.status)}`}>
+                          {getStatusIcon(q.status)}{q.status}
+                        </span>
+                    </td>
+                    <td className="px-6 py-4 text-right pr-12" onClick={e => e.stopPropagation()}>
+                      <div className="flex items-center justify-end gap-2.5">
+                        <button 
+                          onClick={() => openDetail(q.id)} 
+                          disabled={!q.is_active}
+                          className="w-8 h-8 flex items-center justify-center bg-indigo-50 text-indigo-500 hover:bg-indigo-600 hover:text-white rounded-lg transition-all duration-300 shadow-sm shadow-indigo-100 disabled:opacity-30 disabled:cursor-not-allowed group/btn" 
+                          title="View Details"
+                        >
+                          <Pencil size={12} strokeWidth={2.5} className="transition-transform group-hover/btn:scale-110" />
+                        </button>
+                        <button 
+                          onClick={() => deleteQuote(q.id, !q.is_active)} 
+                          className="w-8 h-8 flex items-center justify-center bg-rose-50 text-rose-500 hover:bg-rose-600 hover:text-white rounded-lg transition-all duration-300 shadow-sm shadow-rose-100 group/del" 
+                          title={q.is_active ? "Archive Quotation" : "Permanently Delete"}
+                        >
+                          <Trash2 size={12} strokeWidth={2.5} className="transition-transform group-hover/del:scale-110" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -522,7 +533,18 @@ function CreateModal({ form, setForm, leads, campaigns, boms, subtotal, taxAmoun
           {/* Lead & Campaign */}
           <div className="grid grid-cols-2 gap-5">
             <Field label="Lead" required>
-              <select value={form.leadId} onChange={e => setForm({ ...form, leadId: e.target.value })}
+              <select 
+                value={form.leadId} 
+                onChange={e => {
+                  const lid = e.target.value;
+                  const l = leads.find(x => String(x.id) === String(lid));
+                  setForm({ 
+                    ...form, 
+                    leadId: lid,
+                    contactPerson: l ? l.name : form.contactPerson,
+                    shippingAddress: l ? (l.companyAddress || "") : form.shippingAddress
+                  });
+                }}
                 className="w-full border border-slate-200 rounded-lg px-4 py-2.5 bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm">
                 <option value="">Select Lead</option>
                 {leads.map(l => (
@@ -576,11 +598,26 @@ function CreateModal({ form, setForm, leads, campaigns, boms, subtotal, taxAmoun
                 />
               </Field>
               <Field label="Contact Person">
-                <input type="text" value={form.contactPerson}
-                  onChange={e => setForm({ ...form, contactPerson: e.target.value })}
-                  placeholder="Name of recipient"
-                  className="w-full border border-slate-200 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm"
-                />
+                <div className="space-y-2">
+                  <select 
+                    className="w-full border border-slate-200 rounded-lg px-4 py-2 text-xs bg-white focus:ring-2 focus:ring-indigo-500 outline-none"
+                    value={selLead && form.contactPerson === selLead.name ? "lead" : "custom"}
+                    onChange={(e) => {
+                      if (e.target.value === "lead") setForm({ ...form, contactPerson: selLead?.name || "" });
+                      else setForm({ ...form, contactPerson: "" });
+                    }}
+                  >
+                    <option value="lead">Primary: {selLead?.name || "Select Lead first"}</option>
+                    <option value="custom">Add Another Contact / Custom...</option>
+                  </select>
+                  {(form.contactPerson !== selLead?.name || !selLead) && (
+                    <input type="text" value={form.contactPerson}
+                      onChange={e => setForm({ ...form, contactPerson: e.target.value })}
+                      placeholder="Enter contact name"
+                      className="w-full border border-slate-200 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm"
+                    />
+                  )}
+                </div>
               </Field>
             </div>
             <div className="grid grid-cols-2 gap-5">
@@ -613,11 +650,26 @@ function CreateModal({ form, setForm, leads, campaigns, boms, subtotal, taxAmoun
                 />
               </Field>
               <Field label="Shipping Address">
-                <textarea rows={2} value={form.shippingAddress}
-                  onChange={e => setForm({ ...form, shippingAddress: e.target.value })}
-                  placeholder="Leave empty if same as company address"
-                  className="w-full border border-slate-200 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm"
-                />
+                <div className="space-y-2">
+                  <select 
+                    className="w-full border border-slate-200 rounded-lg px-4 py-2 text-xs bg-white focus:ring-2 focus:ring-indigo-500 outline-none"
+                    value={selLead && form.shippingAddress === selLead.companyAddress ? "lead" : "custom"}
+                    onChange={(e) => {
+                      if (e.target.value === "lead") setForm({ ...form, shippingAddress: selLead?.companyAddress || "" });
+                      else setForm({ ...form, shippingAddress: "" });
+                    }}
+                  >
+                    <option value="lead">Use Lead Address: {selLead?.companyAddress ? (selLead.companyAddress.substring(0, 40) + "...") : "N/A"}</option>
+                    <option value="custom">Deliver to Custom Site / New Address...</option>
+                  </select>
+                  {(form.shippingAddress !== selLead?.companyAddress || !selLead) && (
+                    <textarea rows={2} value={form.shippingAddress}
+                      onChange={e => setForm({ ...form, shippingAddress: e.target.value })}
+                      placeholder="Enter site delivery address"
+                      className="w-full border border-slate-200 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm"
+                    />
+                  )}
+                </div>
               </Field>
             </div>
           </div>
@@ -641,7 +693,6 @@ function CreateModal({ form, setForm, leads, campaigns, boms, subtotal, taxAmoun
             />
           </Field>
 
-          {/* Notes */}
           <Field label="Notes & Terms">
             <textarea rows={3} value={form.notes}
               onChange={e => setForm({ ...form, notes: e.target.value })}
@@ -659,7 +710,7 @@ function CreateModal({ form, setForm, leads, campaigns, boms, subtotal, taxAmoun
 
         <ModalFoot>
           <button onClick={onClose} className="px-6 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-all">Cancel</button>
-          <button onClick={onSubmit} className="px-8 py-2.5 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl text-sm font-semibold shadow-lg hover:shadow-xl transition-all">Create Quotation</button>
+          <button onClick={onSubmit} className="px-8 py-2.5 bg-slate-800 text-white rounded-xl text-sm font-semibold shadow-md hover:bg-slate-900 hover:shadow-lg transition-all">Create Quotation</button>
         </ModalFoot>
       </ModalBox>
     </Overlay>
@@ -673,11 +724,9 @@ const buildTree = (items) => {
   if (!items || items.length === 0) return [];
   const map = {};
   const tree = [];
-
   items.forEach(item => {
     map[item.id] = { ...item, children: [] };
   });
-
   items.forEach(item => {
     if (item.parent_id && map[item.parent_id]) {
       map[item.parent_id].children.push(map[item.id]);
@@ -685,7 +734,6 @@ const buildTree = (items) => {
       tree.push(map[item.id]);
     }
   });
-
   return tree;
 };
 
@@ -705,7 +753,6 @@ function DetailModal({
   const lead     = leads?.find(l => String(l.id) === String(quote.leadId) || l.name === quote.lead);
   const campaign = campaigns?.find(c => c.name === quote.campaign);
  
-  // Local real-time calculations to avoid "stuck" valuation
   const localSubtotal = useMemo(() => {
     return (quote.items || []).reduce((s, i) => s + (i.quantity || 0) * (i.price || 0), 0);
   }, [quote.items]);
@@ -719,31 +766,34 @@ function DetailModal({
   }, [localSubtotal, localTaxAmount, quote.discount]);
 
   useEffect(() => {
-    // Auto-resolve components for existing items if they are missing
     const resolveAll = async () => {
       let changed = false;
       const updatedItems = await Promise.all((quote.items || []).map(async (it) => {
-        if (it.bom_id && (!it.components || it.components.length === 0)) {
+        const needsResolution = it.bom_id && (!it.components || it.components.length === 0 || tab === "bom");
+        if (needsResolution) {
           try {
-            // Fix: BOM Service expects prefixed IDs to distinguish Standard vs Hierarchical
             const fullBomId = (it.bom_type === "hierarchical" || it.bom_type === "Hierarchical") 
               ? `smp_${it.bom_id}` 
               : `hdr_${it.bom_id}`;
-
-            const res = await bomService.resolve_bom_components(fullBomId, it.characteristic_selections || {});
-            changed = true;
-            return { ...it, components: res.components || [] };
+            const res = await axios.post(`${API}/boms/resolve-components`, { 
+              bom_id: fullBomId, 
+              selections: it.characteristic_selections || {} 
+            });
+            const newComps = res.data.components || [];
+            if (JSON.stringify(it.components) !== JSON.stringify(newComps)) {
+              changed = true;
+              return { ...it, components: newComps };
+            }
           } catch (err) {
-            console.error("Resolution failed for", it.name, err);
-            return it;
+            console.error("Resolution failed", err);
           }
         }
         return it;
       }));
       if (changed) setQuote({ ...quote, items: updatedItems });
     };
-    if (quote.items) resolveAll();
-  }, [quote.id]);
+    if (quote.items && quote.items.length > 0) resolveAll();
+  }, [quote.id, tab]);
 
   const handleSave = () => {
     onUpdate(quote.id, quote);
@@ -751,134 +801,216 @@ function DetailModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center z-[110] p-4">
-      <div className="bg-white rounded-[2rem] w-full max-w-5xl shadow-2xl overflow-hidden max-h-[95vh] flex flex-col scale-in-center border border-white/20"
+    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-[110] p-4 font-sans">
+      <div className="bg-white rounded-[1.5rem] w-full max-w-6xl shadow-[0_20px_50px_rgba(0,0,0,0.1)] overflow-hidden max-h-[92vh] flex flex-col border border-slate-200"
         onClick={e => e.stopPropagation()}>
         
-        {/* Header - Minimalist Premium */}
-        <div className="px-10 py-10 border-b border-slate-50 flex items-start justify-between bg-white flex-shrink-0 relative">
-          <div className="absolute top-0 right-0 p-10">
-            <button onClick={onClose}
-              className="h-10 w-10 flex items-center justify-center rounded-full hover:bg-slate-50 text-slate-300 transition-all border border-slate-50">
-              <X size={20} />
-            </button>
-          </div>
-          <div className="flex gap-10 items-center">
-            <div className="w-16 h-16 bg-slate-50 border border-slate-100 rounded-2xl flex items-center justify-center text-indigo-600 shadow-sm transition-transform hover:scale-110">
-               <FileText size={24} strokeWidth={2.5} />
+        {/* Header Section */}
+        <div className="px-8 py-6 border-b border-slate-100 flex items-center justify-between bg-white flex-shrink-0 font-sans">
+          <div className="flex items-center gap-5">
+            <div className="w-12 h-12 bg-indigo-50 border border-indigo-100 rounded-xl flex items-center justify-center text-indigo-600 shadow-sm">
+               <FileText size={22} strokeWidth={2} />
             </div>
             <div>
-              <div className="flex items-center gap-4 mb-1">
-                <h2 className="text-4xl font-bold text-slate-900 tracking-tighter uppercase tabular-nums">{quote.quoteNumber}</h2>
-                <div className={`w-2 h-2 rounded-full ${quote.status === "Accepted" ? "bg-emerald-500" : "bg-indigo-500"} shadow-lg shadow-indigo-100`}></div>
+              <div className="flex items-center gap-3">
+                <h2 className="text-2xl font-display font-bold text-slate-900 tracking-tight">{quote.quoteNumber}</h2>
+                <span className={`px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-md border ${getStatusColor(quote.status)}`}>
+                  {quote.status}
+                </span>
               </div>
-              <div className="flex items-center gap-6 text-[9px] text-slate-400 font-semibold uppercase tracking-wider">
-                <span>Generated {fmtDate(quote.createdAt)}</span>
-                {quote.validUntil && <span>•</span>}
-                {quote.validUntil && <span className="text-amber-600">Expires {fmtDate(quote.validUntil)}</span>}
-              </div>
+              <p className="text-xs text-slate-500 font-medium mt-0.5">
+                Issued on {fmtDate(quote.createdAt)} • {quote.validUntil ? `Valid until ${fmtDate(quote.validUntil)}` : "No expiry set"}
+              </p>
             </div>
+          </div>
+          <div className="flex items-center gap-3">
+            {!editing && (
+              <button 
+                onClick={onPDF}
+                className="h-9 px-4 flex items-center gap-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-all shadow-sm"
+              >
+                <Download size={14} /> PDF
+              </button>
+            )}
+            <button onClick={onClose}
+              className="h-9 w-9 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-400 transition-all border border-slate-200">
+              <X size={18} />
+            </button>
           </div>
         </div>
 
-        {/* Tabs Bar */}
+        {/* Tab Navigation */}
         {!editing && (
-          <div className="px-10 border-b border-slate-100 flex gap-10 bg-white flex-shrink-0">
+          <div className="px-8 border-b border-slate-100 flex gap-8 bg-white flex-shrink-0">
             {[
-              { id: "details", label: "Configuration & Items", icon: <Layers size={14}/> },
-              { id: "bom", label: "Consolidated BOM", icon: <Package size={14}/> },
-              { id: "preview", label: "Professional Preview", icon: <FileText size={14}/> }
+              { id: "details", label: "Overview & Configuration", icon: <Layers size={14}/> },
+              { id: "bom", label: "Technical BOM Breakdown", icon: <Package size={14}/> },
+              { id: "preview", label: "Document Preview", icon: <Eye size={14}/> }
             ].map((t) => (
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
-                className={`py-5 text-[11px] font-bold uppercase tracking-wider border-b-2 transition-all flex items-center gap-2 ${
+                className={`py-4 text-[10px] font-bold uppercase tracking-widest border-b-2 transition-all ${
                   tab === t.id
-                    ? "border-indigo-600 text-indigo-600"
-                    : "border-transparent text-slate-400 hover:text-slate-600"
+                    ? "border-slate-900 text-slate-900"
+                    : "border-transparent text-slate-400 hover:text-slate-500"
                 }`}
               >
-                {t.icon}{t.label}
+                {t.label}
               </button>
             ))}
           </div>
         )}
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto p-10 bg-slate-50/30">
-          <div className="max-w-5xl mx-auto">
+        {/* Modal Body */}
+        <div className="flex-1 overflow-y-auto bg-slate-50/40">
+          <div className="max-w-6xl mx-auto p-8">
             {tab === "details" ? (
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-                {/* Left: General Info & Items */}
-                <div className="lg:col-span-2 space-y-10">
-                  <section className="p-10 border-b border-slate-50">
-                    <p className="text-[9px] font-bold text-indigo-500 uppercase tracking-wider mb-10">01. Quotation Specifics</p>
-                    <div className="grid grid-cols-2 gap-16">
-                        <Field label="Quotation Name">
-                          {editing 
-                            ? <input className="w-full border-b border-slate-200 py-2 focus:border-indigo-600 outline-none text-xl font-semibold bg-transparent transition-all" value={quote.name} onChange={e => setQuote({...quote, name: e.target.value})} />
-                            : <p className="text-3xl font-bold text-slate-900 tracking-tight">{quote.name || "Standard Proposal"}</p>
-                          }
-                        </Field>
-                        <Field label="Operational Status">
-                          {editing
-                            ? <select className="w-full border-b border-slate-200 py-2 focus:border-indigo-600 outline-none text-base font-semibold bg-transparent" value={quote.status} onChange={e => setQuote({...quote, status: e.target.value})}>
-                                <option>Draft</option><option>Sent</option><option>Accepted</option><option>Rejected</option><option>Archived</option>
-                              </select>
-                            : <div className="flex items-center gap-2 group cursor-default">
-                                <div className={`w-2.5 h-2.5 rounded-full ${quote.status === "Accepted" ? "bg-emerald-500" : "bg-indigo-500"}`}></div>
-                                <p className="text-sm font-bold text-slate-900 uppercase tracking-widest">{quote.status}</p>
-                              </div>
-                          }
-                        </Field>
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                {/* Left Side: General Info & Items */}
+                <div className="lg:col-span-8 space-y-8">
+                  
+                  {/* Section 01: Core Info */}
+                  <div className="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm">
+                    <div className="flex items-center justify-between mb-8">
+                      <h3 className="text-sm font-display font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2">
+                        <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
+                        Quotation Specifics
+                      </h3>
+                      {editing && (
+                        <span className="text-[10px] text-indigo-600 font-bold bg-indigo-50 px-2 py-0.5 rounded">EDIT MODE</span>
+                      )}
                     </div>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
+                      <Field label="Quotation Name">
+                        {editing 
+                          ? <input className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-indigo-600 focus:bg-white outline-none text-sm font-semibold transition-all" value={quote.name} onChange={e => setQuote({...quote, name: e.target.value})} />
+                          : <p className="text-xl font-display font-bold text-slate-900">{quote.name || "Enterprise Proposal"}</p>
+                        }
+                      </Field>
+                      <Field label="Operational Status">
+                        {editing
+                          ? <select className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-indigo-600 focus:bg-white outline-none text-sm font-semibold" value={quote.status} onChange={e => setQuote({...quote, status: e.target.value})}>
+                              <option>Draft</option><option>Sent</option><option>Accepted</option><option>Rejected</option><option>Archived</option>
+                            </select>
+                          : <div className="flex items-center gap-2">
+                              <div className={`w-2 h-2 rounded-full ${quote.status === "Accepted" ? "bg-emerald-500" : "bg-indigo-500"}`}></div>
+                              <p className="text-sm font-bold text-slate-900 uppercase tracking-tight">{quote.status}</p>
+                            </div>
+                        }
+                      </Field>
+                    </div>
+
                     {!editing && quote.notes && (
-                      <div className="mt-12 group">
-                        <p className="text-[9px] font-bold text-slate-300 uppercase tracking-widest mb-4">Internal Context</p>
-                        <p className="text-sm text-slate-500 font-medium leading-relaxed max-w-2xl border-l-2 border-slate-100 pl-6 group-hover:border-indigo-200 transition-all">{quote.notes}</p>
-                      </div>
-                    )}
-                  </section>
-
-                  <section className="p-10 border-b border-slate-50">
-                    <p className="text-[9px] font-bold text-indigo-500 uppercase tracking-wider mb-10">02. Commercial & Logistics</p>
-                    {editing ? (
-                      <div className="grid grid-cols-2 gap-10">
-                        <Field label="Reference"><input className="w-full border-b border-slate-100 py-1 transition-all focus:border-indigo-500 outline-none text-sm font-semibold" value={quote.referenceNumber || ""} onChange={e => setQuote({...quote, referenceNumber: e.target.value})} /></Field>
-                        <Field label="POC Name"><input className="w-full border-b border-slate-100 py-1 transition-all focus:border-indigo-500 outline-none text-sm font-semibold" value={quote.contactPerson || ""} onChange={e => setQuote({...quote, contactPerson: e.target.value})} /></Field>
-                        <Field label="Payment Terms">
-                          <select className="w-full border-b border-slate-100 py-1 outline-none text-sm font-semibold" value={quote.paymentTerms} onChange={e => setQuote({...quote, paymentTerms: e.target.value})}>
-                            <option>100% Advance</option><option>Net 30 Days</option><option>50/50 Advance/Dispatch</option>
-                          </select>
+                      <div className="mt-8 pt-8 border-t border-slate-50">
+                        <Field label="Client Mandate & Context">
+                          <p className="text-sm text-slate-600 font-medium leading-relaxed max-w-3xl italic">"{quote.notes}"</p>
                         </Field>
-                        <Field label="Incoterms"><input className="w-full border-b border-slate-100 py-1 transition-all focus:border-indigo-500 outline-none text-sm font-semibold" value={quote.deliveryTerms} onChange={e => setQuote({...quote, deliveryTerms: e.target.value})} /></Field>
-                        <Field label="Lead Time"><input className="w-full border-b border-slate-100 py-1 transition-all focus:border-indigo-500 outline-none text-sm font-semibold" value={quote.leadTime} onChange={e => setQuote({...quote, leadTime: e.target.value})} /></Field>
-                        <Field label="Destination"><textarea rows={1} className="w-full border-b border-slate-100 py-1 transition-all focus:border-indigo-500 outline-none text-sm font-semibold" value={quote.shippingAddress} onChange={e => setQuote({...quote, shippingAddress: e.target.value})} /></Field>
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-3 gap-y-12 gap-x-10">
-                        <Field label="Reference"><p className="text-base font-bold text-slate-800 tracking-tight">{quote.referenceNumber || "—"}</p></Field>
-                        <Field label="Authorized Contact"><p className="text-base font-bold text-slate-800 tracking-tight">{quote.contactPerson || "—"}</p></Field>
-                        <Field label="Payment Term"><p className="text-base font-bold text-indigo-600 tracking-tight">{quote.paymentTerms || "Standard"}</p></Field>
-                        <Field label="Incoterms"><p className="text-base font-bold text-slate-800 tracking-tight">{quote.deliveryTerms || "EXW"}</p></Field>
-                        <Field label="Delivery Window"><p className="text-base font-bold text-slate-800 tracking-tight font-mono">{quote.leadTime || "TBD"}</p></Field>
-                        {quote.shippingAddress && (
-                          <div className="col-span-3 pt-6">
-                            <Field label="Final Destination Site">
-                              <p className="text-xs text-slate-400 font-semibold uppercase border border-slate-100 p-4 rounded-xl inline-block group hover:border-indigo-100 transition-all">
-                                {quote.shippingAddress}
-                              </p>
-                            </Field>
-                          </div>
-                        )}
                       </div>
                     )}
-                  </section>
+                  </div>
 
-                  <section className="p-10">
-                    <p className="text-[9px] font-bold text-indigo-500 uppercase tracking-wider mb-10">03. Line Item Configuration</p>
+                  {/* Section 02: Logistics */}
+                  <div className="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm">
+                    <h3 className="text-sm font-display font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2 mb-8">
+                      <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
+                      Commercial & Logistics
+                    </h3>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                      <Field label="Client Reference">
+                        {editing 
+                          ? <input className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white" value={quote.referenceNumber || ""} onChange={e => setQuote({...quote, referenceNumber: e.target.value})} />
+                          : <p className="text-sm font-bold text-slate-800">{quote.referenceNumber || "—"}</p>
+                        }
+                      </Field>
+                      <Field label="Point of Contact">
+                        {editing 
+                          ? <div className="space-y-1.5">
+                              <select 
+                                className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-1.5 text-[10px] font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white outline-none"
+                                value={lead && quote.contactPerson === lead.name ? "lead" : "custom"}
+                                onChange={(e) => {
+                                  if (e.target.value === "lead") setQuote({ ...quote, contactPerson: lead?.name || "" });
+                                  else setQuote({ ...quote, contactPerson: "" });
+                                }}
+                              >
+                                <option value="lead">Primary: {lead?.name || "N/A"}</option>
+                                <option value="custom">Use Custom Contact...</option>
+                              </select>
+                              {(quote.contactPerson !== lead?.name || !lead) && (
+                                <input className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white outline-none" value={quote.contactPerson || ""} onChange={e => setQuote({...quote, contactPerson: e.target.value})} placeholder="Contact name" />
+                              )}
+                            </div>
+                          : <p className="text-sm font-bold text-slate-800">{quote.contactPerson || "—"}</p>
+                        }
+                      </Field>
+                      <Field label="Payment Terms">
+                        {editing 
+                          ? <select className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white" value={quote.paymentTerms} onChange={e => setQuote({...quote, paymentTerms: e.target.value})}>
+                              <option>100% Advance</option><option>Net 30 Days</option><option>50/50 Advance/Dispatch</option>
+                            </select>
+                          : <p className="text-sm font-bold text-indigo-600">{quote.paymentTerms || "Standard"}</p>
+                        }
+                      </Field>
+                      <Field label="Incoterms">
+                        {editing 
+                          ? <input className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white" value={quote.deliveryTerms} onChange={e => setQuote({...quote, deliveryTerms: e.target.value})} />
+                          : <p className="text-sm font-bold text-slate-800">{quote.deliveryTerms || "EXW"}</p>
+                        }
+                      </Field>
+                      <Field label="Lead Time">
+                        {editing 
+                          ? <input className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white" value={quote.leadTime} onChange={e => setQuote({...quote, leadTime: e.target.value})} />
+                          : <p className="text-sm font-bold text-slate-800 font-mono tracking-tight">{quote.leadTime || "TBD"}</p>
+                        }
+                      </Field>
+                      <Field label="Validity Date">
+                        {editing
+                          ? <input type="date" className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white" value={quote.validUntil} onChange={e => setQuote({...quote, validUntil: e.target.value})} />
+                          : <p className="text-sm font-bold text-slate-800">{quote.validUntil ? fmtDate(quote.validUntil) : "—"}</p>
+                        }
+                      </Field>
+                      <div className="col-span-3">
+                        <Field label="Destination Site">
+                          {editing 
+                            ? <div className="space-y-2">
+                                <select 
+                                  className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-1.5 text-[10px] font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white outline-none"
+                                  value={lead && quote.shippingAddress === lead.companyAddress ? "lead" : "custom"}
+                                  onChange={(e) => {
+                                    if (e.target.value === "lead") setQuote({ ...quote, shippingAddress: lead?.companyAddress || "" });
+                                    else setQuote({ ...quote, shippingAddress: "" });
+                                  }}
+                                >
+                                  <option value="lead">Registered: {lead?.companyAddress ? (lead.companyAddress.substring(0, 40) + "...") : "N/A"}</option>
+                                  <option value="custom">Specific Site / Custom...</option>
+                                </select>
+                                {(quote.shippingAddress !== lead?.companyAddress || !lead) && (
+                                  <textarea className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white outline-none" rows={2} value={quote.shippingAddress || ""} onChange={e => setQuote({...quote, shippingAddress: e.target.value})} placeholder="Site address" />
+                                )}
+                              </div>
+                            : quote.shippingAddress ? (
+                                <p className="text-xs text-slate-500 font-semibold leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-100">
+                                  {quote.shippingAddress}
+                                </p>
+                              ) : <p className="text-xs text-slate-400 italic">No specific site address provided</p>
+                          }
+                        </Field>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Section 03: Items */}
+                  <div className="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm">
+                    <h3 className="text-sm font-display font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2 mb-8">
+                      <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
+                      Itemized Bill of Materials
+                    </h3>
+                    
                     {editing ? (
-                      <div className="border border-slate-100 rounded-3xl p-8 bg-slate-50/50">
+                      <div className="rounded-xl border border-slate-100 p-6 bg-slate-50/30">
                         <LineItems 
                           items={quote.items || []} 
                           boms={boms}
@@ -888,161 +1020,213 @@ function DetailModal({
                         />
                       </div>
                     ) : (
-                      <div className="space-y-12">
+                      <div className="space-y-6">
                         {(quote.items || []).map((it, idx) => (
-                          <div key={idx} className="group">
-                            <div className="flex justify-between items-start mb-6">
-                              <div>
-                                <h4 className="text-xl font-bold text-slate-900 mb-1">{it.name}</h4>
-                                <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-widest">{it.matched_variant_code ? `Variant Specification: ${it.matched_variant_code}` : "Custom Parameters"}</p>
+                          <div key={idx} className="group p-5 rounded-xl border border-slate-100 hover:border-indigo-200 transition-all bg-white hover:bg-indigo-50/10">
+                            <div className="flex justify-between items-start">
+                              <div className="space-y-1">
+                                <h4 className="text-base font-display font-bold text-slate-900 leading-tight">{it.name}</h4>
+                                <div className="flex flex-wrap gap-2 items-center">
+                                  <span className="text-[9px] text-slate-400 font-bold uppercase tracking-widest">
+                                    {it.matched_variant_code ? `SKU: ${it.matched_variant_code}` : "Custom Config"}
+                                  </span>
+                                  {it.characteristic_selections && Object.keys(it.characteristic_selections).length > 0 && (
+                                    <div className="flex gap-1">
+                                      {Object.entries(it.characteristic_selections).slice(0, 3).map(([k, v]) => (
+                                        <span key={k} className="text-[8px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-500 font-semibold">{k}: {v}</span>
+                                      ))}
+                                      {Object.keys(it.characteristic_selections).length > 3 && <span className="text-[8px] text-slate-400">...</span>}
+                                    </div>
+                                  )}
+                                </div>
                               </div>
                               <div className="text-right">
-                                <p className="text-2xl font-bold text-indigo-600 tracking-tighter">{fmt(it.quantity * it.price)}</p>
-                                <p className="text-[9px] text-slate-400 font-semibold uppercase tracking-widest mt-1">{it.quantity} Unit(s) at {fmt(it.price)}</p>
+                                <p className="text-lg font-display font-bold text-indigo-600 tracking-tight">{fmt(it.quantity * it.price)}</p>
+                                <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">{it.quantity} Unit(s) @ {fmt(it.price)}</p>
                               </div>
                             </div>
-                            {it.components?.length > 0 && (
-                              <div className="pl-10 border-l border-slate-100 mt-6 pb-2">
-                                <ComponentTree tree={buildTree(it.components)} fmt={fmt} />
-                              </div>
-                            )}
                           </div>
                         ))}
                       </div>
                     )}
-                  </section>
+                  </div>
                 </div>
 
-                {/* Right: Client info & Summary */}
-                <div className="space-y-10">
-                   <section>
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-6">Client Relations</p>
-                      <div className="bg-white border border-slate-200 rounded-3xl p-8 shadow-sm space-y-6">
-                        <div className="flex items-center gap-4 mb-2">
-                           <div className="w-12 h-12 rounded-2xl bg-indigo-600 flex items-center justify-center text-white text-xl font-bold">
-                              {lead?.name?.charAt(0).toUpperCase() || "?"}
-                           </div>
-                           <div>
-                              <p className="text-base font-bold text-slate-900 leading-tight">{lead?.name || "Unlinked Client"}</p>
-                              <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider">{lead?.company || "Individual"}</p>
-                           </div>
-                        </div>
-                        <div className="space-y-3 pt-4 border-t border-slate-50">
-                           <ContactRow icon={<Building2 size={14}/>} label="Assoc. Campaign" value={campaign?.name || "Direct Sales"} />
-                           <ContactRow icon={<Receipt size={14}/>} label="Currency" value="Indian Rupee (INR)" />
-                        </div>
-                      </div>
-                   </section>
+                {/* Right Side: Sidebar */}
+                <div className="lg:col-span-4 space-y-8">
+                  {/* Client Information */}
+                  <div className="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm">
+                    <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-6">Partner Relations</h3>
+                    <div className="flex items-center gap-4 mb-6">
+                       <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-700 flex items-center justify-center text-white text-2xl font-display font-bold shadow-lg shadow-indigo-100">
+                          {lead?.name?.charAt(0).toUpperCase() || "?"}
+                       </div>
+                       <div>
+                          <p className="text-lg font-display font-bold text-slate-900 leading-none mb-1">{lead?.name || "Independent Client"}</p>
+                          <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider flex items-center gap-1.5">
+                            <Building2 size={12} className="text-slate-400"/>
+                            {lead?.company || "Public Inquiry"}
+                          </p>
+                       </div>
+                    </div>
+                    <div className="space-y-4 pt-6 border-t border-slate-50">
+                       <ContactRow icon={<Layers size={14}/>} label="Source Campaign" value={campaign?.name || "Direct / Organic"} />
+                       <ContactRow icon={<Receipt size={14}/>} label="Trade Currency" value="INR (₹)" />
+                    </div>
+                  </div>
 
-                   <section>
-                      <div className="flex items-center justify-between mb-8 px-2">
-                         <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Evaluation Total</p>
-                         <div className="h-[2px] flex-1 bg-slate-100 mx-6"></div>
-                      </div>
-                      <Summary 
-                        subtotal={localSubtotal} 
-                        taxAmount={localTaxAmount} 
-                        total={localTotal}
-                        tax={quote.tax} 
-                        discount={quote.discount}
-                        setTax={v => setQuote({ ...quote, tax: v })}
-                        setDiscount={v => setQuote({ ...quote, discount: v })}
-                        readOnly={!editing}
-                      />
-                   </section>
-
-                   {!editing && (
-                    <div className="flex flex-col gap-3 pt-6">
-                      <button onClick={onPDF} className="w-full py-5 bg-slate-900 text-white rounded-2xl font-bold flex items-center justify-center gap-3 hover:bg-slate-800 transition-all shadow-xl shadow-slate-100 group">
-                        <Download size={18}/> Download Official PDF
-                      </button>
-                      <div className="grid grid-cols-2 gap-3">
-                        <button onClick={() => onDuplicate(quote)} className="py-4 border border-slate-200 bg-white text-slate-500 rounded-2xl text-[11px] font-bold uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-slate-50 hover:text-slate-900 transition-all">
-                          <Copy size={14}/> Duplicate
-                        </button>
+                  {/* Summary & Valuation */}
+                  <div className="sticky top-8">
+                    <Summary 
+                      subtotal={localSubtotal} 
+                      taxAmount={localTaxAmount} 
+                      total={localTotal}
+                      tax={quote.tax} 
+                      discount={quote.discount}
+                      setTax={v => setQuote({ ...quote, tax: v })}
+                      setDiscount={v => setQuote({ ...quote, discount: v })}
+                      readOnly={!editing}
+                    />
+                    
+                    {!editing && (
+                      <div className="mt-8 space-y-3">
                         {quote.status === "Accepted" && (
-                          <button onClick={onConvert} className="py-4 bg-emerald-50 text-emerald-700 rounded-2xl text-[11px] font-bold uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-emerald-100 transition-all">
-                            <CheckCircle2 size={14}/> Invoice
+                          <button onClick={onConvert} className="w-full py-4 bg-emerald-600 text-white rounded-2xl font-bold flex items-center justify-center gap-3 hover:bg-emerald-700 transition-all shadow-xl shadow-emerald-100 group">
+                            <CheckCircle2 size={18}/> Generate Final Invoice
                           </button>
                         )}
+                        <div className="grid grid-cols-2 gap-3">
+                          <button onClick={() => onDuplicate(quote)} className="h-14 border border-slate-200 bg-white text-slate-600 rounded-2xl text-[10px] font-bold uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-slate-50 hover:text-slate-900 transition-all font-sans">
+                            <Copy size={16}/> Duplicate
+                          </button>
+                          <button onClick={() => onDelete(quote.id)} className="h-14 border border-red-100 bg-white text-red-400 rounded-2xl text-[10px] font-bold uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-red-50 hover:text-red-600 transition-all font-sans">
+                            <Trash2 size={16}/> Purge
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                   )}
+                    )}
+
+                    {editing && (
+                      <div className="mt-8 space-y-3">
+                        <button onClick={handleSave} className="w-full py-4 bg-slate-800 text-white rounded-2xl font-bold flex items-center justify-center gap-3 hover:bg-slate-900 shadow-lg shadow-slate-200 transition-all">
+                          Finalize Edits
+                        </button>
+                        <button onClick={() => setEditing(false)} className="w-full py-4 border border-slate-200 text-slate-500 rounded-2xl text-xs font-bold hover:bg-slate-50 transition-all">
+                          Cancel & Discard
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             ) : tab === "bom" ? (
-              <div className="p-10 space-y-12">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-8">
-                  <div>
-                    <h3 className="text-2xl font-bold text-slate-900">Manufacturing BOM Breakdown</h3>
-                    <p className="text-sm text-slate-500 mt-1">Consolidated view of all selected and resolved components across all line items.</p>
+              <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
+                <div className="p-10 space-y-12">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-8">
+                    <div>
+                      <h3 className="text-2xl font-display font-bold text-slate-900 tracking-tight">Technical Resolution</h3>
+                      <p className="text-xs text-slate-500 font-semibold uppercase tracking-widest mt-1 italic">Compiled BOM for Production Engineering</p>
+                    </div>
+                    <div className="flex gap-4">
+                       <div className="px-6 py-3 bg-slate-50 rounded-2xl border border-slate-100 flex flex-col items-end">
+                          <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">Items Resolved</p>
+                          <p className="text-xl font-display font-bold text-slate-900 leading-none">{quote.items?.length || 0}</p>
+                       </div>
+                       <div className="px-6 py-3 bg-slate-900 rounded-2xl flex flex-col items-end text-white">
+                          <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">Production Est.</p>
+                          <p className="text-xl font-display font-bold leading-none">{fmt(localSubtotal)}</p>
+                       </div>
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Total Component Valuation</p>
-                    <p className="text-2xl font-bold text-indigo-600 tracking-tighter">{fmt(localSubtotal)}</p>
-                  </div>
-                </div>
 
-                <div className="grid grid-cols-1 gap-10">
                   {(quote.items || []).map((it, idx) => (
-                    <div key={idx} className="border border-slate-100 rounded-3xl p-8 bg-slate-50/30">
-                      <div className="flex items-center gap-4 mb-8 border-b border-slate-100 pb-6">
-                        <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-400 font-bold">
-                          {idx + 1}
+                    <div key={idx} className="space-y-6">
+                      <div className="bg-slate-50/50 rounded-[2rem] border border-slate-100 p-8">
+                        <div className="flex items-center justify-between mb-8 pb-6 border-b border-white">
+                          <div className="flex items-center gap-4">
+                            <div className="w-12 h-12 rounded-xl bg-white border border-slate-100 flex items-center justify-center text-indigo-600 shadow-sm">
+                               <Package size={22} />
+                            </div>
+                            <div>
+                               <h4 className="text-lg font-display font-bold text-slate-900 leading-tight">{it.name}</h4>
+                               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5 font-mono">
+                                 UID: {it.material_code || "FG-GENERIC"} • {it.matched_variant_code || "BASE CONFIG"}
+                               </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-10">
+                             <div className="text-right">
+                                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">Resolution</p>
+                                <span className="px-2.5 py-0.5 bg-emerald-50 text-emerald-600 rounded-md text-[9px] font-black uppercase tracking-widest border border-emerald-100">Ready</span>
+                             </div>
+                             <div className="h-10 w-px bg-slate-200"></div>
+                             <div className="text-right">
+                                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">Batch Qty</p>
+                                <p className="text-xl font-display font-bold text-slate-900 leading-none">{it.quantity} <span className="text-[10px] font-medium text-slate-400">UoM</span></p>
+                             </div>
+                          </div>
                         </div>
-                        <div>
-                          <p className="text-lg font-bold text-slate-900">{it.name}</p>
-                          <p className="text-xs text-slate-500 font-medium uppercase tracking-widest">{it.matched_variant_code ? `Variant: ${it.matched_variant_code}` : "Standard Assembly"}</p>
-                        </div>
+
+                        {it.components?.length > 0 ? (
+                          <ComponentTree tree={buildTree(it.components)} fmt={fmt} />
+                        ) : (
+                          <div className="flex flex-col items-center justify-center py-20 bg-white rounded-3xl border border-dashed border-slate-200">
+                            <AlertCircle size={32} className="text-slate-300 mb-4" />
+                            <h5 className="text-lg font-display font-bold text-slate-900 mb-1 tracking-tight">Configuration Pending</h5>
+                            <p className="text-xs text-slate-400 max-w-sm text-center font-medium leading-relaxed">
+                              Run the component resolution to generate technical requirements for this item.
+                            </p>
+                          </div>
+                        )}
                       </div>
-                      {it.components?.length > 0 ? (
-                        <ComponentTree tree={buildTree(it.components)} fmt={fmt} />
-                      ) : (
-                        <p className="text-sm text-slate-400 italic">No BOM components linked or resolved for this item.</p>
-                      )}
                     </div>
                   ))}
                 </div>
               </div>
             ) : (
               /* Preview tab */
-              <div className="bg-slate-50 min-h-[900px] flex justify-center p-20 border-t border-slate-100">
-                <div className="bg-white w-[210mm] min-h-[297mm] shadow-[0_40px_100px_-20px_rgba(0,0,0,0.08)] p-20 flex flex-col scale-[0.85] origin-top ring-1 ring-slate-100/50">
-                   {/* PDF Simulation */}
-                   <div className="flex justify-between items-start border-b-4 border-slate-900 pb-10 mb-12">
+              <div className="bg-slate-100/50 min-h-[1000px] flex justify-center p-12 lg:p-24 rounded-3xl border border-slate-200">
+                <div className="bg-white w-[210mm] min-h-[297mm] shadow-[0_30px_70px_rgba(0,0,0,0.08)] p-20 flex flex-col origin-top ring-1 ring-slate-200/50">
+                   <div className="flex justify-between items-start border-b-[6px] border-slate-900 pb-12 mb-12">
                       <div>
-                        <h1 className="text-5xl font-bold text-slate-900 tracking-tighter uppercase mb-2">Quotation</h1>
-                        <p className="text-slate-400 font-semibold text-lg tracking-wider">{quote.quoteNumber}</p>
+                        <h1 className="text-5xl font-display font-bold text-slate-900 tracking-tightest uppercase mb-2">Quotation</h1>
+                        <p className="text-slate-400 font-bold text-xl tracking-tight font-sans">{quote.quoteNumber}</p>
                       </div>
                       <div className="text-right">
-                        <div className="w-16 h-16 bg-indigo-600 rounded-2xl ml-auto mb-4 flex items-center justify-center text-white text-3xl font-bold">B</div>
-                        <p className="text-2xl font-bold text-slate-900">BOPP Enterprise</p>
-                        <p className="text-xs text-slate-500 font-semibold uppercase tracking-widest">Manufacturing & CRM Solutions</p>
+                        <div className="w-20 h-20 bg-indigo-600 rounded-3xl ml-auto mb-6 flex items-center justify-center text-white text-4xl font-display font-bold shadow-xl shadow-indigo-100">B</div>
+                        <p className="text-2xl font-display font-bold text-slate-900 tracking-tight">BOPP Enterprise</p>
+                        <p className="text-xs text-slate-500 font-bold uppercase tracking-[0.2em]">Engineering Solutions</p>
                       </div>
                    </div>
 
                    <div className="grid grid-cols-2 gap-20 mb-16">
-                      <div>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-6 border-b border-slate-100 pb-2">Client Information</p>
-                        <p className="text-2xl font-bold text-slate-900 mb-2">{lead?.name || "Valued Client"}</p>
-                        <p className="text-lg font-semibold text-slate-600 mb-4">{lead?.company}</p>
-                        <div className="space-y-1 text-slate-500 font-medium">
-                           <p>{lead?.email}</p>
-                           <p>{lead?.phone}</p>
-                           <p className="text-xs mt-4 pt-4 border-t border-slate-50">{lead?.companyAddress}</p>
+                      <div className="space-y-8">
+                        <div className="space-y-4">
+                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100 pb-2">Client Information</p>
+                          <p className="text-3xl font-display font-bold text-slate-900 tracking-tight">{lead?.name || "Valued Prospect"}</p>
+                          <p className="text-lg font-semibold text-indigo-600 tracking-tight">{lead?.company}</p>
+                        </div>
+                        <div className="space-y-1.5 text-sm text-slate-500 font-medium leading-relaxed">
+                           <p className="flex items-center gap-2"> {lead?.email}</p>
+                           <p className="flex items-center gap-2"> {lead?.phone}</p>
+                           <div className="pt-6 mt-6 border-t border-slate-50 text-[11px] font-semibold text-slate-400 uppercase leading-relaxed tracking-tight">
+                              {lead?.companyAddress}
+                           </div>
                         </div>
                       </div>
-                      <div className="text-right">
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-6 border-b border-slate-100 pb-2">Reference & Dates</p>
-                        <div className="space-y-4">
-                           <div>
-                              <p className="text-xs font-semibold text-slate-400 uppercase">Issue Date</p>
-                              <p className="text-lg font-bold text-slate-900">{fmtDate(quote.createdAt)}</p>
-                           </div>
-                           <div>
-                              <p className="text-xs font-semibold text-slate-400 uppercase">Valid Until</p>
-                              <p className="text-lg font-bold text-indigo-600">{quote.validUntil ? fmtDate(quote.validUntil) : "30 Days from Issue"}</p>
-                           </div>
+                      <div className="text-right space-y-12">
+                        <div className="space-y-6">
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100 pb-2">Logistical References</p>
+                            <div className="grid grid-cols-1 gap-6">
+                              <div>
+                                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Issue Date</p>
+                                  <p className="text-lg font-display font-bold text-slate-900">{fmtDate(quote.createdAt)}</p>
+                              </div>
+                              <div>
+                                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Validity Period</p>
+                                  <p className="text-lg font-display font-bold text-indigo-600">{quote.validUntil ? fmtDate(quote.validUntil) : "30 Days from Issue"}</p>
+                              </div>
+                            </div>
                         </div>
                       </div>
                    </div>
@@ -1051,49 +1235,55 @@ function DetailModal({
                       <table className="w-full text-left">
                         <thead>
                           <tr className="border-b-2 border-slate-900">
-                            <th className="py-6 font-bold uppercase tracking-widest text-xs">Description</th>
-                            <th className="py-6 text-center font-bold uppercase tracking-widest text-xs">Quantity</th>
-                            <th className="py-6 text-right font-bold uppercase tracking-widest text-xs">Unit Cost</th>
-                            <th className="py-6 text-right font-bold uppercase tracking-widest text-xs">Extended</th>
+                            <th className="py-6 font-bold uppercase tracking-[0.2em] text-[10px]">Technical Scope</th>
+                            <th className="py-6 text-center font-bold uppercase tracking-[0.2em] text-[10px]">Qty</th>
+                            <th className="py-6 text-right font-bold uppercase tracking-[0.2em] text-[10px]">Unit Rate</th>
+                            <th className="py-6 text-right font-bold uppercase tracking-[0.2em] text-[10px]">Extension</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                           {(quote.items || []).map((it, idx) => (
                             <tr key={idx}>
-                              <td className="py-8">
-                                <p className="font-bold text-slate-900 text-lg mb-1">{it.name}</p>
-                                <p className="text-sm text-slate-400 leading-relaxed max-w-md">{it.description}</p>
+                              <td className="py-10">
+                                <p className="font-display font-bold text-slate-900 text-xl tracking-tight mb-2 uppercase">{it.name}</p>
+                                <p className="text-xs text-slate-400 leading-relaxed max-w-sm font-medium tracking-tight whitespace-pre-line">{it.description || "Fully engineered manufacturing solution based on technical specifications provided."}</p>
                               </td>
-                              <td className="py-8 text-center text-lg font-semibold text-slate-600">{it.quantity}</td>
-                              <td className="py-8 text-right text-lg font-semibold text-slate-600">{fmt(it.price)}</td>
-                              <td className="py-8 text-right text-xl font-bold text-slate-900">{fmt(it.quantity * it.price)}</td>
+                              <td className="py-10 text-center text-lg font-bold text-slate-800 font-mono tracking-tighter">{it.quantity}</td>
+                              <td className="py-10 text-right text-lg font-semibold text-slate-800">{fmt(it.price)}</td>
+                              <td className="py-10 text-right text-2xl font-display font-bold text-slate-900 tracking-tight">{fmt(it.quantity * it.price)}</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
                    </div>
 
-                   <div className="pt-12 border-t-4 border-slate-900 mt-12 flex justify-between items-start">
-                      <div className="max-w-xs">
-                         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-4">Terms & Conditions</p>
-                         <p className="text-[10px] text-slate-400 leading-relaxed uppercase tracking-tighter">
-                            Payment is due within 15 days of invoice date. All prices are inclusive of applicable taxes unless stated otherwise. Returns accepted for damaged goods only.
+                   <div className="pt-12 border-t-[6px] border-slate-900 mt-16 flex justify-between items-start">
+                      <div className="max-w-xs space-y-4">
+                         <p className="text-[10px] font-display font-bold text-slate-400 uppercase tracking-widest">Standards & Commitments</p>
+                         <p className="text-[9px] text-slate-400 leading-relaxed font-bold uppercase tracking-tight">
+                            Subject to technical verification. All disputes subject to local jurisdiction. Standard warranty of 12 months from deployment. Logistic terms based on Incoterms 2020.
                          </p>
                       </div>
-                      <div className="w-80 space-y-4">
-                        <div className="flex justify-between text-sm font-semibold text-slate-400 uppercase tracking-widest">
-                          <span>Subtotal</span><span>{fmt(subtotal)}</span>
-                        </div>
-                        <div className="flex justify-between text-sm font-semibold text-slate-400 uppercase tracking-widest">
-                          <span>Service Tax ({quote.tax}%)</span><span>{fmt(taxAmount)}</span>
-                        </div>
-                        {quote.discount > 0 && (
-                          <div className="flex justify-between text-sm font-semibold text-emerald-500 uppercase tracking-widest">
-                            <span>Promotional Discount</span><span>-{fmt(quote.discount)}</span>
+                      <div className="w-96 space-y-6">
+                        <div className="space-y-4">
+                          <div className="flex justify-between items-center text-xs font-bold text-slate-500 uppercase tracking-widest">
+                            <span>Composite Value</span>
+                            <span>{fmt(subtotal)}</span>
                           </div>
-                        )}
-                        <div className="flex justify-between pt-6 border-t-2 border-slate-100 font-bold text-slate-900 text-3xl tracking-tighter">
-                          <span>Total</span><span className="text-indigo-600">{fmt(total)}</span>
+                          <div className="flex justify-between items-center text-xs font-bold text-slate-500 uppercase tracking-widest">
+                            <span>Statutory Levies ({quote.tax}%)</span>
+                            <span>{fmt(taxAmount)}</span>
+                          </div>
+                          {quote.discount > 0 && (
+                            <div className="flex justify-between items-center text-xs font-bold text-emerald-600 uppercase tracking-widest">
+                              <span>Strategic Discount</span>
+                              <span>-{fmt(quote.discount)}</span>
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex justify-between pt-8 border-t-2 border-slate-100 items-baseline">
+                          <span className="text-xs font-black uppercase tracking-[0.3em] text-slate-400">Total</span>
+                          <span className="text-5xl font-display font-bold text-indigo-600 tracking-tightest">{fmt(total)}</span>
                         </div>
                       </div>
                    </div>
@@ -1103,33 +1293,20 @@ function DetailModal({
           </div>
         </div>
 
-        {/* Footer Actions */}
-        <div className="px-10 py-10 border-t border-slate-100 bg-white flex flex-wrap gap-4 items-center justify-between flex-shrink-0">
-          <div className="flex gap-6">
-            {editing ? (
-              <>
-                <button onClick={handleSave}
-                  className="px-12 py-5 bg-gradient-to-r from-indigo-700 to-blue-800 text-white rounded-[1.5rem] font-bold shadow-2xl shadow-indigo-200 hover:scale-[1.05] active:scale-95 transition-all">
-                  Commit All Changes
-                </button>
-                <button onClick={() => setEditing(false)}
-                  className="px-10 py-5 border-2 border-slate-100 bg-white rounded-[1.5rem] font-bold text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-all">
-                  Discard Edits
-                </button>
-              </>
-            ) : (
-              <>
-                <button onClick={() => setEditing(true)}
-                  className="px-12 py-5 bg-slate-900 border-2 border-slate-900 rounded-[1.5rem] font-bold text-white shadow-xl shadow-slate-200 hover:bg-slate-800 hover:scale-[1.05] active:scale-95 transition-all flex items-center gap-3">
-                  <Pencil size={20} /> Modify Configuration
-                </button>
-              </>
-            )}
-          </div>
-          {!editing && (
-            <button onClick={() => onDelete(quote.id)}
-              className="px-10 py-5 text-red-500 font-bold hover:bg-red-50 rounded-[1.5rem] transition-all flex items-center gap-3 group">
-              <Trash2 size={20} className="group-hover:rotate-12 transition-transform"/> Purge Record
+        {/* Action Footer */}
+        <div className="px-8 py-6 border-t border-slate-100 bg-white flex justify-end gap-3 flex-shrink-0">
+          {editing ? (
+            <>
+              <button onClick={() => setEditing(false)} className="px-6 py-3 border border-slate-200 text-slate-500 rounded-xl text-sm font-bold hover:bg-slate-50 transition-all">
+                Discard Changes
+              </button>
+              <button onClick={handleSave} className="px-10 py-3 bg-indigo-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-indigo-100 hover:bg-indigo-700 transition-all">
+                Commit Updates
+              </button>
+            </>
+          ) : (
+            <button onClick={() => setEditing(true)} className="px-8 py-3 bg-slate-900 text-white rounded-xl text-sm font-bold shadow-lg hover:bg-slate-800 transition-all flex items-center gap-2">
+              <Pencil size={16} /> Edit Quotation
             </button>
           )}
         </div>
@@ -1142,34 +1319,100 @@ function DetailModal({
    COMPONENT TREE RENDERER (Indented for Quotation)
 ═══════════════════════════════════════════════════════════ */
 function ComponentTree({ tree, fmt, level = 0 }) {
+  const [expanded, setExpanded] = useState(new Set(tree.map((_, i) => i)));
+
+  const toggle = (idx) => {
+    const next = new Set(expanded);
+    if (next.has(idx)) next.delete(idx);
+    else next.add(idx);
+    setExpanded(next);
+  };
+
   return (
-    <div className={`space-y-2 ${level > 0 ? "ml-6 border-l border-slate-100 pl-4 mt-2" : ""}`}>
-      {tree.map((node, i) => (
-        <div key={i} className="group">
-          <div className="flex items-center justify-between py-2 rounded-lg group-hover:bg-slate-50 transition-colors px-2">
-            <div className="flex items-center gap-3">
-              {node.item_type === "ASSEMBLY" ? (
-                <Layers size={14} className="text-orange-500 flex-shrink-0" />
-              ) : (
-                <Package size={14} className="text-blue-500 flex-shrink-0" />
-              )}
-              <div>
-                <span className={`text-sm ${node.item_type === "ASSEMBLY" ? "font-semibold text-slate-800" : "font-medium text-slate-600"}`}>
-                  {node.name}
-                </span>
-                {node.code && <span className="ml-2 text-[10px] text-slate-400 font-mono">[{node.code}]</span>}
+    <div className={`space-y-4 ${level > 0 ? "ml-8 border-l-2 border-slate-100 pl-6 mt-4" : ""}`}>
+      {tree.map((node, i) => {
+        const isExpanded = expanded.has(i);
+        const hasChildren = node.children && node.children.length > 0;
+        const isAssembly = node.item_type === "ASSEMBLY";
+
+        return (
+          <div key={i} className="group">
+            <div className={`flex items-center justify-between py-4 rounded-2xl transition-all duration-300 px-6 border ${isAssembly ? "bg-white border-slate-200 shadow-sm" : "bg-white/40 border-transparent hover:border-slate-200 hover:bg-white"}`}>
+              <div className="flex items-center gap-5 flex-1 min-w-0">
+                {/* Expand/Collapse Toggle */}
+                <div className="w-6 flex items-center justify-center">
+                  {hasChildren ? (
+                    <button 
+                      onClick={() => toggle(i)}
+                      className="p-1.5 hover:bg-slate-100 rounded-xl transition-colors text-slate-400 hover:text-indigo-600"
+                    >
+                      {isExpanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+                    </button>
+                  ) : <div className="w-2 h-2 rounded-full bg-slate-200" />}
+                </div>
+
+                {/* Icon */}
+                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm border ${isAssembly ? "bg-orange-50 text-orange-600 border-orange-100" : "bg-blue-50 text-blue-600 border-blue-100"}`}>
+                   {isAssembly ? <Layers size={22} /> : <Package size={22} />}
+                </div>
+
+                {/* Content */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-3 mb-0.5">
+                    <span className={`text-lg truncate ${isAssembly ? "font-black text-slate-900 tracking-tight" : "font-bold text-slate-700"}`}>
+                      {node.name}
+                    </span>
+                    <span className={`text-[9px] px-2.5 py-1 rounded-lg font-black uppercase tracking-wider border ${isAssembly ? "bg-orange-500 text-white border-orange-400" : "bg-slate-100 text-slate-500 border-slate-200"}`}>
+                      {isAssembly ? "Assembly" : "Component"}
+                    </span>
+
+                  </div>
+                  <div className="flex items-center gap-4">
+                    {node.code && (
+                      <p className="text-xs font-mono font-bold text-slate-400 tracking-tight uppercase px-1.5 py-0.5 bg-slate-50 rounded border border-slate-100">
+                        {node.code}
+                      </p>
+                    )}
+                    {/* Characteristic Badge */}
+                    {(node.characteristic_value || node.characteristic_code) && (
+                      <div className="flex items-center gap-1.5">
+                         <div className="w-1 h-1 rounded-full bg-indigo-400"></div>
+                         <span className="text-[10px] font-black text-indigo-500 uppercase tracking-widest bg-indigo-50/50 px-2 rounded">
+                            {node.characteristic_value || node.characteristic_code}
+                         </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Stats & Costs */}
+              <div className="flex items-center gap-10 pl-6 border-l border-slate-100">
+                {/* Quantity */}
+                <div className="text-right w-28">
+                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1 leading-none">Net Quantity</p>
+                  <p className="text-base font-black text-slate-900">
+                    <span className="text-indigo-600 mr-1">×</span>{node.quantity} <span className="text-[10px] font-bold text-slate-400 uppercase">{node.uom}</span>
+                  </p>
+                </div>
+
+                {/* Value */}
+                <div className="text-right w-36 hidden sm:block">
+                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1 leading-none">Resource Cost</p>
+                  <p className="text-base font-black text-indigo-600">{fmt(node.quantity * (node.unit_cost || 0))}</p>
+                </div>
               </div>
             </div>
-            <div className="flex items-center gap-6 text-sm">
-              <span className="font-semibold text-slate-700">×{node.quantity} <span className="text-[10px] font-medium text-slate-400">{node.uom}</span></span>
-              <span className="w-24 text-right font-bold text-slate-900">{fmt(node.quantity * node.unit_cost)}</span>
-            </div>
+
+            {/* Recursion for Children */}
+            {hasChildren && isExpanded && (
+              <div className="transition-all duration-300">
+                <ComponentTree tree={node.children} fmt={fmt} level={level + 1} />
+              </div>
+            )}
           </div>
-          {node.children && node.children.length > 0 && (
-            <ComponentTree tree={node.children} fmt={fmt} level={level + 1} />
-          )}
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -1328,7 +1571,7 @@ function BOMConfigurator({ bomId, boms, onComponentsResolved, onCancel }) {
           <button
             onClick={handleResolve}
             disabled={loading}
-            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-xl hover:bg-indigo-700 disabled:opacity-60 transition-all shadow-sm"
+            className="flex items-center gap-2 px-4 py-2 bg-slate-800 text-white text-sm font-semibold rounded-xl hover:bg-slate-900 disabled:opacity-60 transition-all shadow-sm"
           >
             {loading ? (
               <svg className="animate-spin h-3.5 w-3.5" fill="none" viewBox="0 0 24 24">
@@ -1582,7 +1825,7 @@ function LineItems({ items, updateItem, addItem, removeItem, readOnly, boms }) {
       ))}
       {!readOnly && (
         <button onClick={addItem}
-          className="w-full py-3 border-2 border-dashed border-indigo-200 rounded-xl text-indigo-600 font-semibold text-sm hover:border-indigo-400 hover:bg-indigo-50 transition-all">
+          className="w-full py-3 border-2 border-dashed border-slate-200 rounded-xl text-slate-600 font-semibold text-sm hover:border-slate-400 hover:bg-slate-50 transition-all">
           + Add Line Item
         </button>
       )}
@@ -1595,51 +1838,51 @@ function LineItems({ items, updateItem, addItem, removeItem, readOnly, boms }) {
 ═══════════════════════════════════════════════════════════ */
 function Summary({ subtotal, taxAmount, total, tax, discount, setTax, setDiscount, readOnly }) {
   return (
-    <div className="bg-slate-900 rounded-[2rem] p-8 space-y-6 shadow-2xl relative overflow-hidden group">
-      <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/10 rounded-full -mr-16 -mt-16 blur-2xl group-hover:bg-indigo-500/20 transition-all"></div>
+    <div className="bg-slate-50 border border-slate-200 rounded-[2.5rem] p-8 space-y-6 relative overflow-hidden group">
+      <div className="absolute top-0 right-0 w-32 h-32 bg-slate-100/50 rounded-full -mr-16 -mt-16 blur-2xl transition-all"></div>
       
       <div className="space-y-4 relative z-10">
-        <div className="flex justify-between items-center text-slate-400">
-          <span className="text-[10px] font-bold uppercase tracking-wider">Net Subtotal</span>
-          <span className="text-sm font-semibold text-slate-200">₹ {subtotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
+        <div className="flex justify-between items-center text-slate-500 border-b border-slate-100 pb-4">
+          <span className="text-[10px] font-bold uppercase tracking-widest">Net Subtotal</span>
+          <span className="text-base font-bold text-slate-800">₹ {subtotal.toLocaleString("en-IN", { minimumFractionDigits: 0 })}</span>
         </div>
   
         <div className="flex justify-between items-center">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Service Tax</span>
-          <div className="flex items-center gap-3">
+          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Statutory Tax</span>
+          <div className="flex items-center gap-4">
             {readOnly
-              ? <span className="text-sm font-semibold text-slate-200">{tax}%</span>
+              ? <span className="text-xs font-bold text-slate-800">{tax}%</span>
               : <div className="relative">
                   <input type="number" min="0" max="100" value={tax}
                     onChange={e => setTax(Number(e.target.value))}
-                    className="w-16 bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-right text-xs text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-16 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-right text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-500"
                   />
-                  <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[8px] text-slate-500 font-semibold">%</span>
+                  <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[8px] text-slate-400 font-semibold">%</span>
                 </div>}
-            <span className="text-[10px] font-semibold text-indigo-400">₹ {taxAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
+            <span className="text-xs font-bold text-slate-400">₹ {taxAmount.toLocaleString("en-IN", { minimumFractionDigits: 0 })}</span>
           </div>
         </div>
   
         <div className="flex justify-between items-center">
           <div className="flex flex-col">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Discount Adjust.</span>
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Strategic Discount</span>
           </div>
           {readOnly
-            ? <span className="text-sm font-semibold text-emerald-400">- ₹ {Number(discount).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
+            ? <span className="text-xs font-bold text-emerald-600">- ₹ {Number(discount).toLocaleString("en-IN", { minimumFractionDigits: 0 })}</span>
             : <div className="relative">
                 <input type="number" min="0" value={discount}
                   onChange={e => setDiscount(Number(e.target.value))}
-                  className="w-24 bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-right text-xs text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-24 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-right text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-500"
                 />
-                <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[8px] text-slate-500 font-semibold">₹</span>
+                <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[8px] text-slate-400 font-semibold">₹</span>
               </div>}
         </div>
       </div>
 
-      <div className="pt-6 border-t border-slate-800 relative z-10 flex flex-col items-end gap-1">
-        <span className="text-[9px] font-bold text-indigo-400 uppercase tracking-wider">Grand Final Valuation</span>
-        <span className="text-3xl font-bold text-white tracking-tighter shadow-indigo-500/20 drop-shadow-xl">
-          ₹ {total.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+      <div className="pt-8 border-t border-slate-200 relative z-10 flex flex-col items-end gap-1">
+        <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Grand Final Valuation</span>
+        <span className="text-4xl font-bold text-slate-900 tracking-tighter">
+          ₹ {total.toLocaleString("en-IN", { minimumFractionDigits: 0 })}
         </span>
       </div>
     </div>
