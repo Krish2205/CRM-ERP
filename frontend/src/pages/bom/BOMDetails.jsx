@@ -171,43 +171,52 @@ export default function BOMDetails() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 p-6">
-      <div className="max-w-full mx-auto space-y-6">
+    <div className="min-h-screen bg-[#fcfcfc] text-slate-900 font-sans antialiased p-6">
+      <div className="max-w-[1680px] mx-auto">
         
         {/* Header with Back Button */}
-        <div className="flex items-center gap-3 mb-6">
-          <button
-            onClick={() => navigate('/bom')}
-            className="p-2 hover:bg-white rounded-lg transition-colors"
-          >
-            <ArrowLeft size={20} className="text-slate-600" />
-          </button>
+        <div className="flex items-center justify-between mb-8 border-b border-slate-100 pb-6">
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => navigate('/bom')}
+              className="w-10 h-10 flex items-center justify-center bg-white border border-slate-200 rounded-xl hover:bg-slate-900 hover:text-white transition-all shadow-sm group"
+            >
+              <ArrowLeft size={18} className="transition-transform group-hover:-translate-x-1" />
+            </button>
+            <div>
+              <h1 className="text-xl font-bold tracking-tight text-slate-900">BOM Specification</h1>
+              <p className="text-[11px] text-slate-500 font-medium">BOM ID: {id} • Full Level Configuration</p>
+            </div>
+          </div>
           <button
             onClick={() => setShowSimulation(true)}
-            className="ml-auto px-4 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all flex items-center gap-2"
+            className="h-10 px-5 bg-indigo-600 text-white rounded-xl text-[11px] font-bold uppercase tracking-wider hover:bg-indigo-700 active:scale-95 transition-all flex items-center gap-2 shadow-lg shadow-indigo-100"
           >
-            <Calculator size={16} /> Cost Simulation
+            <Calculator size={16} strokeWidth={2.5} />
+            Simulation
           </button>
         </div>
 
         {/* ============================================ */}
         {/* LEVEL 1: FINISHED GOOD - Full Width */}
         {/* ============================================ */}
-        <div className="bg-white rounded-2xl border-2 border-indigo-200 p-6 shadow-lg">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center shadow-lg flex-shrink-0">
-              <Factory size={28} className="text-white" />
+        <div className="bg-white rounded-2xl border border-slate-200 p-8 shadow-[0_4px_20px_rgba(0,0,0,0.02)] mb-8">
+          <div className="flex items-center gap-6">
+            <div className="w-16 h-16 rounded-2xl bg-slate-900 flex items-center justify-center shadow-lg shadow-slate-200 flex-shrink-0">
+              <Factory size={32} className="text-white" />
             </div>
             <div className="flex-1">
-              <p className="text-sm font-semibold text-indigo-600 uppercase tracking-wider">Level 1: Finished Good (FG)</p>
-              <h1 className="text-3xl font-bold text-slate-900 mt-1">{bomHeader?.material_name}</h1>
-              <p className="text-slate-500 text-sm mt-1">
-                {bomHeader?.material_code}
-              </p>
+              <p className="text-[10px] font-black text-indigo-600 uppercase tracking-[0.2em]">Level 1: Output Matrix (FG)</p>
+              <h1 className="text-2xl font-black text-slate-900 mt-2 tracking-tight">{bomHeader?.material_name}</h1>
+              <div className="flex items-center gap-2 mt-1">
+                <span className="text-[11px] font-black text-indigo-600/70 font-mono tracking-tight bg-indigo-50 px-2 py-0.5 rounded-md">{bomHeader?.material_code}</span>
+                <div className="h-1 w-1 bg-slate-300 rounded-full" />
+                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{bomHeader?.uom} Basis</span>
+              </div>
             </div>
-            <div className="text-right">
-              <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Output Qty</p>
-              <p className="text-2xl font-bold text-indigo-600">{bomHeader?.quantity} {bomHeader?.uom}</p>
+            <div className="text-right bg-slate-50 px-8 py-4 rounded-2xl border border-slate-100">
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-1">Lot Size</p>
+              <p className="text-3xl font-black text-indigo-600 tabular-nums">{bomHeader?.quantity} <span className="text-sm font-black text-slate-300 ml-1">{bomHeader?.uom}</span></p>
             </div>
           </div>
         </div>
@@ -215,27 +224,18 @@ export default function BOMDetails() {
         {/* ============================================ */}
         {/* LEVEL 2 & 3: SIDE BY SIDE LAYOUT */}
         {/* ============================================ */}
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           {/* LEVEL 2: BOM TYPES - LEFT SIDEBAR */}
-          <div className="lg:col-span-1 bg-white rounded-2xl border-2 border-amber-200 p-6 shadow-lg h-fit">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between mb-4">
-                <p className="text-sm font-semibold text-amber-600 uppercase tracking-wider">Level 2: BOM Types</p>
-                <button
-                  onClick={() => {
-                    // TODO: Implement create BOM type modal
-                    console.log('Create BOM Type clicked');
-                  }}
-                  className="p-2 hover:bg-amber-50 rounded-lg transition-all"
-                  title="Create BOM Type"
-                >
-                  <Plus size={16} className="text-amber-600" />
+          <div className="lg:col-span-1">
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm h-fit">
+              <div className="flex items-center justify-between mb-6">
+                <p className="text-[10px] font-black text-amber-600 uppercase tracking-[0.2em]">Level 2: Variants</p>
+                <button className="w-8 h-8 flex items-center justify-center bg-amber-50 text-amber-600 hover:bg-amber-600 hover:text-white rounded-lg transition-all shadow-sm">
+                  <Plus size={14} strokeWidth={3} />
                 </button>
               </div>
               
-              {/* Variants as stacked rows in sidebar */}
-              <div className="space-y-2 max-h-96 overflow-y-auto">
-                {/* Component will render variants here */}
+              <div className="space-y-2">
                 <BOMComponentTypeSelector
                   materialId={bomHeader?.material_id}
                   onVariantSelected={handleVariantSelected}
@@ -250,57 +250,61 @@ export default function BOMDetails() {
           {/* LEVEL 3: COMPONENTS EDITOR - MAIN CONTENT AREA */}
           <div className="lg:col-span-3">
             {loadingVariant ? (
-              <div className="bg-white rounded-2xl border-2 border-emerald-200 p-12 text-center">
-                <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-                <p className="text-slate-600 font-medium">Loading BOM Type details...</p>
+              <div className="bg-white rounded-2xl border border-slate-200 p-24 text-center">
+                <div className="w-8 h-8 border-[3px] border-slate-100 border-t-indigo-500 rounded-full animate-spin mx-auto mb-4" />
+                <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.4em]">Fetching Variant Specs...</p>
               </div>
             ) : selectedVariantId && currentVariantData ? (
-          <div id="level-3-section" className="bg-white rounded-2xl border-2 border-emerald-200 p-6 shadow-lg space-y-6">
-            <div className="flex items-center justify-between">
+          <div id="level-3-section" className="bg-white rounded-2xl border border-slate-200 p-8 shadow-[0_4px_20px_rgba(0,0,0,0.02)] space-y-8">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-6">
               <div>
-                <p className="text-sm font-semibold text-emerald-600 uppercase tracking-wider">Level 3: Add / Edit Components</p>
-                <p className="text-xs text-emerald-600 mt-1">Variant ID: {selectedVariantId} • {currentVariantData.components?.length || 0} components</p>
+                <p className="text-[10px] font-black text-emerald-600 uppercase tracking-[0.2em]">Level 3: Component Engineering</p>
+                <div className="flex items-center gap-3 mt-2">
+                   <h2 className="text-lg font-black text-slate-900 uppercase">Variant-Iso Matrix</h2>
+                   <span className="px-2 py-0.5 bg-slate-900 text-white rounded text-[9px] font-black uppercase tracking-widest">{selectedVariantId}</span>
+                </div>
               </div>
               <button
-                onClick={() => {
-                  setSelectedVariantId(null);
-                  setActiveTab('editor');
-                }}
-                className="text-xs text-slate-500 hover:text-slate-700 underline"
+                onClick={() => setSelectedVariantId(null)}
+                className="text-[10px] font-black text-slate-400 hover:text-slate-900 uppercase tracking-[0.2em] transition-colors"
               >
-                Change BOM Type
+                Reset Context
               </button>
             </div>
 
             {/* Selected Variant Info Badge */}
-            <div className="bg-gradient-to-r from-emerald-50 to-green-50 border-2 border-emerald-200 rounded-xl p-4 flex items-start gap-3">
-              <div className="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center flex-shrink-0 font-bold text-sm">✓</div>
+            <div className="bg-indigo-50/50 border border-indigo-100 rounded-2xl p-6 flex items-start gap-4">
+              <div className="w-10 h-10 rounded-xl bg-white border border-indigo-100 text-indigo-600 flex items-center justify-center flex-shrink-0 shadow-sm">
+                <Package size={20} strokeWidth={2.5} />
+              </div>
               <div className="flex-1">
-                <p className="font-semibold text-emerald-900">Variant {selectedVariantId} Isolated Data</p>
-                <p className="text-sm text-emerald-700">All changes are <strong>isolated to this BOM Type only</strong>. Other variants are not affected. Data is fetched directly from the server for this variant.</p>
+                <p className="text-xs font-black text-indigo-900 uppercase tracking-tight">Isolated Configuration Active</p>
+                <p className="text-[11px] text-indigo-700/70 font-medium leading-relaxed mt-1">
+                  You are editing technical specifications for <strong className="text-indigo-900">Type {selectedVariantId}</strong>. All changes are strictly localized to this registry assembly.
+                </p>
               </div>
             </div>
             
             {/* Tabs with Icons */}
-            <div className="flex gap-2 overflow-x-auto border-b border-slate-200 pb-2">
+            <div className="flex gap-2 border-b border-slate-100 pb-4">
               {[
-                { id: 'editor', label: 'Component Editor', icon: Edit3 },
-                { id: 'tree', label: 'BOM Tree', icon: Package },
-                { id: 'revisions', label: 'Revision History', icon: Clock },
-                { id: 'costing', label: 'Costing Analysis', icon: Calculator },
+                { id: 'editor', label: 'Matrix Editor', icon: Edit3 },
+                { id: 'tree', label: 'Visual Tree', icon: Package },
+                { id: 'revisions', label: 'History', icon: Clock },
+                { id: 'costing', label: 'Valuation', icon: Calculator },
               ].map(tab => {
                 const Icon = tab.icon;
                 return (
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`px-4 py-2 rounded-lg font-semibold transition-all flex items-center gap-2 whitespace-nowrap border-b-2 ${
+                    className={`h-10 px-6 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all flex items-center gap-2 border ${
                       activeTab === tab.id
-                        ? 'text-indigo-600 border-indigo-600 bg-indigo-50'
-                        : 'text-slate-600 border-transparent hover:text-slate-900'
+                        ? 'bg-slate-900 text-white border-slate-900 shadow-lg shadow-slate-200'
+                        : 'bg-white text-slate-400 border-slate-200 hover:border-slate-400 hover:text-slate-600 shadow-sm'
                     }`}
                   >
-                    <Icon size={16} />
+                    <Icon size={14} strokeWidth={2.5} />
                     {tab.label}
                   </button>
                 );
@@ -308,10 +312,9 @@ export default function BOMDetails() {
             </div>
 
             {/* Tab Content */}
-            <div className="space-y-6">
+            <div className="space-y-10">
               {activeTab === 'editor' && bomHeader && (
                 <>
-                  {/* Characteristics Selection Section */}
                   <CharacteristicsSelector
                     bomId={bomHeader.id}
                     materialId={bomHeader.material_id}
@@ -328,7 +331,6 @@ export default function BOMDetails() {
                     }}
                   />
 
-                  {/* BOM Components Editor - Variant Specific */}
                   <BOMEditor
                     bomId={bomHeader.id}
                     bom={{
@@ -338,7 +340,6 @@ export default function BOMDetails() {
                     variantId={selectedVariantId}
                     onComponentsChanged={async (updatedComponents) => {
                       try {
-                        // Reload only this variant's data
                         const [updated, tree] = await Promise.all([
                           bomService.getBOMVariantComponents(id, selectedVariantId),
                           bomService.getBOMVariantTree(id, selectedVariantId)
@@ -362,46 +363,48 @@ export default function BOMDetails() {
 
               {activeTab === 'tree' && (
                 <>
-                  {/* Characteristics Display Section */}
                   <CharacteristicsDisplay 
                     characteristics={currentVariantData.characteristics}
                   />
 
-                  {/* BOM Tree - Already Filtered by Backend */}
                   {getFilteredBOMTree() ? (
-                    <div className="space-y-4">
-                      <div className="bg-blue-50 border-l-4 border-blue-500 p-4 rounded">
-                        <p className="text-sm text-blue-700">
-                          <strong>Variant {selectedVariantId} Component Tree:</strong> This tree contains only components linked to this specific BOM Type.
-                        </p>
+                    <div className="space-y-6">
+                      <div className="bg-slate-50 border border-slate-100 p-6 rounded-2xl">
+                         <div className="flex items-center gap-3">
+                            <div className="w-2 h-2 bg-indigo-500 rounded-full animate-pulse" />
+                            <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest leading-relaxed">
+                              Assembly {selectedVariantId} View: Displaying resolved hierarchy for selected classification.
+                            </p>
+                         </div>
                       </div>
                       <BOMTreeRenderer node={getFilteredBOMTree()} />
                     </div>
                   ) : (
-                    <div className="p-8 text-center text-slate-500">
-                      <p>No BOM tree data available for this variant.</p>
+                    <div className="p-24 text-center border-2 border-dashed border-slate-100 rounded-3xl">
+                      <Package size={48} className="text-slate-200 mx-auto mb-4" />
+                      <p className="text-[11px] font-black text-slate-400 uppercase tracking-[0.2em]">No Resolved Tree Data</p>
                     </div>
                   )}
                   
-                  {/* Cost Summary */}
                   {getFilteredBOMTree() && (
-                    <div className="bg-gradient-to-br from-indigo-50 to-blue-50 rounded-2xl p-6 border-2 border-indigo-200">
-                      <div className="flex items-center justify-between">
+                    <div className="bg-slate-900 rounded-2xl p-8 shadow-xl shadow-slate-200 relative overflow-hidden">
+                      <div className="flex items-center justify-between relative z-10">
                         <div>
-                          <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">
-                            Total Cost Rollup
+                          <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em] mb-4">
+                            Aggregated Context Cost
                           </h3>
-                          <div className="text-4xl font-bold text-indigo-900">
+                          <div className="text-4xl font-black text-white tabular-nums">
                             {formatCurrency(getFilteredBOMTree()?.extended_cost || 0)}
                           </div>
                         </div>
                         <div className="text-right">
-                          <p className="text-sm text-slate-600 mb-1">Level 0 Quantity</p>
-                          <p className="text-2xl font-bold text-slate-900">
-                            {getFilteredBOMTree()?.quantity || 0} {getFilteredBOMTree()?.uom}
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Registry Batch</p>
+                          <p className="text-2xl font-black text-white uppercase tracking-tight">
+                            {getFilteredBOMTree()?.quantity || 0} <span className="text-slate-500 text-sm">{getFilteredBOMTree()?.uom}</span>
                           </p>
                         </div>
                       </div>
+                      <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
                     </div>
                   )}
                 </>
@@ -416,16 +419,16 @@ export default function BOMDetails() {
               )}
 
               {activeTab === 'costing' && currentVariantData.bomTree && (
-                <div className="rounded-2xl p-6">
-                  <h3 className="text-lg font-bold text-slate-900 mb-4">Cost Analysis (Variant {selectedVariantId})</h3>
-                  <div className="grid grid-cols-2 gap-6">
-                    <div>
-                      <p className="text-sm text-slate-500 mb-2">Unit Cost</p>
-                      <p className="text-2xl font-bold text-indigo-600">{formatCurrency(currentVariantData.bomTree?.unit_cost || 0)}</p>
+                <div className="bg-white rounded-2xl border border-slate-100 p-8">
+                  <h3 className="text-[11px] font-black text-slate-400 uppercase tracking-[0.2em] mb-8">Assembly Valuation Metrics</h3>
+                  <div className="grid grid-cols-2 gap-12">
+                    <div className="space-y-2">
+                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Base Unit Valuation</p>
+                      <p className="text-3xl font-black text-slate-900 tabular-nums border-l-4 border-indigo-500 pl-4">{formatCurrency(currentVariantData.bomTree?.unit_cost || 0)}</p>
                     </div>
-                    <div>
-                      <p className="text-sm text-slate-500 mb-2">Extended Cost</p>
-                      <p className="text-2xl font-bold text-indigo-600">{formatCurrency(currentVariantData.bomTree?.extended_cost || 0)}</p>
+                    <div className="space-y-2">
+                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Full Batch Valuation</p>
+                      <p className="text-3xl font-black text-slate-900 tabular-nums border-l-4 border-emerald-500 pl-4">{formatCurrency(currentVariantData.bomTree?.extended_cost || 0)}</p>
                     </div>
                   </div>
                 </div>
@@ -433,11 +436,13 @@ export default function BOMDetails() {
             </div>
           </div>
             ) : (
-              <div className="bg-gradient-to-br from-slate-50 to-slate-100 rounded-2xl border-2 border-dashed border-slate-300 p-12 text-center">
-                <Package size={48} className="text-slate-400 mx-auto mb-4" />
-                <h3 className="text-xl font-bold text-slate-600 mb-2">Select a BOM Type</h3>
-                <p className="text-slate-500 max-w-md mx-auto">
-                  Choose a BOM Type from the left sidebar to view and edit its components. Each BOM Type has completely isolated component data.
+              <div className="bg-white rounded-3xl border-2 border-dashed border-slate-100 p-32 text-center">
+                <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-sm border border-slate-100">
+                   <Package size={32} className="text-slate-300" />
+                </div>
+                <h3 className="text-[13px] font-black text-slate-900 uppercase tracking-[0.2em] mb-3">Context Selection Required</h3>
+                <p className="text-[11px] text-slate-400 font-medium max-w-sm mx-auto leading-relaxed">
+                  Identify a BOM Type Registry from the left navigation matrix to resolve technical specification data for this Finished Good.
                 </p>
               </div>
             )}

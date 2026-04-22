@@ -71,9 +71,6 @@ class CRMQuotation(Base):
     status = Column(String(50), default="Draft")
     # Industrial Fields
     reference_number = Column(String(100), nullable=True) # Customer's inquiry/ref
-    payment_terms = Column(String(200), nullable=True)    # e.g. 50% Advance
-    delivery_terms = Column(String(200), nullable=True)   # Incoterms
-    lead_time = Column(String(100), nullable=True)        # Delivery timeline
     shipping_address = Column(Text, nullable=True)
     contact_person = Column(String(150), nullable=True)
     
@@ -82,7 +79,8 @@ class CRMQuotation(Base):
     tax = Column(Float, default=0)
     discount = Column(Float, default=0)
     total = Column(Float, default=0)
-    valid_until = Column(String(20))
+    valid_from = Column(String(20), nullable=True)
+    valid_to = Column(String(20), nullable=True)
     notes = Column(Text)
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)

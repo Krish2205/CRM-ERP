@@ -265,9 +265,8 @@ def get_single_quote(id: int, db: Session = Depends(get_crm_db)):
         "leadName": lead.name if lead else None, "campaignId": q.campaign_id,
         "campaignName": camp.name if camp else None, "status": q.status,
         "subtotal": q.subtotal, "tax": q.tax, "discount": q.discount, "total": q.total,
-        "validUntil": q.valid_until, "notes": q.notes, "createdAt": q.created_at.isoformat(),
-        "referenceNumber": q.reference_number, "paymentTerms": q.payment_terms,
-        "deliveryTerms": q.delivery_terms, "leadTime": q.lead_time,
+        "validFrom": q.valid_from, "validTo": q.valid_to, "notes": q.notes, "createdAt": q.created_at.isoformat(),
+        "referenceNumber": q.reference_number,
         "shippingAddress": q.shipping_address, "contactPerson": q.contact_person,
         "items": [{
             "id": i.id, "name": i.name, "description": i.description,
@@ -305,12 +304,10 @@ def create_quote(data: dict = Body(...), db: Session = Depends(get_crm_db)):
         lead_id=lead_id,
         campaign_id=campaign_id,
         status="Draft", 
-        valid_until=data.get("validUntil") if (data.get("validUntil") and str(data.get("validUntil")).strip() != "") else None, 
+        valid_from=data.get("validFrom") if (data.get("validFrom") and str(data.get("validFrom")).strip() != "") else None,
+        valid_to=data.get("validTo") if (data.get("validTo") and str(data.get("validTo")).strip() != "") else None,
         notes=data.get("notes") if data.get("notes") else None,
         reference_number=data.get("referenceNumber"),
-        payment_terms=data.get("paymentTerms"),
-        delivery_terms=data.get("deliveryTerms"),
-        lead_time=data.get("leadTime"),
         shipping_address=data.get("shippingAddress"),
         contact_person=data.get("contactPerson")
     )
@@ -387,14 +384,12 @@ def update_quote(id: int, data: dict = Body(...), db: Session = Depends(get_crm_
     else:
         q.campaign_id = None
 
-    q.valid_until = data.get("validUntil") if (data.get("validUntil") and str(data.get("validUntil")).strip() != "") else None
+    q.valid_from = data.get("validFrom") if (data.get("validFrom") and str(data.get("validFrom")).strip() != "") else None
+    q.valid_to = data.get("validTo") if (data.get("validTo") and str(data.get("validTo")).strip() != "") else None
     q.notes = data.get("notes") if data.get("notes") else None
     
     # Update Industrial Fields
     if "referenceNumber" in data: q.reference_number = data["referenceNumber"]
-    if "paymentTerms" in data: q.payment_terms = data["paymentTerms"]
-    if "deliveryTerms" in data: q.delivery_terms = data["deliveryTerms"]
-    if "leadTime" in data: q.lead_time = data["leadTime"]
     if "shippingAddress" in data: q.shipping_address = data["shippingAddress"]
     if "contactPerson" in data: q.contact_person = data["contactPerson"]
     
@@ -515,10 +510,8 @@ def get_quote_pdf(id: int, db: Session = Depends(get_crm_db)):
     terms_paras.append(Paragraph(f"<b>Quote #:</b> {q.quote_number}", styles['Normal']))
     terms_paras.append(Paragraph(f"<b>Date:</b> {q.created_at.strftime('%B %d, %Y')}", styles['Normal']))
     if q.reference_number: terms_paras.append(Paragraph(f"<b>Ref:</b> {q.reference_number}", styles['Normal']))
-    if q.valid_until: terms_paras.append(Paragraph(f"<b>Validity:</b> {q.valid_until}", styles['Normal']))
-    if q.lead_time: terms_paras.append(Paragraph(f"<b>Lead Time:</b> {q.lead_time}", styles['Normal']))
-    if q.payment_terms: terms_paras.append(Paragraph(f"<b>Payment:</b> {q.payment_terms}", styles['Normal']))
-    if q.delivery_terms: terms_paras.append(Paragraph(f"<b>Delivery:</b> {q.delivery_terms}", styles['Normal']))
+    if q.valid_from: terms_paras.append(Paragraph(f"<b>Valid From:</b> {q.valid_from}", styles['Normal']))
+    if q.valid_to: terms_paras.append(Paragraph(f"<b>Valid To:</b> {q.valid_to}", styles['Normal']))
 
     # Layout Top Section as a Table
     top_table = Table([[client_paras, terms_paras]], colWidths=[col_width, col_width])

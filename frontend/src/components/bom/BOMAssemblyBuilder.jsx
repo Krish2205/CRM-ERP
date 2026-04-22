@@ -191,7 +191,7 @@ export default function BOMAssemblyBuilder({ bomId, onClose }) {
           </div>
 
           {/* Actions */}
-          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+          <div className="flex items-center gap-1 transition-opacity flex-shrink-0">
             {node.is_assembly && (
               <button
                 onClick={() => {

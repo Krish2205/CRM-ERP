@@ -10,6 +10,8 @@ import {
   ChevronRight, ChevronDown, RotateCcw, Archive
 } from "lucide-react";
 
+import Modal from "../components/shared/Modal";
+
 const API = "http://localhost:8000/api";
 
 /* ═══════════════════════════════════════════════════════════
@@ -33,10 +35,10 @@ export default function Quotations() {
 
   const [form, setForm] = useState({
     leadId: "", campaignId: "", tax: 18, discount: 0,
-    validUntil: "", notes: "",
+    validFrom: new Date().toISOString().split('T')[0],
+    validTo: "", notes: "",
     referenceNumber: "", contactPerson: "",
-    paymentTerms: "100% Advance", deliveryTerms: "EXW - Ex Works",
-    leadTime: "2-4 Weeks", shippingAddress: "",
+    shippingAddress: "",
     items: [{ name: "", description: "", quantity: 1, price: 0 }],
   });
 
@@ -177,7 +179,8 @@ export default function Quotations() {
       setForm({
         leadId: o.leadId || "", campaignId: o.campaignId || "",
         tax: o.tax || 18, discount: o.discount || 0,
-        validUntil: "", notes: o.notes || "",
+        validFrom: new Date().toISOString().split('T')[0],
+        validTo: "", notes: o.notes || "",
         items: o.items.map(i => ({
           name: i.name, description: i.description,
           quantity: i.quantity, price: i.price,
@@ -336,8 +339,6 @@ export default function Quotations() {
       </div>
 
       <div className="max-w-[1600px] mx-auto p-6 space-y-6 pt-2">
-        {/* ── FILTERS ────────────────────────────────────────── */}
-
         {/* ── FILTERS ────────────────────────────────────────── */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-2 grid grid-cols-1 md:grid-cols-6 gap-2">
           <div className="md:col-span-2">
@@ -560,41 +561,44 @@ function CreateModal({ form, setForm, leads, campaigns, boms, subtotal, taxAmoun
   const selLead = leads.find(l => String(l.id) === String(form.leadId));
 
   return (
-    <Overlay onClose={onClose}>
-      <ModalBox>
-        <ModalHead title="Create New Quotation" onClose={onClose} />
-
-        <div className="p-8 overflow-y-auto flex-1 space-y-6">
-          {/* Lead & Campaign */}
-          <div className="grid grid-cols-2 gap-5">
-            <Field label="Lead" required>
-              <select
-                value={form.leadId}
-                onChange={e => {
-                  const lid = e.target.value;
-                  const l = leads.find(x => String(x.id) === String(lid));
-                  setForm({
-                    ...form,
-                    leadId: lid,
-                    contactPerson: l ? l.name : form.contactPerson,
-                    shippingAddress: l ? (l.companyAddress || "") : form.shippingAddress
-                  });
-                }}
-                className="w-full border border-slate-200 rounded-lg px-4 py-2.5 bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm">
-                <option value="">Select Lead</option>
-                {leads.map(l => (
-                  <option key={l.id} value={l.id}>{l.name}{l.company ? ` (${l.company})` : ""}</option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Campaign (Optional)">
-              <select value={form.campaignId} onChange={e => setForm({ ...form, campaignId: e.target.value })}
-                className="w-full border border-slate-200 rounded-lg px-4 py-2.5 bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm">
-                <option value="">No Campaign</option>
-                {campaigns.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-            </Field>
-          </div>
+    <Modal 
+      isOpen={true} 
+      onClose={onClose} 
+      title="Create New Quotation" 
+      subtitle="Commercial Projection & Configuration"
+      size="lg"
+    >
+      <div className="p-8 space-y-10">
+        {/* Lead & Campaign */}
+        <div className="grid grid-cols-2 gap-8">
+          <Field label="Lead Registry Entry" required>
+            <select
+              value={form.leadId}
+              onChange={e => {
+                const lid = e.target.value;
+                const l = leads.find(x => String(x.id) === String(lid));
+                setForm({
+                  ...form,
+                  leadId: lid,
+                  contactPerson: l ? l.name : form.contactPerson,
+                  shippingAddress: l ? (l.companyAddress || "") : form.shippingAddress
+                });
+              }}
+              className="w-full h-12 border border-slate-200 rounded-xl px-4 bg-slate-50 focus:ring-4 focus:ring-indigo-50 outline-none text-xs font-black text-slate-900 transition-all shadow-inner">
+              <option value="">SELECT LEAD...</option>
+              {leads.map(l => (
+                <option key={l.id} value={l.id}>{l.name}{l.company ? ` (${l.company})` : ""}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Commercial Campaign">
+            <select value={form.campaignId} onChange={e => setForm({ ...form, campaignId: e.target.value })}
+              className="w-full h-12 border border-slate-200 rounded-xl px-4 bg-slate-50 focus:ring-4 focus:ring-indigo-50 outline-none text-xs font-black text-slate-900 transition-all shadow-inner">
+              <option value="">NO ACTIVE CAMPAIGN</option>
+              {campaigns.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </Field>
+        </div>
 
           {/* Lead Preview */}
           {selLead && (
@@ -621,7 +625,7 @@ function CreateModal({ form, setForm, leads, campaigns, boms, subtotal, taxAmoun
             </div>
           )}
 
-          {/* Industrial Details Section */}
+        {/* Industrial Details Section */}
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 space-y-6">
             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Commercial & Logistics</p>
             <div className="grid grid-cols-2 gap-5">
@@ -656,34 +660,6 @@ function CreateModal({ form, setForm, leads, campaigns, boms, subtotal, taxAmoun
               </Field>
             </div>
             <div className="grid grid-cols-2 gap-5">
-              <Field label="Payment Terms">
-                <select value={form.paymentTerms} onChange={e => setForm({ ...form, paymentTerms: e.target.value })}
-                  className="w-full border border-slate-200 rounded-lg px-4 py-2.5 bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm">
-                  <option>100% Advance</option>
-                  <option>50% Advance, 50% Before Dispatch</option>
-                  <option>Net 30 Days</option>
-                  <option>Net 45 Days</option>
-                  <option>Against Delivery</option>
-                </select>
-              </Field>
-              <Field label="Delivery Terms (Incoterms)">
-                <select value={form.deliveryTerms} onChange={e => setForm({ ...form, deliveryTerms: e.target.value })}
-                  className="w-full border border-slate-200 rounded-lg px-4 py-2.5 bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm">
-                  <option>EXW - Ex Works</option>
-                  <option>FOB - Free On Board</option>
-                  <option>CIF - Cost, Insurance & Freight</option>
-                  <option>DAP - Delivered At Place</option>
-                </select>
-              </Field>
-            </div>
-            <div className="grid grid-cols-1 gap-5">
-              <Field label="Lead Time">
-                <input type="text" value={form.leadTime}
-                  onChange={e => setForm({ ...form, leadTime: e.target.value })}
-                  placeholder="e.g. 2-4 Weeks after PO confirmation"
-                  className="w-full border border-slate-200 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm"
-                />
-              </Field>
               <Field label="Shipping Address">
                 <div className="space-y-2">
                   <select
@@ -709,12 +685,18 @@ function CreateModal({ form, setForm, leads, campaigns, boms, subtotal, taxAmoun
             </div>
           </div>
 
-          {/* Valid Until */}
-          <div className="grid grid-cols-1 gap-5">
-            <Field label="Validity Period">
-              <input type="date" value={form.validUntil}
-                onChange={e => setForm({ ...form, validUntil: e.target.value })}
-                className="w-full border border-slate-200 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm"
+          {/* Validity Period */}
+          <div className="grid grid-cols-2 gap-5">
+            <Field label="Valid From">
+              <input type="date" value={form.validFrom}
+                onChange={e => setForm({ ...form, validFrom: e.target.value })}
+                className="w-full border border-slate-200 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm font-semibold"
+              />
+            </Field>
+            <Field label="Valid Until">
+              <input type="date" value={form.validTo}
+                onChange={e => setForm({ ...form, validTo: e.target.value })}
+                className="w-full border border-slate-200 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm font-semibold"
               />
             </Field>
           </div>
@@ -741,14 +723,13 @@ function CreateModal({ form, setForm, leads, campaigns, boms, subtotal, taxAmoun
             setTax={v => setForm({ ...form, tax: v })}
             setDiscount={v => setForm({ ...form, discount: v })}
           />
-        </div>
 
-        <ModalFoot>
-          <button onClick={onClose} className="px-6 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-all">Cancel</button>
-          <button onClick={onSubmit} className="px-8 py-2.5 bg-slate-800 text-white rounded-xl text-sm font-semibold shadow-md hover:bg-slate-900 hover:shadow-lg transition-all">Create Quotation</button>
-        </ModalFoot>
-      </ModalBox>
-    </Overlay>
+        <div className="flex gap-4 pt-8 border-t border-slate-100">
+          <button onClick={onClose} className="flex-1 h-14 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:text-slate-900 hover:bg-slate-50 transition-all">Dismiss</button>
+          <button onClick={onSubmit} className="flex-[2] h-14 bg-slate-900 text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-2xl shadow-slate-200 hover:bg-black active:scale-95 transition-all">Generate Quotation Profile</button>
+        </div>
+      </div>
+    </Modal>
   );
 }
 
@@ -830,49 +811,53 @@ function DetailModal({
     if (quote.items && quote.items.length > 0) resolveAll();
   }, [quote.id, tab]);
 
-  const handleSave = () => {
-    onUpdate(quote.id, quote);
-    setEditing(false);
-  };
-
   return (
-    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-[110] p-4 font-sans">
-      <div className="bg-white rounded-[1.5rem] w-full max-w-6xl shadow-[0_20px_50px_rgba(0,0,0,0.1)] overflow-hidden max-h-[92vh] flex flex-col border border-slate-200"
-        onClick={e => e.stopPropagation()}>
-
-        {/* Header Section */}
-        <div className="px-8 py-6 border-b border-slate-100 flex items-center justify-between bg-white flex-shrink-0 font-sans">
-          <div className="flex items-center gap-5">
-            <div className="w-12 h-12 bg-indigo-50 border border-indigo-100 rounded-xl flex items-center justify-center text-indigo-600 shadow-sm">
-              <FileText size={22} strokeWidth={2} />
-            </div>
-            <div>
-              <div className="flex items-center gap-3">
-                <h2 className="text-2xl font-display font-bold text-slate-900 tracking-tight">{quote.quoteNumber}</h2>
-                <span className={`px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-md border ${getStatusColor(quote.status)}`}>
-                  {quote.status}
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 font-medium mt-0.5">
-                Issued on {fmtDate(quote.createdAt)} • {quote.validUntil ? `Valid until ${fmtDate(quote.validUntil)}` : "No expiry set"}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            {!editing && (
-              <button
-                onClick={onPDF}
-                className="h-9 px-4 flex items-center gap-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-all shadow-sm"
-              >
-                <Download size={14} /> PDF
-              </button>
-            )}
-            <button onClick={onClose}
-              className="h-9 w-9 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-400 transition-all border border-slate-200">
-              <X size={18} />
+    <Modal 
+      isOpen={true} 
+      onClose={onClose} 
+      title={quote.quoteNumber || "Commercial Proposal"} 
+      subtitle={`Operational ID: ${quote.id} • Issued ${fmtDate(quote.createdAt)}`}
+      size="xl"
+      actions={
+        <div className="flex gap-2">
+          {!editing && (
+            <button
+              onClick={() => setEditing(true)}
+              className="h-12 px-6 bg-slate-900 text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-slate-200 hover:bg-slate-800 transition-all flex items-center gap-3"
+            >
+              <Pencil size={14} strokeWidth={3} /> Modify Parameters
             </button>
-          </div>
+          )}
+          <button
+            onClick={() => onPDF(quote.id)}
+            className="h-12 px-5 bg-white border border-slate-200 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] text-indigo-600 hover:bg-indigo-50 transition-all flex items-center gap-2 shadow-sm"
+          >
+            <Download size={14} strokeWidth={2.5} />
+          </button>
+          <button
+            onClick={() => onDuplicate(quote)}
+            className="h-12 px-5 bg-white border border-slate-200 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] text-slate-600 hover:bg-slate-50 transition-all flex items-center gap-2 shadow-sm"
+          >
+            <Copy size={14} strokeWidth={2.5} />
+          </button>
+          <button
+            onClick={() => onDelete(quote.id, false)}
+            className="h-12 px-5 bg-white border border-slate-200 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:text-slate-900 transition-all flex items-center gap-2 shadow-sm"
+          >
+            <Archive size={14} strokeWidth={2.5} />
+          </button>
+          <button
+            onClick={() => onDelete(quote.id, true)}
+            className="h-12 px-5 bg-white border border-rose-100 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] text-rose-500 hover:bg-rose-500 hover:text-white transition-all flex items-center gap-2 shadow-sm"
+          >
+            <Trash2 size={14} strokeWidth={2.5} />
+          </button>
         </div>
+      }
+    >
+      <div className="flex flex-col">
+
+        <div className="flex-1">
 
         {/* Tab Navigation */}
         {!editing && (
@@ -897,8 +882,8 @@ function DetailModal({
         )}
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto bg-slate-50/40 custom-scrollbar">
-          <div className="max-w-[1440px] mx-auto p-8">
+        <div className="flex-1 bg-slate-50/40">
+          <div className="max-w-6xl mx-auto p-4 lg:p-8">
             {tab === "details" ? (
               <div className="flex flex-col lg:flex-row gap-12 items-start relative">
                 {/* Left Side: General Info & Items */}
@@ -980,32 +965,19 @@ function DetailModal({
                           : <p className="text-sm font-bold text-slate-800">{quote.contactPerson || "—"}</p>
                         }
                       </Field>
-                      <Field label="Payment Terms">
+                      <Field label="Valid From">
                         {editing
-                          ? <select className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white" value={quote.paymentTerms} onChange={e => setQuote({ ...quote, paymentTerms: e.target.value })}>
-                            <option>100% Advance</option><option>Net 30 Days</option><option>50/50 Advance/Dispatch</option>
-                          </select>
-                          : <p className="text-sm font-bold text-indigo-600">{quote.paymentTerms || "Standard"}</p>
+                          ? <input type="date" className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white" value={quote.valid_from || ""} onChange={e => setQuote({ ...quote, valid_from: e.target.value })} />
+                          : <p className="text-sm font-bold text-slate-800">{quote.valid_from || "—"}</p>
                         }
                       </Field>
-                      <Field label="Incoterms">
+                      <Field label="Valid To">
                         {editing
-                          ? <input className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white" value={quote.deliveryTerms} onChange={e => setQuote({ ...quote, deliveryTerms: e.target.value })} />
-                          : <p className="text-sm font-bold text-slate-800">{quote.deliveryTerms || "EXW"}</p>
+                          ? <input type="date" className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white" value={quote.valid_to || ""} onChange={e => setQuote({ ...quote, valid_to: e.target.value })} />
+                          : <p className="text-sm font-bold text-slate-800">{quote.valid_to || "—"}</p>
                         }
                       </Field>
-                      <Field label="Lead Time">
-                        {editing
-                          ? <input className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white" value={quote.leadTime} onChange={e => setQuote({ ...quote, leadTime: e.target.value })} />
-                          : <p className="text-sm font-bold text-slate-800 font-mono tracking-tight">{quote.leadTime || "TBD"}</p>
-                        }
-                      </Field>
-                      <Field label="Validity Date">
-                        {editing
-                          ? <input type="date" className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white" value={quote.validUntil} onChange={e => setQuote({ ...quote, validUntil: e.target.value })} />
-                          : <p className="text-sm font-bold text-slate-800">{quote.validUntil ? fmtDate(quote.validUntil) : "—"}</p>
-                        }
-                      </Field>
+                      <div className="col-span-1"></div>
                       <div className="col-span-3">
                         <Field label="Destination Site">
                           {editing
@@ -1219,7 +1191,7 @@ function DetailModal({
               </div>
             ) : (
               /* Preview tab */
-              <div className="bg-slate-100/50 min-h-[1000px] flex justify-center p-12 lg:p-24 rounded-3xl border border-slate-200">
+              <div className="bg-slate-100/50 min-h-[1000px] flex justify-center p-4 lg:p-12 rounded-3xl border border-slate-200 overflow-x-auto">
                 <div className="bg-white w-[210mm] min-h-[297mm] shadow-[0_30px_70px_rgba(0,0,0,0.08)] p-20 flex flex-col origin-top ring-1 ring-slate-200/50">
                   <div className="flex justify-between items-start border-b-[6px] border-slate-900 pb-12 mb-12">
                     <div>
@@ -1326,26 +1298,22 @@ function DetailModal({
             )}
           </div>
         </div>
+      </div>
 
-        {/* Action Footer */}
-        <div className="px-8 py-6 border-t border-slate-100 bg-white flex justify-end gap-3 flex-shrink-0">
-          {editing ? (
-            <>
-              <button onClick={() => setEditing(false)} className="px-6 py-3 border border-slate-200 text-slate-500 rounded-xl text-sm font-bold hover:bg-slate-50 transition-all">
+        {editing && (
+          <div className="px-10 py-6 border-t border-slate-100 bg-white/50 backdrop-blur-xl flex justify-end items-center flex-shrink-0">
+            <div className="flex w-full gap-4">
+              <button onClick={() => setEditing(false)} className="flex-1 px-6 py-4 border border-slate-200 text-slate-400 rounded-[1.25rem] text-[10px] font-black uppercase tracking-[0.2em] hover:bg-slate-50 transition-all">
                 Discard Changes
               </button>
-              <button onClick={handleSave} className="px-10 py-3 bg-indigo-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-indigo-100 hover:bg-indigo-700 transition-all">
-                Commit Updates
+              <button onClick={handleSave} className="flex-[2] px-10 py-4 bg-indigo-600 text-white rounded-[1.25rem] text-[10px] font-black uppercase tracking-[0.2em] shadow-2xl shadow-indigo-100 hover:bg-indigo-700 transition-all">
+                Commit Entry
               </button>
-            </>
-          ) : (
-            <button onClick={() => setEditing(true)} className="px-8 py-3 bg-slate-900 text-white rounded-xl text-sm font-bold shadow-lg hover:bg-slate-800 transition-all flex items-center gap-2">
-              <Pencil size={16} /> Edit Quotation
-            </button>
-          )}
-        </div>
+            </div>
+          </div>
+        )}
       </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -1976,37 +1944,4 @@ function PagBtn({ onClick, disabled, active, children }) {
   );
 }
 
-function Overlay({ onClose, children }) {
-  return (
-    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
-      {children}
-    </div>
-  );
-}
-
-function ModalBox({ children }) {
-  return (
-    <div className="bg-white rounded-3xl w-full max-w-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
-      {children}
-    </div>
-  );
-}
-
-function ModalHead({ title, onClose }) {
-  return (
-    <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-gradient-to-r from-slate-50 to-white flex-shrink-0">
-      <h2 className="text-xl font-bold text-slate-900">{title}</h2>
-      <button onClick={onClose} className="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
-        <X size={20} />
-      </button>
-    </div>
-  );
-}
-
-function ModalFoot({ children }) {
-  return (
-    <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3 flex-shrink-0">
-      {children}
-    </div>
-  );
-}
+/* REFETCH COMPONENTS FROM SHARED DIRECTORY */

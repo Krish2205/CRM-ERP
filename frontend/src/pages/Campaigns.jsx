@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
+import Modal from "../components/shared/Modal";
 import axios from "axios";
 import {
   Plus,
@@ -518,58 +519,35 @@ function CampaignModal({
   const [tab, setTab] = useState("overview");
 
   return (
-    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-[110] p-4">
-      <div 
-        className="bg-white rounded-3xl w-full max-w-3xl shadow-2xl overflow-hidden max-h-[95vh] flex flex-col scale-in-center"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-start justify-between bg-gradient-to-r from-slate-50 to-white flex-shrink-0">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white font-bold text-2xl shadow-lg shadow-indigo-100">
-              <Megaphone size={28} />
-            </div>
-            <div>
-              <h2 className="text-2xl font-bold text-slate-900">
-                {selectedCampaign ? formData.name || "Campaign Details" : "New Campaign"}
-              </h2>
-              <div className="flex items-center gap-2 mt-0.5">
-                <span className="text-indigo-600 font-bold text-xs uppercase tracking-wider">{formData.type || "General Campaign"}</span>
-                <span className="text-slate-300">•</span>
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border border-slate-200 bg-white`}>
-                  {formData.status}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            {selectedCampaign && !isEditing && (
-              <button
-                onClick={() => setIsEditing(true)}
-                className="bg-gradient-to-r from-indigo-600 to-blue-600 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg hover:shadow-xl transition-all flex items-center gap-2"
-              >
-                <Pencil size={14} />
-                Edit Campaign
-              </button>
-            )}
+    <Modal
+      isOpen={true}
+      onClose={() => setModalOpen(false)}
+      title={selectedCampaign ? (isEditing ? "Modify Strategy" : formData.name) : "Initiate Strategy"}
+      subtitle={selectedCampaign ? `Operational ID: ${selectedCampaign.id}` : "Commercial Pipeline Entry"}
+      size="lg"
+      actions={
+        <div className="flex gap-2">
+          {selectedCampaign && !isEditing && (
             <button
-              onClick={() => setModalOpen(false)}
-              className="h-10 w-10 flex items-center justify-center rounded-full hover:bg-slate-100 text-slate-400 transition-all"
+              onClick={() => setIsEditing(true)}
+              className="h-12 px-6 bg-slate-900 text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-slate-200 hover:bg-slate-800 transition-all flex items-center gap-3"
             >
-              <X size={20} />
+              <Pencil size={14} strokeWidth={3} /> Modify Strategy
             </button>
-          </div>
+          )}
         </div>
+      }
+    >
+      <div className="p-8">
 
         {/* Tabs Bar */}
         {selectedCampaign && !isEditing && (
-          <div className="px-8 border-b border-slate-100 flex gap-8 bg-white flex-shrink-0">
+          <div className="flex gap-8 border-b border-slate-100 mb-8 overflow-x-auto no-scrollbar">
             {["overview", "financials", "metrics"].map((t) => (
               <button
                 key={t}
                 onClick={() => setTab(t)}
-                className={`py-4 text-xs font-bold uppercase tracking-widest border-b-2 transition-all ${
+                className={`py-4 text-[10px] font-black uppercase tracking-[0.2em] transition-all border-b-2 ${
                   tab === t
                     ? "border-indigo-600 text-indigo-600"
                     : "border-transparent text-slate-400 hover:text-slate-600"
@@ -614,14 +592,22 @@ function CampaignModal({
                     placeholder="Campaign objectives..." />
                 </div>
 
-                <div className="flex gap-4 pt-6">
-                  <button onClick={saveCampaign} className="flex-1 bg-gradient-to-r from-indigo-600 to-blue-600 text-white py-4 rounded-2xl font-bold shadow-lg hover:shadow-xl transition-all">
-                    {selectedCampaign ? "Update Campaign" : "Launch Campaign"}
-                  </button>
-                  <button onClick={() => { if (!selectedCampaign) setModalOpen(false); else setIsEditing(false); }} className="px-8 py-4 text-slate-500 font-bold hover:text-slate-800 transition-colors">
-                    Cancel
-                  </button>
-                </div>
+                {(isEditing || !selectedCampaign) && (
+                  <div className="flex gap-4 pt-8 mt-8 border-t border-slate-100 items-center justify-end">
+                    <button
+                      onClick={() => {
+                        if (!selectedCampaign) setModalOpen(false);
+                        else setIsEditing(false);
+                      }}
+                      className="px-8 py-4 border border-slate-200 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:bg-slate-50 transition-all"
+                    >
+                      Discard Changes
+                    </button>
+                    <button onClick={saveCampaign} className="px-10 py-4 bg-indigo-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-2xl shadow-indigo-100 hover:bg-indigo-700 transition-all">
+                      {selectedCampaign ? "Commit Strategy" : "Launch Baseline"}
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="space-y-6">
@@ -680,11 +666,7 @@ function CampaignModal({
           </div>
         </div>
       </div>
-      <style dangerouslySetInnerHTML={{ __html: `
-        @keyframes scaleIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-        .scale-in-center { animation: scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
-      `}} />
-    </div>
+    </Modal>
   );
 }
 

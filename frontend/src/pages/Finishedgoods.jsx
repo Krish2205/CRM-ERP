@@ -5,6 +5,7 @@ import {
   Edit2, Trash2, Factory, Layers, DollarSign, TrendingUp,
   AlertCircle, Search, Filter, Download, Upload, Info,
 } from "lucide-react";
+import Modal from "../components/shared/Modal";
 
 const API = "http://localhost:8000/api";
 
@@ -323,154 +324,101 @@ function BOMTreeView({ item, depth, isRoot, onEdit }) {
   const hasChildren = item.components && item.components.length > 0;
 
   const levelColors = {
-    0: { bg: "from-slate-800 to-slate-700", text: "text-white", icon: "text-slate-300", badge: "bg-slate-600" },
-    1: { bg: "from-indigo-600 to-blue-600", text: "text-white", icon: "text-indigo-200", badge: "bg-indigo-500" },
-    2: { bg: "from-violet-600 to-purple-600", text: "text-white", icon: "text-violet-200", badge: "bg-violet-500" },
-    3: { bg: "from-amber-600 to-orange-600", text: "text-white", icon: "text-amber-200", badge: "bg-amber-500" },
+    0: { border: "border-slate-900", text: "text-slate-900", icon: "bg-slate-900 text-white", label: "ASSEMBLY" },
+    1: { border: "border-indigo-600", text: "text-indigo-600", icon: "bg-indigo-600 text-white", label: "COMPONENT" },
+    2: { border: "border-violet-600", text: "text-violet-600", icon: "bg-violet-600 text-white", label: "SUB-COMPONENT" },
+    3: { border: "border-amber-600", text: "text-amber-600", icon: "bg-amber-600 text-white", label: "PART" },
   };
 
   const colors = levelColors[Math.min(depth, 3)] || levelColors[3];
 
   return (
-    <div className={`${depth > 0 ? "ml-8 mt-4" : ""}`}>
+    <div className={`${depth > 0 ? "ml-12 mt-6 relative pl-8 border-l-2 border-slate-100" : ""}`}>
+      {depth > 0 && <div className="absolute top-8 left-0 w-8 h-0.5 bg-slate-100" />}
       
-      {/* Level Header */}
-      <div className={`bg-gradient-to-r ${colors.bg} rounded-t-2xl px-6 py-4 flex items-center justify-between shadow-lg ${!hasChildren || !expanded ? "rounded-b-2xl" : ""}`}>
-        <div className="flex items-center gap-3">
-          <div className={`w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center ${colors.icon}`}>
-            {isRoot ? <Package size={18} /> : <Factory size={18} />}
+      {/* Premium Industrial Level Header */}
+      <div className={`bg-white rounded-[2rem] p-6 flex items-center justify-between shadow-[0_4px_20px_rgba(0,0,0,0.03)] border-2 ${colors.border} transition-all hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)]`}>
+        <div className="flex items-center gap-6">
+          <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg ${colors.icon}`}>
+            {isRoot ? <Package size={20} strokeWidth={2.5} /> : <Layers size={20} strokeWidth={2.5} />}
           </div>
-          <div className="flex items-center gap-3">
-            <div>
-              <h3 className={`text-lg font-bold ${colors.text}`}>
-                LEVEL {depth} — {item.name?.toUpperCase()}
-              </h3>
-              <p className={`text-sm ${colors.icon} mt-0.5`}>
-                {item.materialType}: {item.code}
-                {item.bomNumber && ` • BOM: ${item.bomNumber}`}
-              </p>
+          <div>
+            <div className="flex items-center gap-3 mb-1">
+              <span className={`text-[9px] font-black uppercase tracking-[0.2em] px-2 py-0.5 rounded-md ${colors.icon}`}>{colors.label} • LVL {depth}</span>
+              <span className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em]">{item.materialType} • {item.code}</span>
             </div>
-            <span className={`${colors.badge} ${colors.text} px-3 py-1 rounded-full text-xs font-bold`}>
-              {item.materialType}
-            </span>
+            <h3 className="text-lg font-black text-slate-900 tracking-tight">{item.name?.toUpperCase()}</h3>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-4">
+          <div className="text-right mr-4 border-r border-slate-100 pr-6 hidden md:block">
+             <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1">Unit Valuation</p>
+             <p className="text-sm font-black text-slate-900 tabular-nums">₹{(item.totalCost || 0).toLocaleString("en-IN")}</p>
+          </div>
           {isRoot && onEdit && (
             <button
               onClick={onEdit}
-              className={`px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg transition-colors ${colors.text} text-sm font-semibold flex items-center gap-2`}
+              className="h-10 px-6 bg-slate-100 hover:bg-slate-900 hover:text-white rounded-xl transition-all text-[9px] font-black uppercase tracking-[0.2em] flex items-center gap-2"
             >
-              <Edit2 size={14} /> Edit BOM
+              <Edit2 size={13} strokeWidth={3} /> Re-Calculate
             </button>
           )}
           {hasChildren && (
             <button
               onClick={() => setExpanded(!expanded)}
-              className={`p-2 rounded-lg hover:bg-white/10 transition-colors ${colors.text}`}
+              className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-50 hover:bg-slate-100 transition-all text-slate-600"
             >
-              {expanded ? <ChevronDown size={20} /> : <ChevronRight size={20} />}
+              {expanded ? <ChevronDown size={20} strokeWidth={2.5} /> : <ChevronRight size={20} strokeWidth={2.5} />}
             </button>
           )}
         </div>
       </div>
 
-      {/* Level Content */}
-      {expanded && (
-        <div className="bg-white rounded-b-2xl shadow-sm border-x border-b border-slate-200 overflow-hidden">
-
-          {/* Product Image */}
-          {item.imageUrl && (
-            <div className="p-6 border-b border-slate-100">
-              <img src={item.imageUrl} alt={item.name} className="w-full max-w-md h-48 object-cover rounded-xl border border-slate-200" />
-            </div>
-          )}
-
-          {/* Components Table */}
-          {hasChildren && (
-            <div className="p-6">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider border-b-2 border-slate-200">
-                    <th className="pb-3">Material Code</th>
-                    <th className="pb-3">Component Name</th>
-                    <th className="pb-3">Qty</th>
-                    <th className="pb-3">UOM</th>
-                    <th className="pb-3">Scrap %</th>
-                    <th className="pb-3">Std Cost</th>
-                    <th className="pb-3">Ext Cost</th>
-                    <th className="pb-3">Type</th>
+      {/* Recursive Expansion */}
+      {expanded && hasChildren && (
+        <div className="mt-4 space-y-4">
+          <div className="bg-white/50 backdrop-blur-sm rounded-[2rem] border border-slate-100 p-8">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] border-b border-slate-100">
+                  <th className="pb-4">SKU Identity</th>
+                  <th className="pb-4">Nomenclature</th>
+                  <th className="pb-4 text-center">Config Qty</th>
+                  <th className="pb-4">UOM</th>
+                  <th className="pb-4 text-right">Ext. Valuation</th>
+                  <th className="pb-4 text-center">Type</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-50">
+                {item.components.map((comp) => (
+                  <tr key={comp.id} className="group hover:bg-white transition-all">
+                    <td className="py-4 font-mono text-[10px] font-bold text-indigo-600">{comp.code}</td>
+                    <td className="py-4 font-black text-slate-900 text-xs uppercase">{comp.name}</td>
+                    <td className="py-4 text-center">
+                      <span className="px-2 py-1 bg-slate-900 text-white rounded-md text-[10px] font-black tabular-nums">{comp.quantity}</span>
+                    </td>
+                    <td className="py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">{comp.uom}</td>
+                    <td className="py-4 text-right font-black text-slate-900 tabular-nums text-xs">
+                      ₹{((comp.standardCost || 0) * comp.quantity).toLocaleString("en-IN")}
+                    </td>
+                    <td className="py-4 text-center">
+                      <span className={`inline-flex px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-widest border ${
+                        comp.materialType === "RM" ? "bg-slate-50 text-slate-500 border-slate-200" :
+                        comp.materialType === "SF" ? "bg-indigo-50 text-indigo-600 border-indigo-100" :
+                        "bg-amber-50 text-amber-600 border-amber-100"
+                      }`}>
+                        {comp.materialType === "SF" ? "ASSEMBLY" : "COMPONENT"}
+                      </span>
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {item.components.map((comp) => {
-                    const extCost = (comp.standardCost || 0) * comp.quantity;
-                    return (
-                      <tr key={comp.id} className="hover:bg-slate-50 transition-colors">
-                        <td className="py-3.5 font-mono text-xs text-slate-600">{comp.code}</td>
-                        <td className="py-3.5 font-semibold text-slate-900">{comp.name}</td>
-                        <td className="py-3.5 font-mono font-bold text-indigo-600">{comp.quantity}</td>
-                        <td className="py-3.5 text-slate-600">{comp.uom}</td>
-                        <td className="py-3.5">
-                          {comp.scrapPercent > 0
-                            ? <span className="font-semibold text-amber-600">{comp.scrapPercent}%</span>
-                            : <span className="text-slate-400">—</span>}
-                        </td>
-                        <td className="py-3.5 text-slate-700 font-mono text-xs">
-                          ₹{(comp.standardCost || 0).toFixed(2)}
-                        </td>
-                        <td className="py-3.5 text-emerald-700 font-semibold font-mono text-xs">
-                          ₹{extCost.toFixed(2)}
-                        </td>
-                        <td className="py-3.5">
-                          <span className={`inline-flex px-2.5 py-1 rounded-lg text-xs font-semibold ${
-                            comp.materialType === "RM" ? "bg-slate-100 text-slate-700" :
-                            comp.materialType === "SF" ? "bg-blue-100 text-blue-700" :
-                            "bg-indigo-100 text-indigo-700"
-                          }`}>
-                            {comp.materialType}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-
-              {/* Output metrics */}
-              <div className="mt-4 flex items-center gap-6 text-sm">
-                {item.outputUOM && (
-                  <div className="flex items-center gap-2">
-                    <div className="w-1 h-5 bg-gradient-to-b from-pink-500 to-rose-500 rounded-full" />
-                    <span className="text-slate-600">Output UOM:</span>
-                    <span className="font-bold text-pink-600">{item.outputUOM}</span>
-                  </div>
-                )}
-                {item.outputQty && (
-                  <div className="flex items-center gap-2">
-                    <div className="w-1 h-5 bg-gradient-to-b from-blue-500 to-indigo-500 rounded-full" />
-                    <span className="text-slate-600">Output Qty:</span>
-                    <span className="font-bold text-blue-600">{item.outputQty}</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Process Scrap Notes */}
-              {item.processScrapNotes && (
-                <div className="mt-3 bg-amber-50 border border-amber-200 rounded-xl p-3 text-sm">
-                  <div className="flex items-center gap-2 mb-1">
-                    <AlertCircle size={14} className="text-amber-600" />
-                    <span className="font-bold text-amber-900">Process Scrap:</span>
-                  </div>
-                  <p className="text-amber-800 ml-5">{item.processScrapNotes}</p>
-                </div>
-              )}
-            </div>
-          )}
-
+                ))}
+              </tbody>
+            </table>
+          </div>
+          
           {/* Recursively render children */}
-          {hasChildren && item.components.map((child) =>
+          {item.components.map((child) =>
             child.components && child.components.length > 0 ? (
               <BOMTreeView key={child.id} item={child} depth={depth + 1} isRoot={false} />
             ) : null
@@ -610,22 +558,31 @@ function CreateMaterialModal({ onClose, onSuccess }) {
   };
 
   return (
-    <Modal title="Create New Material" onClose={onClose}>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
-          <Field label="Material Code *" required>
+    <Modal 
+      isOpen={true} 
+      onClose={onClose} 
+      title="Initialize Material SKU" 
+      subtitle="Registry Creation for Master Data Management"
+      size="lg"
+    >
+      <form onSubmit={handleSubmit} className="space-y-10">
+        <div className="grid grid-cols-2 gap-8">
+          <Field label="System Identity Code *" required>
             <input type="text" value={form.code}
               onChange={e => setForm({ ...form, code: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm"
-              required />
+              className="w-full h-12 border border-slate-200 rounded-xl px-4 bg-slate-50 focus:ring-4 focus:ring-indigo-50 outline-none text-xs font-black text-slate-900 transition-all shadow-inner"
+              required 
+              placeholder="e.g. FG-1002"
+            />
           </Field>
-          <Field label="Material Type *">
+          <Field label="Classification *">
             <select value={form.materialType}
               onChange={e => setForm({ ...form, materialType: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm">
-              <option value="RM">Raw Material</option>
-              <option value="SF">Semi-Finished</option>
-              <option value="FG">Finished Good</option>
+              className="w-full h-12 border border-slate-200 rounded-xl px-4 bg-slate-50 focus:ring-4 focus:ring-indigo-50 outline-none text-xs font-black text-slate-900 transition-all shadow-inner cursor-pointer"
+            >
+              <option value="RM">RAW MATERIAL (RM)</option>
+              <option value="SF">SEMI-FINISHED (SF)</option>
+              <option value="FG">FINISHED GOOD (FG)</option>
             </select>
           </Field>
         </div>
@@ -879,81 +836,101 @@ function CreateBOMModal({ materials, finishedGoods, onClose, onSuccess }) {
   };
 
   return (
-    <Modal title="Create BOM" onClose={onClose} wide>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-3 gap-4">
-          <Field label="Product (FG/SF) *" required>
+    <Modal 
+      isOpen={true} 
+      onClose={onClose} 
+      title="Define Assembly Structure" 
+      subtitle="Multi-Level Bill of Materials Configuration"
+      size="xl"
+    >
+      <form onSubmit={handleSubmit} className="space-y-10">
+        <div className="grid grid-cols-3 gap-8">
+          <Field label="Target Assembly SKU *" required>
             <select value={materialId} onChange={e => setMaterialId(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm" required>
-              <option value="">Select Material</option>
+              className="w-full h-12 border border-slate-200 rounded-xl px-4 bg-slate-50 focus:ring-4 focus:ring-indigo-50 outline-none text-xs font-black text-slate-900 transition-all shadow-inner cursor-pointer" 
+              required
+            >
+              <option value="">SELECT MATERIAL...</option>
               {finishedGoods.filter(m => !m.hasBOM).map(m => (
                 <option key={m.id} value={m.id}>{m.code} - {m.name}</option>
               ))}
             </select>
           </Field>
-          <Field label="Output Qty">
+          <Field label="Standard Yield Qty">
             <input type="number" step="0.01" value={outputQty}
               onChange={e => setOutputQty(Number(e.target.value))}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm" />
+              className="w-full h-12 border border-slate-200 rounded-xl px-4 bg-slate-50 focus:ring-4 focus:ring-indigo-50 outline-none text-xs font-black text-slate-900 transition-all shadow-inner" 
+            />
           </Field>
-          <Field label="Output UOM">
+          <Field label="Yield Basis UOM">
             <input type="text" value={outputUOM}
               onChange={e => setOutputUOM(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm" />
+              placeholder="e.g. KG/NOS"
+              className="w-full h-12 border border-slate-200 rounded-xl px-4 bg-slate-50 focus:ring-4 focus:ring-indigo-50 outline-none text-xs font-black text-slate-900 transition-all shadow-inner" 
+            />
           </Field>
         </div>
-        <Field label="Process Scrap Notes">
+
+        <Field label="Process Engineering Notes">
           <textarea rows={2} value={processScrapNotes}
             onChange={e => setProcessScrapNotes(e.target.value)}
-            placeholder="e.g., 2-3% edge trim, startup loss"
-            className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm" />
+            placeholder="Document startup loss, edge trim parameters, or specific environmental conditions..."
+            className="w-full p-4 border border-slate-200 rounded-xl bg-slate-50 focus:ring-4 focus:ring-indigo-50 outline-none text-xs font-medium text-slate-600 transition-all shadow-inner" 
+          />
         </Field>
 
-        <div className="border-t border-slate-200 pt-4">
-          <div className="flex items-center justify-between mb-3">
-            <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">BOM Components</label>
+        <div className="pt-6">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Component Resolution Matrix</h4>
+              <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest mt-1 italic">Define inputs for this assembly level</p>
+            </div>
             <button type="button" onClick={addItem}
-              className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 flex items-center gap-1">
-              <Plus size={14} /> Add Component
+              className="h-10 px-6 bg-slate-900 text-white rounded-xl text-[9px] font-black uppercase tracking-[0.2em] hover:bg-black transition-all flex items-center gap-2 shadow-lg shadow-slate-200">
+              <Plus size={14} strokeWidth={3} /> Integrate Component
             </button>
           </div>
 
-          <div className="space-y-2 max-h-64 overflow-y-auto">
+          <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
             {items.map((item, idx) => (
-              <div key={idx} className="grid grid-cols-12 gap-2 bg-slate-50 p-3 rounded-lg border border-slate-200">
-                <div className="col-span-4">
+              <div key={idx} className="grid grid-cols-12 gap-4 bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all group">
+                <div className="col-span-5">
+                  <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Component SKU</label>
                   <select value={item.componentId}
                     onChange={e => updateItem(idx, "componentId", e.target.value)}
-                    className="w-full px-2 py-1.5 border border-slate-300 rounded text-xs">
-                    <option value="">Select Component</option>
+                    className="w-full h-10 border border-slate-200 rounded-lg px-3 bg-slate-50 text-[11px] font-bold text-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <option value="">SELECT COMPONENT SKU...</option>
                     {materials.filter(m => m.materialType !== "FG").map(m => (
                       <option key={m.id} value={m.id}>{m.code} - {m.name}</option>
                     ))}
                   </select>
                 </div>
                 <div className="col-span-2">
-                  <input type="number" step="0.001" placeholder="Qty" value={item.quantity}
+                  <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Qty</label>
+                  <input type="number" step="0.001" placeholder="0.000" value={item.quantity}
                     onChange={e => updateItem(idx, "quantity", Number(e.target.value))}
-                    className="w-full px-2 py-1.5 border border-slate-300 rounded text-xs" />
+                    className="w-full h-10 border border-slate-200 rounded-lg px-3 bg-slate-50 text-[11px] font-black text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none" />
                 </div>
                 <div className="col-span-2">
+                  <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-2 block">UOM</label>
                   <select value={item.uom}
                     onChange={e => updateItem(idx, "uom", e.target.value)}
-                    className="w-full px-2 py-1.5 border border-slate-300 rounded text-xs">
+                    className="w-full h-10 border border-slate-200 rounded-lg px-3 bg-slate-50 text-[11px] font-bold text-slate-700 outline-none">
                     <option>KG</option><option>Meter</option><option>NOS</option>
                     <option>Liter</option><option>MT</option>
                   </select>
                 </div>
                 <div className="col-span-2">
-                  <input type="number" step="0.1" placeholder="Scrap %" value={item.scrapPercent}
+                  <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Scrap %</label>
+                  <input type="number" step="0.1" placeholder="0.0" value={item.scrapPercent}
                     onChange={e => updateItem(idx, "scrapPercent", Number(e.target.value))}
-                    className="w-full px-2 py-1.5 border border-slate-300 rounded text-xs" />
+                    className="w-full h-10 border border-slate-200 rounded-lg px-3 bg-slate-50 text-[11px] font-black text-amber-600 outline-none" />
                 </div>
-                <div className="col-span-2 flex items-center justify-end">
+                <div className="col-span-1 flex items-end justify-end">
                   {items.length > 1 && (
                     <button type="button" onClick={() => removeItem(idx)}
-                      className="text-red-500 hover:text-red-700 p-1">
-                      <Trash2 size={14} />
+                      className="w-10 h-10 flex items-center justify-center text-slate-300 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-all">
+                      <Trash2 size={16} strokeWidth={2.5} />
                     </button>
                   )}
                 </div>
@@ -962,14 +939,14 @@ function CreateBOMModal({ materials, finishedGoods, onClose, onSuccess }) {
           </div>
         </div>
 
-        <div className="flex gap-3 pt-4">
+        <div className="flex gap-4 pt-8 border-t border-slate-100">
           <button type="button" onClick={onClose}
-            className="flex-1 px-4 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-colors">
-            Cancel
+            className="flex-1 h-14 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:text-slate-900 hover:bg-slate-50 transition-all">
+            Dismiss
           </button>
           <button type="submit"
-            className="flex-1 px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl text-sm font-semibold shadow-lg hover:shadow-xl transition-all">
-            Create BOM
+            className="flex-[2] h-14 bg-slate-900 text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-2xl shadow-slate-200 hover:bg-black active:scale-95 transition-all">
+            Commit Assembly Structure
           </button>
         </div>
       </form>
@@ -1051,21 +1028,7 @@ function Field({ label, required, children }) {
   );
 }
 
-function Modal({ title, onClose, wide, children }) {
-  return (
-    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
-      <div className={`bg-white rounded-2xl shadow-2xl ${wide ? "max-w-4xl" : "max-w-2xl"} w-full max-h-[90vh] flex flex-col`}>
-        <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center flex-shrink-0">
-          <h2 className="text-xl font-bold text-slate-900">{title}</h2>
-          <button onClick={onClose} className="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
-            <X size={20} />
-          </button>
-        </div>
-        <div className="p-6 overflow-y-auto flex-1">{children}</div>
-      </div>
-    </div>
-  );
-}
+/* MODAL CORE REPLACED WITH SHARED COMPONENT */
 
 function countLevels(item, depth = 0) {
   if (!item.components || item.components.length === 0) return depth;
