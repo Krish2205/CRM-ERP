@@ -101,7 +101,7 @@ export function AddAssemblyModal({ isOpen, onClose, onAdd, parentName = null }) 
               onChange={(e) => setFormData({ ...formData, characteristic_id: e.target.value ? parseInt(e.target.value) : '' })}
               className="w-full h-12 px-4 bg-slate-50 border border-slate-200 rounded-xl text-xs font-black text-slate-900 outline-none cursor-pointer hover:border-slate-300 transition-colors"
             >
-              <option value="">-- NO LINK --</option>
+              <option value="">-- SELECT CHARACTERISTIC CODE --</option>
               {characteristics.map(char => (
                 <option key={char.id} value={char.id}>{char.code}</option>
               ))}

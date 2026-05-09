@@ -197,11 +197,15 @@ class BOMItem(Base):
         
     @property
     def characteristic(self):
-        return self.material.characteristic if self.material else None
+        if not self.material or not self.material.characteristic_values:
+            return None
+        return ", ".join([cv.characteristic.name for cv in self.material.characteristic_values if cv.characteristic])
         
     @property
     def characteristic_value(self):
-        return self.material.characteristic_value if self.material else None
+        if not self.material or not self.material.characteristic_values:
+            return None
+        return ", ".join([cv.value.name for cv in self.material.characteristic_values if cv.value])
 
     # Relationships
     parent = relationship(

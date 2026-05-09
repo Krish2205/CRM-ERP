@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import api from '../../services/api';
-import { Package, Plus, Edit2, Trash2, Search, Filter, Layers, Box, Zap, RotateCcw, Archive } from 'lucide-react';
+import { Package, Plus, Edit2, Trash2, Search, Filter, Layers, Box, Zap, RotateCcw, Archive, ChevronRight } from 'lucide-react';
 import { useMaterials } from '../../hooks/useMaterials';
 import Modal from '../../components/shared/Modal';
 import StatusBadge from '../../components/shared/StatusBadge';
@@ -13,6 +13,29 @@ export default function MaterialMaster() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [selectedMaterial, setSelectedMaterial] = useState(null);
+
+  const [availableCharacteristics, setAvailableCharacteristics] = useState([]);
+  const [characteristicClasses, setCharacteristicClasses] = useState([]);
+  const [loadingConfig, setLoadingConfig] = useState(false);
+
+  useEffect(() => {
+    const loadConfig = async () => {
+      setLoadingConfig(true);
+      try {
+        const [charsRes, classesRes] = await Promise.all([
+          api.get('/config/characteristics'),
+          api.get('/config/characteristic-classes')
+        ]);
+        setAvailableCharacteristics(charsRes.data || []);
+        setCharacteristicClasses(classesRes.data || []);
+      } catch (err) {
+        console.error('Failed to load configuration:', err);
+      } finally {
+        setLoadingConfig(false);
+      }
+    };
+    loadConfig();
+  }, []);
   const [searchTerm, setSearchTerm] = useState('');
 
   const filteredMaterials = (materials || []).filter(m =>
@@ -22,7 +45,7 @@ export default function MaterialMaster() {
 
   const handleCreate = async (materialData) => {
     try {
-      const materialPayload = { ...materialData, is_configurable: materialData.material_type === 'FG' };
+      const materialPayload = { ...materialData };
       await createMaterial(materialPayload);
       await refresh();
       setShowCreateModal(false);
@@ -185,12 +208,23 @@ export default function MaterialMaster() {
                       </td>
                       <td className="px-8 py-4 text-right text-xs font-black text-slate-900 tabular-nums">{formatCurrency(material.standard_cost)}</td>
                       <td className="px-8 py-4 text-center text-[10px] font-black text-slate-400 uppercase">{material.base_uom}</td>
-                      <td className="px-8 py-4 overflow-hidden">
-                        <div className="flex gap-2 truncate">
-                          {material.material_type === 'FG' ? (
-                             material.characteristic_class_id && <span className="text-[9px] font-black text-slate-400 bg-slate-50 px-2 py-1 rounded-md border border-slate-100 uppercase tracking-tighter">CL_{material.characteristic_class_id}</span>
+                      <td className="px-8 py-4">
+                        <div className="flex flex-wrap gap-1.5 max-w-[320px]">
+                          {material.characteristic_values && material.characteristic_values.length > 0 ? (
+                            material.characteristic_values.map(cv => (
+                              <div key={cv.id} className="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-100 px-2 py-0.5 rounded-md transition-all hover:bg-white hover:border-indigo-100 group/tag">
+                                <span className="text-[8px] font-black text-slate-400 uppercase tracking-tighter opacity-70">{cv.characteristic.name}</span>
+                                <span className="text-[9px] font-black text-slate-700 uppercase tracking-tight">{cv.value.value}</span>
+                              </div>
+                            ))
                           ) : (
-                            material.characteristic && <span className="text-[9px] font-black text-slate-500/60 bg-white px-2 py-1 rounded-md border border-slate-200 uppercase tracking-tighter">{material.characteristic}: {material.characteristic_value}</span>
+                            <span className="text-[8px] font-black text-slate-300 uppercase tracking-[0.2em] italic ml-1">Unassigned</span>
+                          )}
+                          {material.is_configurable && (
+                            <div className="inline-flex items-center gap-1 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-md shadow-sm shadow-indigo-50 animate-pulse">
+                              <Layers size={8} className="text-indigo-600" />
+                              <span className="text-[8px] font-black text-indigo-600 uppercase tracking-widest">Configurable</span>
+                            </div>
                           )}
                         </div>
                       </td>
@@ -243,7 +277,9 @@ export default function MaterialMaster() {
 
       {showCreateModal && (
         <FormModal
-          title="Registry Entry: New Material"
+          title="Registry Entry: New Material (V4)"
+          availableCharacteristics={availableCharacteristics}
+          characteristicClasses={characteristicClasses}
           onSubmit={handleCreate}
           onClose={() => setShowCreateModal(false)}
         />
@@ -253,6 +289,8 @@ export default function MaterialMaster() {
         <FormModal
           title={`Update Registry: ${selectedMaterial.code}`}
           initialData={selectedMaterial}
+          availableCharacteristics={availableCharacteristics}
+          characteristicClasses={characteristicClasses}
           onSubmit={handleUpdate}
           onClose={() => { setShowEditModal(false); setSelectedMaterial(null); }}
         />
@@ -288,24 +326,79 @@ function StatCard({ label, value, sub, icon, accent }) {
   );
 }
 
-function FormModal({ title, initialData, onSubmit, onClose }) {
+function FormModal({ title, initialData, availableCharacteristics, characteristicClasses, onSubmit, onClose }) {
   const [formData, setFormData] = useState({
     code: initialData?.code || '',
     name: initialData?.name || '',
     material_type: initialData?.material_type || 'RM',
     category: initialData?.category || '',
     base_uom: initialData?.base_uom || 'KG',
-    standard_cost: initialData?.standard_cost || 0,
+    standard_cost: initialData?.standard_cost?.toString() || '0',
     scrap_percent: initialData?.scrap_percent || 0,
     notes: initialData?.notes || '',
+    is_configurable: initialData?.is_configurable || false,
+    characteristic_class_id: initialData?.characteristic_class_id || '',
+    characteristic_assignments: initialData?.characteristic_values?.map(cv => ({
+      characteristic_id: cv.characteristic.id,
+      value_id: cv.value.id
+    })) || [{ characteristic_id: '', value_id: '' }]
   });
 
+
+
+  // Sync is_configurable with material_type
+  useEffect(() => {
+    if (formData.material_type === 'FG') {
+      setFormData(prev => ({ ...prev, is_configurable: true }));
+    } else {
+      setFormData(prev => ({ ...prev, is_configurable: false }));
+    }
+  }, [formData.material_type]);
+
+  const handleAddCharacteristic = () => {
+    setFormData({
+      ...formData,
+      characteristic_assignments: [
+        ...formData.characteristic_assignments,
+        { characteristic_id: '', value_id: '' }
+      ]
+    });
+  };
+
+  const handleRemoveCharacteristic = (index) => {
+    const newAssignments = [...formData.characteristic_assignments];
+    newAssignments.splice(index, 1);
+    setFormData({ ...formData, characteristic_assignments: newAssignments });
+  };
+
+  const handleAssignmentChange = (index, field, value) => {
+    const newAssignments = [...formData.characteristic_assignments];
+    newAssignments[index][field] = Number(value);
+    
+    // Reset value if characteristic changes
+    if (field === 'characteristic_id') {
+      newAssignments[index].value_id = '';
+    }
+    
+    setFormData({ ...formData, characteristic_assignments: newAssignments });
+  };
+
   return (
-    <Modal isOpen={true} onClose={onClose} title={title} size="md">
-      <form onSubmit={(e) => { e.preventDefault(); onSubmit(formData); }} className="p-8 space-y-8 bg-white">
+    <Modal isOpen={true} onClose={onClose} title={title} size="lg">
+      <form 
+        onSubmit={(e) => { 
+          e.preventDefault(); 
+          const submissionData = {
+            ...formData,
+            standard_cost: parseFloat(formData.standard_cost) || 0
+          };
+          onSubmit(submissionData); 
+        }} 
+        className="p-8 space-y-8 bg-white max-h-[85vh] overflow-y-auto custom-scrollbar"
+      >
         <div className="grid grid-cols-2 gap-8">
           <div className="space-y-2">
-            <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">SKU Unique ID</label>
+            <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Material Code</label>
             <input
               type="text"
               value={formData.code}
@@ -330,40 +423,104 @@ function FormModal({ title, initialData, onSubmit, onClose }) {
           </div>
         </div>
 
+        {/* ── Technical Dimensions (RM/SF only) ── */}
+        {formData.material_type !== 'FG' && (
+          <div className="bg-slate-50/50 border border-slate-100 rounded-3xl p-6 space-y-6">
+            <div className="flex items-center gap-2.5 px-1">
+              <div className="w-1.5 h-6 bg-indigo-600 rounded-full"></div>
+              <h3 className="text-[10px] font-black text-slate-900 uppercase tracking-[0.2em]">Technical Dimensions</h3>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Primary Characteristic</label>
+                <select
+                  value={formData.characteristic_assignments[0]?.characteristic_id || ''}
+                  onChange={(e) => handleAssignmentChange(0, 'characteristic_id', e.target.value)}
+                  className="w-full h-12 px-4 bg-white border border-slate-200 rounded-xl text-xs font-black text-slate-900 outline-none cursor-pointer hover:border-slate-300 transition-all shadow-sm"
+                >
+                  <option value="">SELECT CHARACTERISTIC...</option>
+                  {availableCharacteristics.map(char => (
+                    <option key={char.id} value={char.id}>{char.code} - {char.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-2">
+                <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Assigned Value</label>
+                <select
+                  value={formData.characteristic_assignments[0]?.value_id || ''}
+                  onChange={(e) => handleAssignmentChange(0, 'value_id', e.target.value)}
+                  disabled={!formData.characteristic_assignments[0]?.characteristic_id}
+                  className="w-full h-12 px-4 bg-white border border-slate-200 rounded-xl text-xs font-black text-slate-900 outline-none cursor-pointer hover:border-slate-300 transition-all shadow-sm disabled:opacity-50"
+                >
+                  <option value="">SELECT VALUE...</option>
+                  {availableCharacteristics.find(c => c.id === formData.characteristic_assignments[0]?.characteristic_id)?.values?.map(val => (
+                    <option key={val.id} value={val.id}>{val.value}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+        )}
+
         <div className="space-y-2">
-          <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Technical Nomenclature</label>
+          <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Description</label>
           <input
             type="text"
             value={formData.name}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             className="w-full h-12 px-4 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:ring-4 focus:ring-indigo-50 focus:border-indigo-200 focus:bg-white transition-all shadow-inner"
-            required
-            placeholder="Search-ready description..."
+            placeholder="Search-ready description (optional)..."
           />
         </div>
+        {/* ── Configuration (For Finished Goods) ── */}
+        {formData.material_type === 'FG' && (
+          <div className="space-y-3 bg-slate-900 p-6 rounded-3xl">
+            <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Configuration Class (Required for FG)</label>
+            <select
+              value={formData.characteristic_class_id}
+              onChange={(e) => setFormData({ ...formData, characteristic_class_id: e.target.value ? Number(e.target.value) : '' })}
+              className="w-full h-12 px-5 bg-white/10 border border-white/20 rounded-xl text-[11px] font-black text-white outline-none focus:ring-4 focus:ring-indigo-500/20 transition-all cursor-pointer"
+              required
+            >
+              <option value="" className="text-slate-900">SELECT CHARACTERISTIC CLASS...</option>
+              {characteristicClasses.map(klass => (
+                <option key={klass.id} value={klass.id} className="text-slate-900">{klass.name} ({klass.code})</option>
+              ))}
+            </select>
+          </div>
+        )}
 
-        <div className="grid grid-cols-2 gap-8">
-          <div className="space-y-2">
-            <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Standard Valuation</label>
-            <div className="relative group">
-               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">₹</span>
+
+
+        {/* ── Financial & Logistic Metrics ── */}
+        <div className="grid grid-cols-2 gap-8 pt-4 border-t border-slate-100">
+          <div className="space-y-2.5 group/cost">
+            <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Material Cost</label>
+            <div className="relative">
+               <div className="absolute left-4 top-1/2 -translate-y-1/2 w-6 h-6 bg-slate-900 rounded-lg flex items-center justify-center text-white text-[10px] font-black z-10 transition-transform group-hover/cost:scale-110 shadow-lg shadow-slate-200">₹</div>
                <input
-                 type="number"
+                 type="text"
                  value={formData.standard_cost}
-                 onChange={(e) => setFormData({ ...formData, standard_cost: parseFloat(e.target.value) })}
-                 className="w-full h-12 pl-8 pr-4 bg-slate-50 border border-slate-200 rounded-xl text-xs font-black text-slate-900 outline-none focus:ring-4 focus:ring-indigo-50 tabular-nums"
+                 onChange={(e) => setFormData({ ...formData, standard_cost: e.target.value })}
+                 className="w-full h-14 pl-14 pr-4 bg-slate-50 border border-slate-200 rounded-2xl text-[13px] font-black text-slate-900 outline-none focus:ring-4 focus:ring-indigo-50 focus:bg-white focus:border-indigo-200 transition-all shadow-inner tabular-nums"
                />
             </div>
           </div>
-          <div className="space-y-2">
-            <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Measurement Unit</label>
-            <select
-              value={formData.base_uom}
-              onChange={(e) => setFormData({ ...formData, base_uom: e.target.value })}
-              className="w-full h-12 px-4 bg-slate-50 border border-slate-200 rounded-xl text-xs font-black outline-none"
-            >
-              <option>KG</option><option>Meter</option><option>NOS</option><option>Liter</option><option>MT</option>
-            </select>
+          <div className="space-y-2.5">
+            <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Measurement Unit</label>
+            <div className="relative">
+              <select
+                value={formData.base_uom}
+                onChange={(e) => setFormData({ ...formData, base_uom: e.target.value })}
+                className="w-full h-14 px-5 bg-slate-50 border border-slate-200 rounded-2xl text-[11px] font-black text-slate-900 outline-none focus:ring-4 focus:ring-indigo-50 focus:bg-white focus:border-indigo-200 transition-all shadow-inner appearance-none cursor-pointer"
+              >
+                <option>KG</option><option>Meter</option><option>NOS</option><option>Liter</option><option>MT</option>
+              </select>
+              <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+                <ChevronRight size={16} strokeWidth={3} className="rotate-90" />
+              </div>
+            </div>
           </div>
         </div>
 

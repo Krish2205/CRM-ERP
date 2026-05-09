@@ -2,9 +2,20 @@ from pydantic import BaseModel
 from typing import Optional, List
 from datetime import datetime
 
+class MaterialCharacteristicValueCreate(BaseModel):
+    """Create a characteristic value assignment for a material"""
+    characteristic_id: int
+    value_id: int
+
+
+class MaterialCharacteristicValueDelete(BaseModel):
+    """Delete a characteristic from a material"""
+    characteristic_id: int
+
+
 class MaterialBase(BaseModel):
     code: str
-    name: str
+    name: Optional[str] = ""
     material_type: str
     category: Optional[str] = None
     base_uom: str
@@ -15,11 +26,9 @@ class MaterialBase(BaseModel):
     notes: Optional[str] = None
     is_configurable: bool = False
     characteristic_class_id: Optional[int] = None
-    characteristic: Optional[str] = None
-    characteristic_value: Optional[str] = None
 
 class MaterialCreate(MaterialBase):
-    pass
+    characteristic_assignments: Optional[List[MaterialCharacteristicValueCreate]] = None
 
 class MaterialUpdate(BaseModel):
     code: Optional[str] = None
@@ -34,14 +43,13 @@ class MaterialUpdate(BaseModel):
     notes: Optional[str] = None
     is_configurable: Optional[bool] = None
     characteristic_class_id: Optional[int] = None
-    characteristic: Optional[str] = None
-    characteristic_value: Optional[str] = None
+    characteristic_assignments: Optional[List[MaterialCharacteristicValueCreate]] = None
 
 
 class GlobalCharacteristicValueRef(BaseModel):
     """Reference to a characteristic value"""
     id: int
-    name: str
+    value: str
     
     class Config:
         from_attributes = True
@@ -83,20 +91,7 @@ class MaterialResponse(BaseModel):
     characteristic_class_id: Optional[int]
     created_at: datetime
     updated_at: Optional[datetime]
-    characteristic: Optional[str] = None
-    characteristic_value: Optional[str] = None
     characteristic_values: List[MaterialCharacteristicValueResponse] = []
 
     class Config:
         from_attributes = True
-
-
-class MaterialCharacteristicValueCreate(BaseModel):
-    """Create a characteristic value assignment for a material"""
-    characteristic_id: int
-    value_id: int
-
-
-class MaterialCharacteristicValueDelete(BaseModel):
-    """Delete a characteristic from a material"""
-    characteristic_id: int

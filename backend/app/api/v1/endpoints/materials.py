@@ -51,8 +51,21 @@ def create_material(
         if existing:
             raise HTTPException(status_code=400, detail="Material code already exists")
         
-        db_material = Material(**material.dict(), created_by=current_user)
+        material_data = material.dict(exclude={"characteristic_assignments"})
+        db_material = Material(**material_data, created_by=current_user)
         db.add(db_material)
+        db.flush()  # Get ID before committing
+        
+        # Handle characteristic assignments
+        if material.characteristic_assignments:
+            for assignment in material.characteristic_assignments:
+                db_char_value = MaterialCharacteristicValue(
+                    material_id=db_material.id,
+                    characteristic_id=assignment.characteristic_id,
+                    value_id=assignment.value_id
+                )
+                db.add(db_char_value)
+        
         db.commit()
         db.refresh(db_material)
         return db_material
@@ -90,11 +103,26 @@ def update_material(
             )
     
     # Update only provided fields
-    update_data = material_update.dict(exclude_unset=True)
+    update_data = material_update.dict(exclude_unset=True, exclude={"characteristic_assignments"})
     
     for field, value in update_data.items():
         if value is not None:
             setattr(material, field, value)
+    
+    # Update characteristic assignments if provided
+    if material_update.characteristic_assignments is not None:
+        # Simple approach: remove all existing and add new ones
+        db.query(MaterialCharacteristicValue).filter(
+            MaterialCharacteristicValue.material_id == material_id
+        ).delete()
+        
+        for assignment in material_update.characteristic_assignments:
+            db_char_value = MaterialCharacteristicValue(
+                material_id=material_id,
+                characteristic_id=assignment.characteristic_id,
+                value_id=assignment.value_id
+            )
+            db.add(db_char_value)
     
     db.commit()
     db.refresh(material)

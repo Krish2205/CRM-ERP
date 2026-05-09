@@ -438,72 +438,53 @@ function CreateMaterialModal({ onClose, onSuccess }) {
     baseUOM: "KG", standardCost: 0, scrapPercent: 0,
     lead_time_days: 0, imageUrl: "", notes: "", is_configurable: false,
     characteristic_class_id: null,
-    characteristic: "",
-    characteristic_value: "",
+    characteristic_assignments: [],
   });
   const [characteristicClasses, setCharacteristicClasses] = useState([]);
-  const [allCharacteristics, setAllCharacteristics] = useState([]);
-  const [characteristics, setCharacteristics] = useState([]);
-  const [selectedCharacteristicValues, setSelectedCharacteristicValues] = useState({});
-  const [loadingClasses, setLoadingClasses] = useState(false);
-  const [loadingCharacteristics, setLoadingCharacteristics] = useState(false);
+  const [availableCharacteristics, setAvailableCharacteristics] = useState([]);
+  const [loadingConfigs, setLoadingConfigs] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  // Fetch characteristic classes and all characteristics
   useEffect(() => {
     const fetchConfigs = async () => {
-      setLoadingClasses(true);
+      setLoadingConfigs(true);
       try {
         const [clsRes, charRes] = await Promise.all([
           axios.get('http://localhost:8000/api/v1/config/characteristic-classes'),
           axios.get('http://localhost:8000/api/v1/config/characteristics')
         ]);
         setCharacteristicClasses(clsRes.data || []);
-        setAllCharacteristics(charRes.data || []);
+        setAvailableCharacteristics(charRes.data || []);
       } catch (err) {
         console.error('Failed to load characteristic configs:', err);
       } finally {
-        setLoadingClasses(false);
+        setLoadingConfigs(false);
       }
     };
     fetchConfigs();
   }, []);
 
-  // Fetch characteristics when class is selected
-  useEffect(() => {
-    const fetchCharacteristics = async () => {
-      if (form.materialType !== 'FG' || !form.characteristic_class_id) {
-        setCharacteristics([]);
-        setSelectedCharacteristicValues({});
-        return;
-      }
-
-      setLoadingCharacteristics(true);
-      try {
-        const res = await axios.get(
-          `http://localhost:8000/api/v1/config/characteristic-classes/${form.characteristic_class_id}/characteristics`
-        );
-        setCharacteristics(res.data || []);
-        const initialValues = {};
-        res.data?.forEach(char => {
-          initialValues[char.id] = null;
-        });
-        setSelectedCharacteristicValues(initialValues);
-      } catch (err) {
-        console.error('Failed to load characteristics:', err);
-        setCharacteristics([]);
-      } finally {
-        setLoadingCharacteristics(false);
-      }
-    };
-    fetchCharacteristics();
-  }, [form.characteristic_class_id, form.materialType]);
-
-  const handleCharacteristicValueChange = (characteristicId, valueId) => {
-    setSelectedCharacteristicValues({
-      ...selectedCharacteristicValues,
-      [characteristicId]: valueId ? Number(valueId) : null,
+  const handleAddCharacteristic = () => {
+    setForm({
+      ...form,
+      characteristic_assignments: [
+        ...form.characteristic_assignments,
+        { characteristic_id: '', value_id: '' }
+      ]
     });
+  };
+
+  const handleRemoveCharacteristic = (index) => {
+    const newAssignments = [...form.characteristic_assignments];
+    newAssignments.splice(index, 1);
+    setForm({ ...form, characteristic_assignments: newAssignments });
+  };
+
+  const handleAssignmentChange = (index, field, value) => {
+    const newAssignments = [...form.characteristic_assignments];
+    newAssignments[index][field] = Number(value);
+    if (field === 'characteristic_id') newAssignments[index].value_id = '';
+    setForm({ ...form, characteristic_assignments: newAssignments });
   };
 
   const handleSubmit = async (e) => {
@@ -522,33 +503,11 @@ function CreateMaterialModal({ onClose, onSuccess }) {
         image_url: form.imageUrl,
         notes: form.notes,
         is_configurable: form.materialType === 'FG' ? form.is_configurable : false,
-        characteristic_class_id: form.materialType === 'FG' ? form.characteristic_class_id : null,
-        characteristic: form.materialType !== 'FG' ? form.characteristic : null,
-        characteristic_value: form.materialType !== 'FG' ? form.characteristic_value : null,
+        characteristic_class_id: (form.materialType === 'FG' && form.is_configurable) ? form.characteristic_class_id : null,
+        characteristic_assignments: form.characteristic_assignments.filter(a => a.characteristic_id && a.value_id),
       };
       
-      const materialRes = await axios.post(`${API}/materials`, apiData);
-      const materialId = materialRes.data.id;
-
-      if (form.materialType === 'FG' && form.is_configurable && characteristics.length > 0) {
-        for (const char of characteristics) {
-          const valueId = selectedCharacteristicValues[char.id];
-          if (valueId) {
-            try {
-              await axios.post(
-                `${API}/materials/${materialId}/characteristics`,
-                {
-                  characteristic_id: char.id,
-                  value_id: valueId,
-                }
-              );
-            } catch (err) {
-              console.warn(`Failed to set characteristic value for ${char.name}:`, err);
-            }
-          }
-        }
-      }
-
+      await axios.post(`${API}/materials`, apiData);
       onSuccess();
     } catch (err) {
       alert(err.response?.data?.detail || err.response?.data?.error || "Error creating material");
@@ -632,149 +591,98 @@ function CreateMaterialModal({ onClose, onSuccess }) {
         </Field>
         
         {/* Characteristics Section */}
-        <div className="border-t pt-4 mt-4">
-          {form.materialType === 'FG' ? (
-            <>
-              <div className="flex items-center gap-3 mb-4">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={form.is_configurable}
-                    onChange={e => setForm({ ...form, is_configurable: e.target.checked })}
-                    className="w-4 h-4 rounded border-slate-300"
-                  />
-                  <span className="text-sm font-semibold text-slate-700">Configurable Product</span>
-                </label>
-              </div>
-              
-              {form.is_configurable && (
-                <>
-                  <Field label="Characteristic Class" required={form.is_configurable}>
-                    <select 
-                      value={form.characteristic_class_id || ""}
-                      onChange={e => setForm({ ...form, characteristic_class_id: e.target.value ? Number(e.target.value) : null })}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm"
-                      disabled={loadingClasses}
-                    >
-                      <option value="">Select a characteristic class...</option>
-                      {characteristicClasses.map(klass => (
-                        <option key={klass.id} value={klass.id}>
-                          {klass.name} ({klass.code})
-                        </option>
-                      ))}
-                    </select>
-                    <p className="text-xs text-slate-500 mt-1">
-                      {loadingClasses ? "Loading classes..." : "Select the class that defines characteristics for this product"}
-                    </p>
-                  </Field>
+        <div className="border-t pt-8 mt-4 space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Technical Attributes</h3>
+              <p className="text-[10px] text-slate-500 font-medium mt-0.5">Assign multiple characteristic values to this material node</p>
+            </div>
+            <button
+              type="button"
+              onClick={handleAddCharacteristic}
+              className="px-3 py-1.5 bg-indigo-50 text-indigo-600 rounded-lg text-[10px] font-bold uppercase tracking-wider hover:bg-indigo-100 transition-all flex items-center gap-2"
+            >
+              <Plus size={12} /> Add Attribute
+            </button>
+          </div>
 
-                  {form.characteristic_class_id && (
-                    <div className="mt-4 p-3 bg-indigo-50 border border-indigo-200 rounded-lg">
-                      <p className="text-xs font-semibold text-indigo-900 mb-3">Characteristic Values</p>
-                      
-                      {loadingCharacteristics ? (
-                        <p className="text-xs text-indigo-700">Loading characteristics...</p>
-                      ) : characteristics.length > 0 ? (
-                        <div className="space-y-3">
-                          {characteristics.map(char => (
-                            <div key={char.id}>
-                              <label className="text-xs font-medium text-slate-700 block mb-1">
-                                {char.name}
-                              </label>
-                              <select
-                                value={selectedCharacteristicValues[char.id] || ""}
-                                onChange={e => handleCharacteristicValueChange(char.id, e.target.value)}
-                                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm"
-                              >
-                                <option value="">Select {char.name}...</option>
-                                {char.values?.map(value => (
-                                  <option key={value.id} value={value.id}>
-                                    {value.name}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-xs text-slate-500">No characteristics in this class</p>
-                      )}
-                    </div>
-                  )}
-                </>
-              )}
-            </>
-          ) : (
-            <div className="mb-6 bg-slate-50 border border-slate-200 rounded-lg p-4">
-              <p className="text-sm font-bold text-slate-700 mb-4">Ad-Hoc Characteristic (Optional)</p>
-              <div className="grid grid-cols-2 gap-4">
-                <Field label="Characteristic">
+          <div className="space-y-4">
+            {form.characteristic_assignments.map((assignment, index) => (
+              <div key={index} className="grid grid-cols-2 gap-4 p-4 bg-slate-50 rounded-xl border border-slate-100 relative group">
+                <Field label="Characteristic Type">
                   <select
-                    value={form.characteristic || ''}
-                    onChange={e => setForm({ ...form, characteristic: e.target.value, characteristic_value: '' })}
+                    value={assignment.characteristic_id}
+                    onChange={(e) => handleAssignmentChange(index, 'characteristic_id', e.target.value)}
                     className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white"
                   >
-                    <option value="">Select Characteristic...</option>
-                    {allCharacteristics.map(c => (
-                      <option key={c.id} value={c.name}>{c.name}</option>
+                    <option value="">Select characteristic...</option>
+                    {availableCharacteristics.map(c => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
                     ))}
                   </select>
                 </Field>
-                <Field label="Value">
-                  {(() => {
-                    const activeChar = allCharacteristics.find(c => c.name === form.characteristic);
-                    if (!activeChar) {
-                      return (
-                        <input
-                          type="text"
-                          value={form.characteristic_value || ''}
-                          onChange={e => setForm({ ...form, characteristic_value: e.target.value })}
-                          placeholder="Select a characteristic first..."
-                          className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-slate-100 cursor-not-allowed"
-                          disabled
-                        />
-                      );
-                    }
-                    if (activeChar.data_type === 'ENUM' || activeChar.data_type === 'STRING') {
-                      return (
-                        <select
-                          value={form.characteristic_value || ''}
-                          onChange={e => setForm({ ...form, characteristic_value: e.target.value })}
-                          className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white"
-                        >
-                          <option value="">Select Value...</option>
-                          {activeChar.values?.map(val => (
-                            <option key={val.id} value={val.value}>{val.value}</option>
-                          ))}
-                        </select>
-                      );
-                    }
-                    if (activeChar.data_type === 'BOOLEAN') {
-                      return (
-                        <select
-                          value={form.characteristic_value || ''}
-                          onChange={e => setForm({ ...form, characteristic_value: e.target.value })}
-                          className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white"
-                        >
-                          <option value="">Select...</option>
-                          <option value="true">Yes</option>
-                          <option value="false">No</option>
-                        </select>
-                      );
-                    }
-                    return (
-                      <input
-                        type="text"
-                        value={form.characteristic_value || ''}
-                        onChange={e => setForm({ ...form, characteristic_value: e.target.value })}
-                        placeholder={`Enter ${activeChar.name}...`}
-                        className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white"
-                      />
-                    );
-                  })()}
+                <Field label="Assigned Value">
+                  <select
+                    value={assignment.value_id}
+                    onChange={(e) => handleAssignmentChange(index, 'value_id', e.target.value)}
+                    disabled={!assignment.characteristic_id}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white disabled:bg-slate-100 disabled:cursor-not-allowed"
+                  >
+                    <option value="">Select value...</option>
+                    {availableCharacteristics.find(c => c.id === assignment.characteristic_id)?.values?.map(val => (
+                      <option key={val.id} value={val.id}>{val.name}</option>
+                    ))}
+                  </select>
                 </Field>
+                <button
+                  type="button"
+                  onClick={() => handleRemoveCharacteristic(index)}
+                  className="absolute -right-2 -top-2 w-6 h-6 bg-white border border-slate-200 text-slate-400 hover:text-rose-500 hover:border-rose-200 rounded-full flex items-center justify-center shadow-sm opacity-0 group-hover:opacity-100 transition-all"
+                >
+                  <X size={12} />
+                </button>
+              </div>
+            ))}
+            
+            {form.characteristic_assignments.length === 0 && (
+              <div className="py-10 text-center border-2 border-dashed border-slate-100 rounded-xl">
+                <Package size={24} className="mx-auto text-slate-200 mb-2" />
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">No technical attributes defined</p>
+              </div>
+            )}
+          </div>
+
+          {form.materialType === 'FG' && (
+            <div className="flex items-center gap-3 p-4 bg-indigo-50/50 border border-indigo-100 rounded-xl">
+              <input
+                type="checkbox"
+                id="is_configurable"
+                checked={form.is_configurable}
+                onChange={e => setForm({ ...form, is_configurable: e.target.checked })}
+                className="w-4 h-4 rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500"
+              />
+              <div>
+                <label htmlFor="is_configurable" className="text-xs font-bold text-slate-900 block cursor-pointer">Configurable Assembly</label>
+                <p className="text-[10px] text-indigo-700 font-medium">Enable variant generation based on characteristic class</p>
               </div>
             </div>
+          )}
+          
+          {form.materialType === 'FG' && form.is_configurable && (
+            <Field label="Characteristic Class Mapping" required>
+              <select 
+                value={form.characteristic_class_id || ""}
+                onChange={e => setForm({ ...form, characteristic_class_id: e.target.value ? Number(e.target.value) : null })}
+                className="w-full px-3 py-3 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="">Select a characteristic class...</option>
+                {characteristicClasses.map(klass => (
+                  <option key={klass.id} value={klass.id}>
+                    {klass.name} ({klass.code})
+                  </option>
+                ))}
+              </select>
+            </Field>
           )}
         </div>
 

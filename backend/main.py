@@ -230,8 +230,16 @@ def update_lead(id: int, data: dict = Body(...), db: Session = Depends(get_crm_d
 @app.delete("/api/leads/{id}")
 def delete_lead(id: int, permanent: bool = False, db: Session = Depends(get_crm_db)):
     l = db.query(CRMLead).get(id)
-    if not l: raise HTTPException(404, "Lead not found")
+    if not l:
+        raise HTTPException(404, "Lead not found")
+
     if permanent:
+        # Delete dependent quotation items, invoices, and quotations before deleting the lead
+        quotation_ids = [q.id for q in db.query(CRMQuotation.id).filter(CRMQuotation.lead_id == id).all()]
+        if quotation_ids:
+            db.query(CRMQuotationItem).filter(CRMQuotationItem.quotation_id.in_(quotation_ids)).delete(synchronize_session=False)
+            db.query(CRMInvoice).filter(CRMInvoice.quotation_id.in_(quotation_ids)).delete(synchronize_session=False)
+            db.query(CRMQuotation).filter(CRMQuotation.id.in_(quotation_ids)).delete(synchronize_session=False)
         db.delete(l)
     else:
         l.is_active = False

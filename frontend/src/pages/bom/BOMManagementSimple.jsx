@@ -49,7 +49,7 @@ export default function BOMManagementSimple() {
   const loadAllCharacteristics = async () => {
     try {
       setLoadingChars(true);
-      const response = await api.get('/characteristics/');
+      const response = await api.get('/config/characteristics');
       setAllCharacteristics(response.data || []);
     } catch (err) {
       console.error('Error loading characteristics:', err);

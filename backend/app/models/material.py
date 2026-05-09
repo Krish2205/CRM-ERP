@@ -1,3 +1,4 @@
+import datetime
 from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, Text, ForeignKey
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
@@ -8,7 +9,7 @@ class Material(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     code = Column(String(50), unique=True, nullable=False, index=True)
-    name = Column(String(200), nullable=False)
+    name = Column(String(200), nullable=True)
     material_type = Column(String(10), nullable=False, index=True)
     category = Column(String(100), nullable=True)
     base_uom = Column(String(20), nullable=False)
@@ -20,10 +21,8 @@ class Material(Base):
     is_active = Column(Boolean, default=True, nullable=False)
     is_configurable = Column(Boolean, default=False, nullable=False)  # Can this product be configured?
     characteristic_class_id = Column(Integer, ForeignKey("characteristic_classes.id", ondelete="SET NULL"), nullable=True)
-    characteristic = Column(String(100), nullable=True)  # Main characteristic Name (for RM/SF)
-    characteristic_value = Column(String(100), nullable=True)  # Characteristic Value (for RM/SF)
     
-    created_at = Column(DateTime, server_default=func.now(), nullable=False)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, server_default=func.now(), nullable=False)
     updated_at = Column(DateTime, onupdate=func.now(), nullable=True)
     created_by = Column(Integer, nullable=True)
 
@@ -55,7 +54,7 @@ class MaterialCharacteristicValue(Base):
     characteristic_id = Column(Integer, ForeignKey("global_characteristics.id", ondelete="CASCADE"), nullable=False)
     value_id = Column(Integer, ForeignKey("global_characteristic_values.id", ondelete="CASCADE"), nullable=False)
     
-    created_at = Column(DateTime, server_default=func.now(), nullable=False)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, server_default=func.now(), nullable=False)
     updated_at = Column(DateTime, onupdate=func.now(), nullable=True)
 
     # Relationships

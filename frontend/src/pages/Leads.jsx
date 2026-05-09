@@ -86,11 +86,11 @@ export default function Leads() {
     const lost = leads.filter(l => l.leadStatus === "Lost").length;
 
     const conversionRate = total > 0 ? (won / total) * 100 : 0;
-    
+
     // Recent activity (last 7 days)
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-    const recentLeads = leads.filter(l => 
+    const recentLeads = leads.filter(l =>
       l.createdAt && new Date(l.createdAt) > sevenDaysAgo
     ).length;
 
@@ -161,7 +161,7 @@ export default function Leads() {
   /* ================= VALIDATION ================= */
   const validateLead = (leadData) => {
     const newErrors = {};
-    
+
     if (!leadData.name?.trim()) newErrors.name = "Required";
     if (!leadData.company?.trim()) newErrors.company = "Required";
 
@@ -237,7 +237,7 @@ export default function Leads() {
   };
 
   const deleteLead = async (id, permanent = false) => {
-    const msg = permanent 
+    const msg = permanent
       ? "Permanently delete this lead? This action is irreversible!"
       : "Archive this lead? You can still view it in the list.";
     if (!confirm(msg)) return;
@@ -470,11 +470,10 @@ export default function Leads() {
                       setEditLead({ ...lead });
                       setIsEditing(false);
                     }}
-                    className={`transition-all group relative ${
-                      lead.is_active 
-                        ? "hover:bg-slate-50 cursor-pointer" 
+                    className={`transition-all group relative ${lead.is_active
+                        ? "hover:bg-slate-50 cursor-pointer"
                         : "bg-slate-50 opacity-50 grayscale select-none"
-                    }`}
+                      }`}
                   >
                     {!lead.is_active && (
                       <div className="absolute inset-0 flex items-center justify-end px-4 z-10 pointer-events-none group-hover:pointer-events-auto opacity-0 group-hover:opacity-100 transition-opacity">
@@ -568,16 +567,15 @@ export default function Leads() {
             >
               Previous
             </button>
-            
+
             {Array.from({ length: totalPages }, (_, i) => (
               <button
                 key={i}
                 onClick={() => setCurrentPage(i + 1)}
-                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
-                  currentPage === i + 1
+                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${currentPage === i + 1
                     ? "bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg"
                     : "border border-slate-200 hover:bg-slate-50"
-                }`}
+                  }`}
               >
                 {i + 1}
               </button>
@@ -751,119 +749,118 @@ function LeadDetailModal({
               </button>
             </>
           )}
-        </div>
+        </div >
       }
     >
-      <div className={`p-8 ${shake ? "animate-shake" : ""}`}>
-        {/* Navigation Matrix */}
-        {!isEditing && (
-          <div className="flex gap-8 border-b border-slate-100 mb-8 overflow-x-auto no-scrollbar">
-            {["overview", "address", "timeline"].map((t) => (
-              <button
-                key={t}
-                onClick={() => setTab(t)}
-                className={`py-4 text-[10px] font-black uppercase tracking-[0.2em] transition-all border-b-2 ${
-                  tab === t
-                    ? "border-indigo-600 text-indigo-600"
-                    : "border-transparent text-slate-400 hover:text-slate-600"
-                }`}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
-        )}
+  <div className={`p-8 ${shake ? "animate-shake" : ""}`}>
+    {/* Navigation Matrix */}
+    {!isEditing && (
+      <div className="flex gap-8 border-b border-slate-100 mb-8 overflow-x-auto no-scrollbar">
+        {["overview", "address", "timeline"].map((t) => (
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            className={`py-4 text-[10px] font-black uppercase tracking-[0.2em] transition-all border-b-2 ${tab === t
+                ? "border-indigo-600 text-indigo-600"
+                : "border-transparent text-slate-400 hover:text-slate-600"
+              }`}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+    )}
 
-        <div className="flex-1">
-          {!isEditing ? (
-            <div className="space-y-8">
-              {tab === "overview" && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div className="bg-white border border-slate-200 rounded-3xl p-8 shadow-sm space-y-6">
-                    <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                       <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
-                       Primary Contact
-                    </h3>
-                    <div className="grid grid-cols-1 gap-6">
-                      <InfoItem icon={<Mail size={16} />} label="Email Registry" value={selectedLead.email} />
-                      <InfoItem icon={<Phone size={16} />} label="Voice Channel" value={selectedLead.phone} />
-                      <InfoItem icon={<Briefcase size={16} />} label="Professional Role" value={selectedLead.jobTitle} />
-                    </div>
-                  </div>
-                  <div className="bg-white border border-slate-200 rounded-3xl p-8 shadow-sm space-y-6">
-                    <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                       <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
-                       Pipeline Logic
-                    </h3>
-                    <div className="grid grid-cols-1 gap-6">
-                      <InfoItem icon={<Tag size={16} />} label="Origin Source" value={selectedLead.leadSource} />
-                      <InfoItem icon={<User size={16} />} label="Custodian" value={selectedLead.assignedTo} />
-                      <InfoItem icon={<Target size={16} />} label="Classification" value={selectedLead.type} />
-                    </div>
-                  </div>
-                  <div className="md:col-span-2 bg-indigo-50/30 border border-indigo-100 rounded-3xl p-8">
-                    <h3 className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-4">Strategic Notes</h3>
-                    <p className="text-sm text-slate-600 italic leading-relaxed">{selectedLead.description || "No qualitative data provided."}</p>
-                  </div>
+    <div className="flex-1">
+      {!isEditing ? (
+        <div className="space-y-8">
+          {tab === "overview" && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <div className="bg-white border border-slate-200 rounded-3xl p-8 shadow-sm space-y-6">
+                <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                  <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
+                  Primary Contact
+                </h3>
+                <div className="grid grid-cols-1 gap-6">
+                  <InfoItem icon={<Mail size={16} />} label="Email Registry" value={selectedLead.email} />
+                  <InfoItem icon={<Phone size={16} />} label="Voice Channel" value={selectedLead.phone} />
+                  <InfoItem icon={<Briefcase size={16} />} label="Professional Role" value={selectedLead.jobTitle} />
                 </div>
-              )}
-
-              {tab === "address" && (
-                <div className="bg-white border border-slate-200 rounded-3xl p-8 shadow-sm max-w-2xl mx-auto">
-                    <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-6 border-b border-slate-100 pb-4">Physical Residency</h3>
-                    <div className="space-y-6">
-                      <InfoItem icon={<Building2 size={16} />} label="Company HQ" value={selectedLead.companyAddress} />
-                      <InfoItem icon={<Tag size={16} />} label="Pincode / Routing" value={selectedLead.pincode} />
-                    </div>
+              </div>
+              <div className="bg-white border border-slate-200 rounded-3xl p-8 shadow-sm space-y-6">
+                <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                  <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
+                  Pipeline Logic
+                </h3>
+                <div className="grid grid-cols-1 gap-6">
+                  <InfoItem icon={<Tag size={16} />} label="Origin Source" value={selectedLead.leadSource} />
+                  <InfoItem icon={<User size={16} />} label="Custodian" value={selectedLead.assignedTo} />
+                  <InfoItem icon={<Target size={16} />} label="Classification" value={selectedLead.type} />
                 </div>
-              )}
-
-              {tab === "timeline" && (
-                <div className="bg-white border border-slate-200 rounded-3xl p-8 shadow-sm max-w-2xl mx-auto">
-                  <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-6 border-b border-slate-100 pb-4">Activity Stream</h3>
-                  <div className="space-y-8">
-                    <TimelineItem icon={<Plus size={16} />} text="Registry Entry Initialized" date={selectedLead.createdAt} />
-                    {selectedLead.updatedAt && (
-                      <TimelineItem icon={<Pencil size={16} />} text="Registry Parameters Modified" date={selectedLead.updatedAt} />
-                    )}
-                  </div>
-                </div>
-              )}
+              </div>
+              <div className="md:col-span-2 bg-indigo-50/30 border border-indigo-100 rounded-3xl p-8">
+                <h3 className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-4">Strategic Notes</h3>
+                <p className="text-sm text-slate-600 italic leading-relaxed">{selectedLead.description || "No qualitative data provided."}</p>
+              </div>
             </div>
-          ) : (
-            <div className="bg-white border border-slate-200 rounded-3xl p-8 shadow-sm space-y-8">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <InputField label="Full Name" field="name" value={editLead.name} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} error={errors.name} required />
-                  <InputField label="Email Address" field="email" type="email" value={editLead.email} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} error={errors.email} required />
-                  <InputField label="Phone String" field="phone" value={editLead.phone} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} error={errors.phone} />
-                  <InputField label="Professional Role" field="jobTitle" value={editLead.jobTitle} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} />
-                  <InputField label="Corporate Entity" field="company" value={editLead.company} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} error={errors.company} required />
-                  <InputField label="Routing Pincode" field="pincode" value={editLead.pincode} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} />
-                  <div className="md:col-span-2">
-                    <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Address Topology</label>
-                    <textarea rows={2} value={editLead.companyAddress || ""} onChange={(e) => setEditLead({ ...editLead, companyAddress: e.target.value })} className="w-full border border-slate-200 rounded-2xl px-5 py-4 text-sm transition-all outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-slate-50/30" />
-                  </div>
-                  <SelectField label="Origin Source" field="leadSource" value={editLead.leadSource} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} options={leadSources} error={errors.leadSource} required />
-                  <SelectField label="Pipeline Status" field="leadStatus" value={editLead.leadStatus} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} options={stages} error={errors.leadStatus} required />
-                  <SelectField label="Custodian" field="assignedTo" value={editLead.assignedTo} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} options={teamMembers} error={errors.assignedTo} required />
-                  <SelectField label="Logic Class" field="type" value={editLead.type} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} options={leadTypes} error={errors.type} required />
-                  <div className="md:col-span-2">
-                    <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Qualitative Assessment</label>
-                    <textarea rows={3} value={editLead.description || ""} onChange={(e) => setEditLead({ ...editLead, description: e.target.value })} className="w-full border border-slate-200 rounded-2xl px-5 py-4 text-sm transition-all outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-slate-50/30" />
-                  </div>
-                </div>
+          )}
+
+          {tab === "address" && (
+            <div className="bg-white border border-slate-200 rounded-3xl p-8 shadow-sm max-w-2xl mx-auto">
+              <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-6 border-b border-slate-100 pb-4">Physical Residency</h3>
+              <div className="space-y-6">
+                <InfoItem icon={<Building2 size={16} />} label="Company HQ" value={selectedLead.companyAddress} />
+                <InfoItem icon={<Tag size={16} />} label="Pincode / Routing" value={selectedLead.pincode} />
+              </div>
+            </div>
+          )}
+
+          {tab === "timeline" && (
+            <div className="bg-white border border-slate-200 rounded-3xl p-8 shadow-sm max-w-2xl mx-auto">
+              <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-6 border-b border-slate-100 pb-4">Activity Stream</h3>
+              <div className="space-y-8">
+                <TimelineItem icon={<Plus size={16} />} text="Registry Entry Initialized" date={selectedLead.createdAt} />
+                {selectedLead.updatedAt && (
+                  <TimelineItem icon={<Pencil size={16} />} text="Registry Parameters Modified" date={selectedLead.updatedAt} />
+                )}
+              </div>
             </div>
           )}
         </div>
-
-        {isEditing && (
-          <div className="pt-8 border-t border-slate-100 flex justify-end gap-3 mt-8">
-            <button onClick={() => { setIsEditing(false); setEditLead({ ...selectedLead }); }} className="px-6 py-4 border border-slate-200 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:bg-slate-50 transition-all">Discard Changes</button>
-            <button onClick={updateLead} className="px-10 py-4 bg-indigo-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-2xl shadow-indigo-100 hover:bg-indigo-700 transition-all">Commit Registry</button>
+      ) : (
+        <div className="bg-white border border-slate-200 rounded-3xl p-8 shadow-sm space-y-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <InputField label="Full Name" field="name" value={editLead.name} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} error={errors.name} required />
+            <InputField label="Email Address" field="email" type="email" value={editLead.email} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} error={errors.email} required />
+            <InputField label="Phone String" field="phone" value={editLead.phone} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} error={errors.phone} />
+            <InputField label="Professional Role" field="jobTitle" value={editLead.jobTitle} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} />
+            <InputField label="Corporate Entity" field="company" value={editLead.company} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} error={errors.company} required />
+            <InputField label="Routing Pincode" field="pincode" value={editLead.pincode} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} />
+            <div className="md:col-span-2">
+              <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Address Topology</label>
+              <textarea rows={2} value={editLead.companyAddress || ""} onChange={(e) => setEditLead({ ...editLead, companyAddress: e.target.value })} className="w-full border border-slate-200 rounded-2xl px-5 py-4 text-sm transition-all outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-slate-50/30" />
+            </div>
+            <SelectField label="Origin Source" field="leadSource" value={editLead.leadSource} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} options={leadSources} error={errors.leadSource} required />
+            <SelectField label="Pipeline Status" field="leadStatus" value={editLead.leadStatus} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} options={stages} error={errors.leadStatus} required />
+            <SelectField label="Custodian" field="assignedTo" value={editLead.assignedTo} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} options={teamMembers} error={errors.assignedTo} required />
+            <SelectField label="Logic Class" field="type" value={editLead.type} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} options={leadTypes} error={errors.type} required />
+            <div className="md:col-span-2">
+              <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Qualitative Assessment</label>
+              <textarea rows={3} value={editLead.description || ""} onChange={(e) => setEditLead({ ...editLead, description: e.target.value })} className="w-full border border-slate-200 rounded-2xl px-5 py-4 text-sm transition-all outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-slate-50/30" />
+            </div>
           </div>
-        )}
+        </div>
+      )}
+    </div>
+
+    {isEditing && (
+      <div className="pt-8 border-t border-slate-100 flex justify-end gap-3 mt-8">
+        <button onClick={() => { setIsEditing(false); setEditLead({ ...selectedLead }); }} className="px-6 py-4 border border-slate-200 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:bg-slate-50 transition-all">Discard Changes</button>
+        <button onClick={updateLead} className="px-10 py-4 bg-indigo-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-2xl shadow-indigo-100 hover:bg-indigo-700 transition-all">Commit Registry</button>
       </div>
-    </Modal>
+    )}
+  </div>
+    </Modal >
   );
 }
 
@@ -921,11 +918,10 @@ function InputField({ label, field, value, onChange, error, required, type = "te
         type={type}
         value={value || ""}
         onChange={(e) => onChange(field, e.target.value)}
-        className={`w-full border rounded-lg px-4 py-2.5 text-sm transition-all outline-none ${
-          error
+        className={`w-full border rounded-lg px-4 py-2.5 text-sm transition-all outline-none ${error
             ? "border-red-400 focus:ring-2 focus:ring-red-500 focus:border-transparent"
             : "border-slate-200 focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-        }`}
+          }`}
       />
     </div>
   );
@@ -945,11 +941,10 @@ function SelectField({ label, field, value, onChange, options, error, required }
       <select
         value={value || ""}
         onChange={(e) => onChange(field, e.target.value)}
-        className={`w-full border rounded-lg px-4 py-2.5 text-sm transition-all outline-none ${
-          error
+        className={`w-full border rounded-lg px-4 py-2.5 text-sm transition-all outline-none ${error
             ? "border-red-400 focus:ring-2 focus:ring-red-500 focus:border-transparent"
             : "border-slate-200 focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-        }`}
+          }`}
       >
         <option value="">Select {label}</option>
         {options.map((opt) => (

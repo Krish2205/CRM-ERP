@@ -33,7 +33,9 @@ export default function Modal({ isOpen, onClose, title, subtitle, children, size
       />
 
       {/* Industrial Grade Modal Box */}
-      <div className={`relative bg-[#fcfcfc] rounded-[2.5rem] shadow-[0_40px_80px_-20px_rgba(0,0,0,0.25)] w-full ${sizeClasses[size]} max-h-[94vh] flex flex-col border border-white/40 animate-in zoom-in-95 duration-300 overflow-hidden ring-1 ring-slate-900/5`}>
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className={`relative z-[1000] pointer-events-auto bg-[#fcfcfc] rounded-[2.5rem] shadow-[0_40px_80px_-20px_rgba(0,0,0,0.25)] w-full ${sizeClasses[size]} max-h-[94vh] flex flex-col border border-white/40 animate-in zoom-in-95 duration-300 overflow-hidden ring-1 ring-slate-900/5`}>
         
         {/* Superior Header Design */}
         {title && (
@@ -70,4 +72,4 @@ export default function Modal({ isOpen, onClose, title, subtitle, children, size
       </div>
     </div>
   );
-}
+}

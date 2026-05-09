@@ -139,7 +139,13 @@ export default function Quotations() {
   const openDetail = async (id) => {
     try {
       const r = await axios.get(`${API}/quotations/${id}`);
-      setSelectedQuote(r.data); setDetailOpen(true);
+      const data = r.data;
+      setSelectedQuote({
+        ...data,
+        validFrom: data.validFrom ?? data.valid_from,
+        validTo: data.validTo ?? data.valid_to,
+      });
+      setDetailOpen(true);
     } catch { alert("Error loading quote details"); }
   };
 
@@ -259,7 +265,7 @@ export default function Quotations() {
   };
   const resetForm = () => setForm({
     leadId: "", campaignId: "", tax: 18, discount: 0,
-    validUntil: "", notes: "",
+    validFrom: new Date().toISOString().split('T')[0], validTo: "", notes: "",
     referenceNumber: "", contactPerson: "",
     paymentTerms: "100% Advance", deliveryTerms: "EXW - Ex Works",
     leadTime: "2-4 Weeks", shippingAddress: "",
@@ -766,6 +772,16 @@ function DetailModal({
   const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState("details");
 
+  const handleSave = async () => {
+    try {
+      await onUpdate();
+      setEditing(false);
+    } catch (err) {
+      console.error("Save failed", err);
+      alert("Unable to save quotation edits: " + (err?.message || "Unknown error"));
+    }
+  };
+
   const lead = leads?.find(l => String(l.id) === String(quote.leadId) || l.name === quote.lead);
   const campaign = campaigns?.find(c => c.name === quote.campaign);
 
@@ -967,14 +983,14 @@ function DetailModal({
                       </Field>
                       <Field label="Valid From">
                         {editing
-                          ? <input type="date" className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white" value={quote.valid_from || ""} onChange={e => setQuote({ ...quote, valid_from: e.target.value })} />
-                          : <p className="text-sm font-bold text-slate-800">{quote.valid_from || "—"}</p>
+                          ? <input type="date" className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white" value={(quote.validFrom ?? quote.valid_from) || ""} onChange={e => setQuote({ ...quote, validFrom: e.target.value })} />
+                          : <p className="text-sm font-bold text-slate-800">{(quote.validFrom ?? quote.valid_from) || "—"}</p>
                         }
                       </Field>
                       <Field label="Valid To">
                         {editing
-                          ? <input type="date" className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white" value={quote.valid_to || ""} onChange={e => setQuote({ ...quote, valid_to: e.target.value })} />
-                          : <p className="text-sm font-bold text-slate-800">{quote.valid_to || "—"}</p>
+                          ? <input type="date" className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white" value={(quote.validTo ?? quote.valid_to) || ""} onChange={e => setQuote({ ...quote, validTo: e.target.value })} />
+                          : <p className="text-sm font-bold text-slate-800">{(quote.validTo ?? quote.valid_to) || "—"}</p>
                         }
                       </Field>
                       <div className="col-span-1"></div>
@@ -1230,7 +1246,7 @@ function DetailModal({
                           </div>
                           <div>
                             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Validity Period</p>
-                            <p className="text-lg font-display font-bold text-indigo-600">{quote.validUntil ? fmtDate(quote.validUntil) : "30 Days from Issue"}</p>
+                            <p className="text-lg font-display font-bold text-indigo-600">{(quote.validTo ?? quote.valid_to) ? fmtDate(quote.validTo ?? quote.valid_to) : "30 Days from Issue"}</p>
                           </div>
                         </div>
                       </div>
