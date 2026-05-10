@@ -64,18 +64,18 @@ export default function Leads() {
   const teamMembers = ["Krish", "Rahul", "Priya", "Amit", "Sneha"];
   const leadTypes = ["Cold", "Warm", "Hot"];
 
-  useEffect(() => {
-    fetchLeads();
-  }, []);
-
-  const fetchLeads = async () => {
+  async function fetchLeads() {
     try {
       const res = await axios.get(API_URL);
       setLeads(res.data);
     } catch (err) {
       console.error("Fetch Error:", err);
     }
-  };
+  }
+
+  useEffect(() => {
+    fetchLeads();
+  }, []);
 
   /* ================= ANALYTICS ================= */
   const analytics = useMemo(() => {
@@ -248,7 +248,8 @@ export default function Leads() {
       if (selectedLead?.id === id) setSelectedLead(null);
     } catch (e) {
       console.error(e);
-      alert("Error deleting lead");
+      const errorMsg = e.response?.data?.detail || "Error deleting lead";
+      alert(errorMsg);
     }
   };
 
@@ -638,10 +639,19 @@ export default function Leads() {
 /* ================= REUSABLE COMPONENTS ================= */
 
 function StatCard({ icon, label, value, subValue, color }) {
+  const badgeColors = {
+    blue: "bg-blue-50",
+    emerald: "bg-emerald-50",
+    amber: "bg-amber-50",
+    red: "bg-red-50",
+    slate: "bg-slate-100",
+  };
+  const badgeClass = badgeColors[color] || badgeColors.slate;
+
   return (
     <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-3 hover:shadow-md transition-shadow">
       <div className="flex items-start justify-between mb-3">
-        <div className={`p-3 rounded-lg bg-${color}-50`}>{icon}</div>
+        <div className={`p-3 rounded-lg ${badgeClass}`}>{icon}</div>
       </div>
       <div className="text-xl font-bold text-slate-900 mb-0.5">{value}</div>
       <div className="text-xs text-slate-600 mb-1 font-medium">{label}</div>
@@ -732,18 +742,18 @@ function LeadDetailModal({
       subtitle={`Global Unique ID: ${selectedLead.id}`}
       size="xl"
       actions={
-        <div className="flex gap-2">
+        <div className="flex gap-3">
           {!isEditing && (
             <>
               <button
                 onClick={() => setIsEditing(true)}
-                className="h-12 px-6 bg-slate-900 text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-slate-200 hover:bg-slate-800 transition-all flex items-center gap-3"
+                className="btn-primary flex items-center gap-3 bg-slate-900 shadow-slate-200 hover:bg-slate-800"
               >
                 <Pencil size={14} strokeWidth={3} /> Modify Registry
               </button>
               <button
                 onClick={() => deleteLead(selectedLead.id)}
-                className="w-12 h-12 flex items-center justify-center bg-white border border-slate-200 text-rose-500 rounded-2xl hover:bg-rose-500 hover:text-white transition-all shadow-sm"
+                className="w-12 h-12 flex items-center justify-center bg-white border border-rose-100 text-rose-500 rounded-2xl hover:bg-rose-500 hover:text-white transition-all shadow-sm"
               >
                 <Trash2 size={16} />
               </button>
@@ -776,26 +786,26 @@ function LeadDetailModal({
         <div className="space-y-8">
           {tab === "overview" && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div className="bg-white border border-slate-200 rounded-3xl p-8 shadow-sm space-y-6">
-                <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
+              <div className="card-premium space-y-6">
+                <h3 className="text-[10px] font-black text-indigo-600 uppercase tracking-widest flex items-center gap-2.5">
+                  <div className="w-1.5 h-6 bg-indigo-600 rounded-full"></div>
                   Primary Contact
                 </h3>
                 <div className="grid grid-cols-1 gap-6">
-                  <InfoItem icon={<Mail size={16} />} label="Email Registry" value={selectedLead.email} />
-                  <InfoItem icon={<Phone size={16} />} label="Voice Channel" value={selectedLead.phone} />
-                  <InfoItem icon={<Briefcase size={16} />} label="Professional Role" value={selectedLead.jobTitle} />
+                  <InfoItem icon={<Mail size={16} className="text-indigo-500" />} label="Email Registry" value={selectedLead.email} />
+                  <InfoItem icon={<Phone size={16} className="text-indigo-500" />} label="Voice Channel" value={selectedLead.phone} />
+                  <InfoItem icon={<Briefcase size={16} className="text-indigo-500" />} label="Professional Role" value={selectedLead.jobTitle} />
                 </div>
               </div>
-              <div className="bg-white border border-slate-200 rounded-3xl p-8 shadow-sm space-y-6">
-                <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
+              <div className="card-premium space-y-6">
+                <h3 className="text-[10px] font-black text-indigo-600 uppercase tracking-widest flex items-center gap-2.5">
+                  <div className="w-1.5 h-6 bg-indigo-600 rounded-full"></div>
                   Pipeline Logic
                 </h3>
                 <div className="grid grid-cols-1 gap-6">
-                  <InfoItem icon={<Tag size={16} />} label="Origin Source" value={selectedLead.leadSource} />
-                  <InfoItem icon={<User size={16} />} label="Custodian" value={selectedLead.assignedTo} />
-                  <InfoItem icon={<Target size={16} />} label="Classification" value={selectedLead.type} />
+                  <InfoItem icon={<Tag size={16} className="text-indigo-500" />} label="Origin Source" value={selectedLead.leadSource} />
+                  <InfoItem icon={<User size={16} className="text-indigo-500" />} label="Custodian" value={selectedLead.assignedTo} />
+                  <InfoItem icon={<Target size={16} className="text-indigo-500" />} label="Classification" value={selectedLead.type} />
                 </div>
               </div>
               <div className="md:col-span-2 bg-indigo-50/30 border border-indigo-100 rounded-3xl p-8">
@@ -828,7 +838,7 @@ function LeadDetailModal({
           )}
         </div>
       ) : (
-        <div className="bg-white border border-slate-200 rounded-3xl p-8 shadow-sm space-y-8">
+        <div className="card-premium space-y-8">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <InputField label="Full Name" field="name" value={editLead.name} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} error={errors.name} required />
             <InputField label="Email Address" field="email" type="email" value={editLead.email} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} error={errors.email} required />
@@ -838,7 +848,7 @@ function LeadDetailModal({
             <InputField label="Routing Pincode" field="pincode" value={editLead.pincode} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} />
             <div className="md:col-span-2">
               <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Address Topology</label>
-              <textarea rows={2} value={editLead.companyAddress || ""} onChange={(e) => setEditLead({ ...editLead, companyAddress: e.target.value })} className="w-full border border-slate-200 rounded-2xl px-5 py-4 text-sm transition-all outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-slate-50/30" />
+              <textarea rows={2} value={editLead.companyAddress || ""} onChange={(e) => setEditLead({ ...editLead, companyAddress: e.target.value })} className="input-field h-auto py-4" />
             </div>
             <SelectField label="Origin Source" field="leadSource" value={editLead.leadSource} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} options={leadSources} error={errors.leadSource} required />
             <SelectField label="Pipeline Status" field="leadStatus" value={editLead.leadStatus} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} options={stages} error={errors.leadStatus} required />
@@ -846,7 +856,7 @@ function LeadDetailModal({
             <SelectField label="Logic Class" field="type" value={editLead.type} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} options={leadTypes} error={errors.type} required />
             <div className="md:col-span-2">
               <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Qualitative Assessment</label>
-              <textarea rows={3} value={editLead.description || ""} onChange={(e) => setEditLead({ ...editLead, description: e.target.value })} className="w-full border border-slate-200 rounded-2xl px-5 py-4 text-sm transition-all outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-slate-50/30" />
+              <textarea rows={3} value={editLead.description || ""} onChange={(e) => setEditLead({ ...editLead, description: e.target.value })} className="input-field h-auto py-4" />
             </div>
           </div>
         </div>
@@ -855,8 +865,8 @@ function LeadDetailModal({
 
     {isEditing && (
       <div className="pt-8 border-t border-slate-100 flex justify-end gap-3 mt-8">
-        <button onClick={() => { setIsEditing(false); setEditLead({ ...selectedLead }); }} className="px-6 py-4 border border-slate-200 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:bg-slate-50 transition-all">Discard Changes</button>
-        <button onClick={updateLead} className="px-10 py-4 bg-indigo-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-2xl shadow-indigo-100 hover:bg-indigo-700 transition-all">Commit Registry</button>
+        <button onClick={() => { setIsEditing(false); setEditLead({ ...selectedLead }); }} className="btn-secondary">Discard Changes</button>
+        <button onClick={updateLead} className="btn-primary">Commit Registry</button>
       </div>
     )}
   </div>

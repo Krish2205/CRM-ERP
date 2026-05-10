@@ -1,18 +1,32 @@
-// ApprovalWorkflowSection.jsx
+import { CheckCircle2, Clock, Edit2, Lock, XCircle } from 'lucide-react';
+
 export default function ApprovalWorkflowSection({ bom }) {
   const statusConfig = {
-    'Draft': { color: 'slate', icon: Edit2 },
-    'Under Review': { color: 'amber', icon: Clock },
-    'Approved': { color: 'emerald', icon: CheckCircle2 },
-    'Locked': { color: 'indigo', icon: Lock },
+    Draft: {
+      icon: Edit2,
+      bannerClass: 'bg-gradient-to-r from-slate-700 to-slate-800',
+    },
+    'Under Review': {
+      icon: Clock,
+      bannerClass: 'bg-gradient-to-r from-amber-600 to-amber-700',
+    },
+    Approved: {
+      icon: CheckCircle2,
+      bannerClass: 'bg-gradient-to-r from-emerald-600 to-emerald-700',
+    },
+    Locked: {
+      icon: Lock,
+      bannerClass: 'bg-gradient-to-r from-indigo-700 to-indigo-800',
+    },
   };
 
-  const { color, icon: StatusIcon } = statusConfig[bom.status];
+  const currentStatus = statusConfig[bom.status] || statusConfig.Draft;
+  const { icon: StatusIcon, bannerClass } = currentStatus;
 
   return (
     <div className="space-y-6">
       {/* Current Status Banner */}
-      <div className={`bg-gradient-to-r from-${color}-600 to-${color}-700 rounded-2xl p-6 text-white shadow-xl`}>
+      <div className={`${bannerClass} rounded-2xl p-6 text-white shadow-xl`}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 rounded-xl bg-white/20 flex items-center justify-center">
@@ -53,7 +67,7 @@ export default function ApprovalWorkflowSection({ bom }) {
         <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-6">Approval History</h3>
         
         <div className="space-y-4">
-          {bom.approvalLog.map((log, idx) => (
+          {bom.approvalLog.map((log) => (
             <div key={log.id} className="flex items-start gap-4">
               <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm flex-shrink-0 ${
                 log.action === 'approved' ? 'bg-emerald-100 text-emerald-700' :

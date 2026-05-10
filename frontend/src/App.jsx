@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { BOMProvider } from './context/BOMContext';
 import { AuthProvider } from './context/AuthContext'; // Import AuthProvider
 import DashboardLayout from './layouts/DashboardLayout';
@@ -38,7 +38,9 @@ function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/" element={
-            <DashboardLayout />
+            <ProtectedRoute>
+              <DashboardLayout />
+            </ProtectedRoute>
           }>
             <Route index element={<Dashboard />} />
             <Route path="home" element={<Home />} />

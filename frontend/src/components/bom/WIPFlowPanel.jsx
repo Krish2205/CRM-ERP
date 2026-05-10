@@ -1,5 +1,8 @@
-// WIPFlowPanel.jsx
+import { CheckCircle2, CircleDot, Factory, Package, Printer, Scissors } from 'lucide-react';
+
 export default function WIPFlowPanel({ productionOrder }) {
+  const wipQty = productionOrder?.wip_qty || '1,180 KG';
+
   const stages = [
     { id: 'rm', name: 'Raw Material', status: 'completed', qty: '1,250 KG', icon: Package },
     { id: 'extrusion', name: 'Extrusion', status: 'completed', qty: '1,200 KG', icon: Factory },
@@ -23,7 +26,7 @@ export default function WIPFlowPanel({ productionOrder }) {
 
         {/* Stages */}
         <div className="relative flex justify-between">
-          {stages.map((stage, idx) => {
+          {stages.map((stage) => {
             const Icon = stage.icon;
             return (
               <div key={stage.id} className="flex flex-col items-center gap-2">
@@ -53,7 +56,7 @@ export default function WIPFlowPanel({ productionOrder }) {
       <div className="grid grid-cols-3 gap-4 mt-8">
         <div className="bg-slate-50 rounded-xl p-4 border border-slate-200">
           <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Total WIP</div>
-          <div className="text-2xl font-bold text-slate-900">1,180 KG</div>
+          <div className="text-2xl font-bold text-slate-900">{wipQty}</div>
           <div className="text-xs text-slate-500 mt-1">Mother rolls in queue</div>
         </div>
         <div className="bg-blue-50 rounded-xl p-4 border border-blue-200">

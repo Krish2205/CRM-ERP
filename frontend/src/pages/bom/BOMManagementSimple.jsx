@@ -196,13 +196,22 @@ export default function BOMManagementSimple() {
   };
 
   const handleDeleteBOM = async (bomId) => {
-    if (!confirm('Are you sure you want to delete this BOM? This action cannot be undone.')) return;
+    const bom = boms.find(b => b.id === bomId);
+    // Note: BOMSimple usually doesn't have a 'status' field like BOMHeader, it uses is_active
+    const isInactive = bom?.is_active === false;
+
+    const msg = isInactive
+      ? 'This specification is already archived. Do you want to PERMANENTLY PURGE it from the database? This will also remove all its sub-assemblies and is required if you want to delete the associated Finished Good.'
+      : 'Archive this BOM specification?';
+    
+    if (!confirm(msg)) return;
 
     try {
       setLoading(true);
       setError('');
       
-      await api.delete(`/bom-items/${bomId}`);
+      const url = isInactive ? `/bom-items/${bomId}?permanent=true` : `/bom-items/${bomId}`;
+      await api.delete(url);
       await loadBOMs();
       if (selectedBOM === bomId) {
         setSelectedBOM(null);

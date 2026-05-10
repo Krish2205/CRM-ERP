@@ -1,8 +1,8 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { 
-  LayoutDashboard, Users, Megaphone, FileText, Receipt, Home,
+  LayoutDashboard, Users, Megaphone, FileText, Receipt,
   Package, Layers, Factory, DollarSign, ClipboardList, Settings,
-  LogOut, ChevronLeft, ChevronRight, Sliders, Grid3x3
+  LogOut, ChevronLeft, ChevronRight, Sliders
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -12,6 +12,7 @@ export default function Sidebar() {
 
   const handleLogout = () => {
     localStorage.removeItem('auth_token');
+    localStorage.removeItem('user');
     navigate('/login');
   };
 
@@ -36,7 +37,7 @@ export default function Sidebar() {
   ];
 
   return (
-    <aside className={`bg-slate-900 text-white min-h-screen transition-all duration-300 flex flex-col ${
+    <aside className={`bg-slate-950 text-white min-h-screen transition-all duration-300 flex flex-col border-r border-slate-800 ${
       collapsed ? 'w-20' : 'w-56'
     }`}>
       
@@ -44,10 +45,8 @@ export default function Sidebar() {
       <div className="p-3 border-b border-slate-800 flex items-center justify-between">
         {!collapsed && (
           <div>
-            <h1 className="text-lg font-bold bg-gradient-to-r from-indigo-400 to-blue-400 bg-clip-text text-transparent">
-              BOPP ERP
-            </h1>
-            <p className="text-xs text-slate-400">Manufacturing System</p>
+            <h1 className="text-lg font-semibold text-white">BOPP ERP</h1>
+            <p className="text-xs text-slate-400">Manufacturing CRM</p>
           </div>
         )}
         <button
@@ -81,7 +80,7 @@ export default function Sidebar() {
               className={({ isActive }) =>
                 `flex items-center gap-2.5 px-3 py-2 rounded-lg transition-all group ${
                   isActive
-                    ? 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-lg shadow-indigo-500/50'
+                    ? 'bg-blue-600 text-white shadow-sm'
                     : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                 }`
               }

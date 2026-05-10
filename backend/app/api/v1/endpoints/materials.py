@@ -58,11 +58,33 @@ def create_material(
         
         # Handle characteristic assignments
         if material.characteristic_assignments:
+            unique_assignments = {}
             for assignment in material.characteristic_assignments:
+                unique_assignments[assignment.characteristic_id] = assignment.value_id
+
+            for characteristic_id, value_id in unique_assignments.items():
+                characteristic = db.query(GlobalCharacteristic).filter(
+                    GlobalCharacteristic.id == characteristic_id,
+                    GlobalCharacteristic.is_active == True
+                ).first()
+                if not characteristic:
+                    raise HTTPException(status_code=400, detail=f"Invalid characteristic: {characteristic_id}")
+
+                char_value = db.query(GlobalCharacteristicValue).filter(
+                    GlobalCharacteristicValue.id == value_id,
+                    GlobalCharacteristicValue.characteristic_id == characteristic_id,
+                    GlobalCharacteristicValue.is_active == True
+                ).first()
+                if not char_value:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"Invalid value {value_id} for characteristic {characteristic_id}"
+                    )
+
                 db_char_value = MaterialCharacteristicValue(
                     material_id=db_material.id,
-                    characteristic_id=assignment.characteristic_id,
-                    value_id=assignment.value_id
+                    characteristic_id=characteristic_id,
+                    value_id=value_id
                 )
                 db.add(db_char_value)
         
@@ -116,11 +138,33 @@ def update_material(
             MaterialCharacteristicValue.material_id == material_id
         ).delete()
         
+        unique_assignments = {}
         for assignment in material_update.characteristic_assignments:
+            unique_assignments[assignment.characteristic_id] = assignment.value_id
+
+        for characteristic_id, value_id in unique_assignments.items():
+            characteristic = db.query(GlobalCharacteristic).filter(
+                GlobalCharacteristic.id == characteristic_id,
+                GlobalCharacteristic.is_active == True
+            ).first()
+            if not characteristic:
+                raise HTTPException(status_code=400, detail=f"Invalid characteristic: {characteristic_id}")
+
+            char_value = db.query(GlobalCharacteristicValue).filter(
+                GlobalCharacteristicValue.id == value_id,
+                GlobalCharacteristicValue.characteristic_id == characteristic_id,
+                GlobalCharacteristicValue.is_active == True
+            ).first()
+            if not char_value:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Invalid value {value_id} for characteristic {characteristic_id}"
+                )
+
             db_char_value = MaterialCharacteristicValue(
                 material_id=material_id,
-                characteristic_id=assignment.characteristic_id,
-                value_id=assignment.value_id
+                characteristic_id=characteristic_id,
+                value_id=value_id
             )
             db.add(db_char_value)
     
@@ -136,20 +180,86 @@ def delete_material(
     db: Session = Depends(get_db),
     current_user: int = Depends(get_current_user)
 ):
+    from app.models import (
+        BOMHeader, BOMComponent, BOMSimple, BOMItem, 
+        CRMQuotationItem, CRMInvoice, BOMSubstitute, BOMAlternate
+    )
+    from app.models.production import ProductionOrder, WIPInventory
+
     db_material = db.query(Material).filter(Material.id == material_id).first()
     if not db_material:
         raise HTTPException(status_code=404, detail="Material not found")
     
     if permanent:
+        # Check for dependencies to provide a better error message
+        dependencies = []
+        try:
+            # Standard BOMs
+            active_boms = db.query(BOMHeader).filter(BOMHeader.material_id == material_id, BOMHeader.is_active == True).count()
+            archived_boms = db.query(BOMHeader).filter(BOMHeader.material_id == material_id, BOMHeader.is_active == False).count()
+            if active_boms > 0: dependencies.append(f"{active_boms} active BOM(s)")
+            if archived_boms > 0: dependencies.append(f"{archived_boms} archived BOM(s)")
+        except Exception:
+            pass # Table might not exist
+            
+        try:
+            # Simple/Hierarchical BOMs
+            active_simple_boms = db.query(BOMSimple).filter(BOMSimple.finished_good_id == material_id, BOMSimple.is_active == True).count()
+            archived_simple_boms = db.query(BOMSimple).filter(BOMSimple.finished_good_id == material_id, BOMSimple.is_active == False).count()
+            if active_simple_boms > 0: dependencies.append(f"{active_simple_boms} active Hierarchical BOM(s)")
+            if archived_simple_boms > 0: dependencies.append(f"{archived_simple_boms} archived Hierarchical BOM(s)")
+        except Exception:
+            pass
+
+        try:
+            # BOM Components (where used as a part)
+            bom_usage = db.query(BOMComponent).filter(BOMComponent.component_id == material_id).count()
+            simple_bom_usage = db.query(BOMItem).filter(BOMItem.material_id == material_id).count()
+            if bom_usage > 0 or simple_bom_usage > 0: dependencies.append(f"usage in {bom_usage + simple_bom_usage} BOM component(s)")
+        except Exception:
+            pass
+
+        try:
+            # CRM Quotations
+            quotation_usage = db.query(CRMQuotationItem).filter(CRMQuotationItem.material_id == material_id).count()
+            if quotation_usage > 0: dependencies.append(f"link in {quotation_usage} Quotation item(s)")
+        except Exception:
+            pass
+            
+        try:
+            # BOM Substitutes and Alternates
+            sub_usage = db.query(BOMSubstitute).filter(BOMSubstitute.substitute_id == material_id).count()
+            alt_usage = db.query(BOMAlternate).filter(BOMAlternate.material_id == material_id).count()
+            if sub_usage > 0: dependencies.append(f"usage as {sub_usage} BOM substitute(s)")
+            if alt_usage > 0: dependencies.append(f"link in {alt_usage} Alternate BOM(s)")
+        except Exception:
+            pass
+
+        try:
+            # Production
+            prod_orders = db.query(ProductionOrder).filter(ProductionOrder.material_id == material_id).count()
+            wip_entries = db.query(WIPInventory).filter(WIPInventory.material_id == material_id).count()
+            if prod_orders > 0: dependencies.append(f"{prod_orders} Production Order(s)")
+            if wip_entries > 0: dependencies.append(f"{wip_entries} WIP Inventory record(s)")
+        except Exception:
+            pass # Tables likely don't exist yet
+
+        if dependencies:
+            dep_str = ", ".join(dependencies)
+            raise HTTPException(
+                status_code=400, 
+                detail=f"System Integrity Constraint: This SKU cannot be purged because it is linked to: {dep_str}. Even 'archived' records block permanent deletion to preserve history. Please permanently delete these records first or use 'Archive' for this material."
+            )
+
         try:
             db.delete(db_material)
             db.commit()
             return {"message": "Material purged from registry"}
-        except Exception:
+        except Exception as e:
             db.rollback()
             raise HTTPException(
                 status_code=400, 
-                detail="System Integrity Constraint: This SKU cannot be purged because it is currently linked to active BOMs, Quotations, or Production Orders. Please 'Archive' the record instead to preserve historical integrity."
+                detail=f"System Integrity Constraint: The database rejected the deletion. There may be hidden technical links or production logs preventing removal. Error: {str(e)}"
             )
     else:
         db_material.is_active = False

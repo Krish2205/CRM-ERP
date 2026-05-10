@@ -88,12 +88,13 @@ def update_bom(
 @router.delete("/{bom_id}", status_code=204)
 def delete_bom(
     bom_id: int,
+    permanent: bool = False,
     db: Session = Depends(get_db),
     current_user: int = Depends(get_current_user)
 ):
-    """Soft delete a BOM"""
+    """Delete a BOM (soft or permanent)"""
     service = BOMItemService(db)
-    service.delete_bom(bom_id)
+    service.delete_bom(bom_id, permanent=permanent)
     return None
 
 

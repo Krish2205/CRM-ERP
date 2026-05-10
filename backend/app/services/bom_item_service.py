@@ -83,15 +83,18 @@ class BOMItemService:
         
         return bom
     
-    def delete_bom(self, bom_id: int) -> bool:
-        """Soft delete a BOM"""
+    def delete_bom(self, bom_id: int, permanent: bool = False) -> bool:
+        """Soft delete a BOM (or permanent purge)"""
         bom = self.get_bom(bom_id)
         if not bom:
             raise HTTPException(status_code=404, detail="BOM not found")
         
-        bom.is_active = False
+        if permanent:
+            self.db.delete(bom)
+        else:
+            bom.is_active = False
+            
         self.db.commit()
-        
         return True
     
     # ==================== ITEM OPERATIONS ====================
@@ -297,8 +300,6 @@ class BOMItemService:
             node["material_id"] = item.material_id
             node["material_code"] = item.material.code if item.material else None
             node["material_name"] = item.material.name if item.material else None
-            node["characteristic"] = item.material.characteristic if item.material else None
-            node["characteristic_value"] = item.material.characteristic_value if item.material else None
         
         # Get children
         children = self.db.query(BOMItem).filter(

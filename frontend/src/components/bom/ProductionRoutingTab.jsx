@@ -1,5 +1,13 @@
-// ProductionRoutingTab.jsx
+import React from 'react';
+import { Edit2, Factory, Plus, Settings } from 'lucide-react';
+
 export default function ProductionRoutingTab({ bomId }) {
+  const routingSteps = [
+    { id: 1, sequence: 10, operation: 'Extrusion', workCenter: 'WC-EXT-01', machine: 'EXT-2200', cycleTime: 18, outputRate: 320, setupTime: 1.5, laborCount: 2, isActive: true },
+    { id: 2, sequence: 20, operation: 'Lamination', workCenter: 'WC-LAM-02', machine: 'LAM-1800', cycleTime: 14, outputRate: 290, setupTime: 1.0, laborCount: 2, isActive: true },
+    { id: 3, sequence: 30, operation: 'Slitting', workCenter: 'WC-SLT-03', machine: 'SLT-1600', cycleTime: 11, outputRate: 260, setupTime: 0.75, laborCount: 1, isActive: true },
+  ];
+
   return (
     <div className="space-y-6">
       {/* Header Card */}
@@ -11,7 +19,7 @@ export default function ProductionRoutingTab({ bomId }) {
             </div>
             <div>
               <h2 className="text-xl font-bold text-white">Production Routing</h2>
-              <p className="text-slate-300 text-sm">Manufacturing process sequence</p>
+              <p className="text-slate-300 text-sm">Manufacturing process sequence for BOM #{bomId}</p>
             </div>
           </div>
           <button className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold flex items-center gap-2">

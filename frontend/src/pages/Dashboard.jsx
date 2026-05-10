@@ -329,13 +329,33 @@ export default function Dashboard() {
             {/* Status breakdown */}
             <div className="grid grid-cols-2 gap-3 mb-5">
               {[
-                { label: "Active",    value: campaigns.filter(c => c.status==="Active").length,    color: "emerald" },
-                { label: "Planned",   value: campaigns.filter(c => c.status==="Planned").length,   color: "blue" },
-                { label: "Paused",    value: campaigns.filter(c => c.status==="Paused").length,    color: "orange" },
-                { label: "Completed", value: campaigns.filter(c => c.status==="Completed").length, color: "indigo" },
-              ].map(({ label, value, color }) => (
-                <div key={label} className={`bg-${color}-50 border border-${color}-100 rounded-xl p-3`}>
-                  <p className={`text-2xl font-bold text-${color}-700`}>{value}</p>
+                {
+                  label: "Active",
+                  value: campaigns.filter(c => c.status === "Active").length,
+                  cardClass: "bg-emerald-50 border-emerald-100",
+                  valueClass: "text-emerald-700",
+                },
+                {
+                  label: "Planned",
+                  value: campaigns.filter(c => c.status === "Planned").length,
+                  cardClass: "bg-blue-50 border-blue-100",
+                  valueClass: "text-blue-700",
+                },
+                {
+                  label: "Paused",
+                  value: campaigns.filter(c => c.status === "Paused").length,
+                  cardClass: "bg-orange-50 border-orange-100",
+                  valueClass: "text-orange-700",
+                },
+                {
+                  label: "Completed",
+                  value: campaigns.filter(c => c.status === "Completed").length,
+                  cardClass: "bg-indigo-50 border-indigo-100",
+                  valueClass: "text-indigo-700",
+                },
+              ].map(({ label, value, cardClass, valueClass }) => (
+                <div key={label} className={`rounded-xl border p-3 ${cardClass}`}>
+                  <p className={`text-2xl font-bold ${valueClass}`}>{value}</p>
                   <p className="text-xs text-slate-500 mt-0.5">{label}</p>
                 </div>
               ))}

@@ -205,7 +205,7 @@ class BOMItem(Base):
     def characteristic_value(self):
         if not self.material or not self.material.characteristic_values:
             return None
-        return ", ".join([cv.value.name for cv in self.material.characteristic_values if cv.value])
+        return ", ".join([cv.value.value for cv in self.material.characteristic_values if cv.value])
 
     # Relationships
     parent = relationship(

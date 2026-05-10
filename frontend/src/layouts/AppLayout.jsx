@@ -1,4 +1,4 @@
-import Sidebar from "../components/Sidebar";
+import Sidebar from "../ui/Sidebar";
 
 export default function AppLayout({ children }) {
   return (

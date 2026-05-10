@@ -39,18 +39,18 @@ export default function Drawer({ isOpen, onClose, title, children, position = 'r
 
       {/* Drawer */}
       <div
-        className={`fixed ${positionClasses[position]} w-[600px] bg-white shadow-2xl transform transition-transform duration-300 z-50 flex flex-col ${transformClasses[position]}`}
+        className={`fixed ${positionClasses[position]} w-[600px] max-w-[95vw] bg-white border-l border-slate-200 shadow-xl transform transition-transform duration-300 z-50 flex flex-col ${transformClasses[position]}`}
       >
         
         {/* Header */}
-        <div className="bg-gradient-to-r from-indigo-800 to-blue-800 p-6 flex-shrink-0">
+        <div className="bg-white border-b border-slate-200 px-6 py-4 flex-shrink-0">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-2xl font-bold text-white mb-1">{title}</h2>
+              <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
             </div>
             <button
               onClick={onClose}
-              className="p-2 hover:bg-white/10 rounded-lg text-white transition-colors"
+              className="p-2 hover:bg-slate-100 rounded-lg text-slate-600 transition-colors"
             >
               <X size={20} />
             </button>

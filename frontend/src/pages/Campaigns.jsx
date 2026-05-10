@@ -19,6 +19,7 @@ import {
   Filter,
   Download,
   BarChart3,
+  RotateCcw,
   Info
 } from "lucide-react";
 
@@ -34,7 +35,6 @@ export default function Campaigns() {
   const [statusFilter, setStatusFilter] = useState("All");
   const [typeFilter, setTypeFilter] = useState("All");
   const [sortBy, setSortBy] = useState("newest");
-  const [viewMode, setViewMode] = useState("table"); // table or cards
 
   const [formData, setFormData] = useState({
     name: "",
@@ -49,18 +49,18 @@ export default function Campaigns() {
     description: "",
   });
 
-  useEffect(() => {
-    fetchCampaigns();
-  }, []);
-
-  const fetchCampaigns = async () => {
+  async function fetchCampaigns() {
     try {
       const res = await axios.get(API);
       setCampaigns(res.data);
     } catch (error) {
       console.error("Error fetching campaigns:", error);
     }
-  };
+  }
+
+  useEffect(() => {
+    fetchCampaigns();
+  }, []);
 
   /* ================= ANALYTICS ================= */
   const analytics = useMemo(() => {
@@ -122,10 +122,11 @@ export default function Campaigns() {
           return (b.budgetedCost || 0) - (a.budgetedCost || 0);
         case "budget-low":
           return (a.budgetedCost || 0) - (b.budgetedCost || 0);
-        case "roi":
+        case "roi": {
           const roiA = (a.expectedRevenue || 0) - (a.actualCost || 0);
           const roiB = (b.expectedRevenue || 0) - (b.actualCost || 0);
           return roiB - roiA;
+        }
         default:
           return 0;
       }
@@ -202,6 +203,16 @@ export default function Campaigns() {
       setModalOpen(false);
     } catch (error) {
       alert("Error deleting campaign");
+    }
+  };
+
+  const restoreCampaign = async (id) => {
+    try {
+      await axios.patch(`${API}/${id}/restore`);
+      fetchCampaigns();
+      setModalOpen(false);
+    } catch (error) {
+      alert("Error restoring campaign");
     }
   };
 
@@ -367,6 +378,7 @@ export default function Campaigns() {
                 <th className="px-4 py-3">Revenue</th>
                 <th className="px-4 py-3">ROI</th>
                 <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -398,20 +410,6 @@ export default function Campaigns() {
                           : "bg-slate-50 opacity-50 grayscale select-none"
                       }`}
                     >
-                      {!campaign.is_active && (
-                        <div className="absolute inset-0 flex items-center justify-end px-4 z-10 pointer-events-none group-hover:pointer-events-auto opacity-0 group-hover:opacity-100 transition-opacity">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              deleteCampaign(campaign.id, true);
-                            }}
-                            className="p-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-200 transition-colors shadow-sm cursor-pointer"
-                            title="Permanently Delete"
-                          >
-                            <Trash2 size={18} />
-                          </button>
-                        </div>
-                      )}
                       <td className="px-4 py-3">
                         <div className="font-semibold text-slate-900">
                           {campaign.name}
@@ -480,6 +478,45 @@ export default function Campaigns() {
                           {campaign.status}
                         </span>
                       </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="flex justify-end gap-2">
+                          {campaign.is_active ? (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                deleteCampaign(campaign.id);
+                              }}
+                              className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
+                              title="Archive Campaign"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          ) : (
+                            <>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  restoreCampaign(campaign.id);
+                                }}
+                                className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-all"
+                                title="Restore Campaign"
+                              >
+                                <RotateCcw size={16} />
+                              </button>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  deleteCampaign(campaign.id, true);
+                                }}
+                                className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
+                                title="Permanently Delete"
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </td>
                     </tr>
                   );
                 })
@@ -500,6 +537,7 @@ export default function Campaigns() {
           saveCampaign={saveCampaign}
           setModalOpen={setModalOpen}
           formatCurrency={formatCurrency}
+          deleteCampaign={deleteCampaign}
         />
       )}
     </div>
@@ -515,6 +553,7 @@ function CampaignModal({
   saveCampaign,
   setModalOpen,
   formatCurrency,
+  deleteCampaign,
 }) {
   const [tab, setTab] = useState("overview");
 
@@ -533,6 +572,22 @@ function CampaignModal({
               className="h-12 px-6 bg-slate-900 text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-slate-200 hover:bg-slate-800 transition-all flex items-center gap-3"
             >
               <Pencil size={14} strokeWidth={3} /> Modify Strategy
+            </button>
+          )}
+          {selectedCampaign && !isEditing && selectedCampaign.is_active && (
+            <button
+              onClick={() => deleteCampaign(selectedCampaign.id)}
+              className="h-12 px-6 bg-red-50 text-red-600 border border-red-100 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-red-100 transition-all flex items-center gap-3"
+            >
+              <Trash2 size={14} strokeWidth={3} /> Archive Strategy
+            </button>
+          )}
+          {!selectedCampaign && (
+            <button
+              onClick={saveCampaign}
+              className="h-12 px-8 bg-indigo-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-indigo-100 hover:bg-indigo-700 transition-all"
+            >
+              Launch Baseline
             </button>
           )}
         </div>
@@ -699,10 +754,19 @@ function FinanceCard({ label, value, formatCurrency, color }) {
 /* ================= REUSABLE COMPONENTS ================= */
 
 function StatCard({ icon, label, value, subValue, color, progress }) {
+  const styles = {
+    indigo: { badge: "bg-indigo-50", progress: "bg-indigo-500" },
+    emerald: { badge: "bg-emerald-50", progress: "bg-emerald-500" },
+    amber: { badge: "bg-amber-50", progress: "bg-amber-500" },
+    blue: { badge: "bg-blue-50", progress: "bg-blue-500" },
+    slate: { badge: "bg-slate-100", progress: "bg-slate-500" },
+  };
+  const palette = styles[color] || styles.slate;
+
   return (
     <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-5 hover:shadow-md transition-shadow">
       <div className="flex items-start justify-between mb-3">
-        <div className={`p-3 rounded-lg bg-${color}-50`}>
+        <div className={`p-3 rounded-lg ${palette.badge}`}>
           {icon}
         </div>
       </div>
@@ -712,7 +776,7 @@ function StatCard({ icon, label, value, subValue, color, progress }) {
       {progress !== undefined && (
         <div className="mt-3 w-full bg-slate-100 rounded-full h-1.5">
           <div
-            className={`h-1.5 rounded-full bg-${color}-500`}
+            className={`h-1.5 rounded-full ${palette.progress}`}
             style={{ width: `${Math.min(progress, 100)}%` }}
           />
         </div>

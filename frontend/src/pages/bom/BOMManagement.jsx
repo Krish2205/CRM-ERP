@@ -39,15 +39,26 @@ export default function BOMManagement() {
   };
 
   const handleDeleteBOM = async (bomId) => {
-    if (!confirm('Are you sure you want to delete this BOM? This action cannot be undone.')) {
-      return;
-    }
+    const bom = boms.find(b => b.id === bomId);
+    const isInactive = bom?.status === 'Inactive' || bom?.is_active === false;
+    
+    const msg = isInactive
+      ? 'This BOM is already archived. Do you want to PERMANENTLY PURGE it from the database? This is required if you want to delete the associated Material.'
+      : 'Are you sure you want to archive this BOM?';
+    
+    if (!confirm(msg)) return;
 
     try {
-      await api.delete(`/bom/${bomId}`);
-      setBoms(boms.filter(b => b.id !== bomId));
+      const url = isInactive ? `/bom/${bomId}?permanent=true` : `/bom/${bomId}`;
+      await api.delete(url);
+      if (isInactive) {
+        setBoms(boms.filter(b => b.id !== bomId));
+      } else {
+        fetchBOMs(); // Refresh to show inactive status
+      }
     } catch (err) {
-      setError('Failed to delete BOM');
+      const errorMsg = err.response?.data?.detail || 'Failed to delete BOM';
+      alert('❌ Delete Error: ' + errorMsg);
       console.error('Error deleting BOM:', err);
     }
   };

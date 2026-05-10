@@ -25,11 +25,13 @@ from reportlab.lib.enums import TA_RIGHT, TA_CENTER
 # Existing ERP Imports
 from app.core.config import settings
 from app.db.session import engine as erp_engine, SessionLocal as ERPSessionLocal
+from app.db import model_registry  # noqa: F401
 from app.db.base import Base as ERPBase
 from app.api.v1.endpoints.api import api_router
 from app.models import (
     Material, BOMHeader, User as ERPUser, BOMSimple,
-    CRMUser, CRMCampaign, CRMLead, CRMQuotation, CRMQuotationItem, CRMInvoice
+    CRMUser, CRMCampaign, CRMLead, CRMQuotation, CRMQuotationItem, CRMInvoice,
+    GlobalCharacteristic, MaterialCharacteristicValue
 )
 
 # ==============================================================================
@@ -67,10 +69,14 @@ async def error_logging_middleware(request: Request, call_next):
         return await call_next(request)
     except Exception as e:
         import traceback
-        with open("error_debug.log", "a") as f:
-            f.write(f"\n[{datetime.datetime.utcnow()}] Error processing {request.method} {request.url}\n")
-            f.write(traceback.format_exc())
-            f.write("-" * 80 + "\n")
+        try:
+            with open("error_debug.log", "a", encoding="utf-8", errors="replace") as f:
+                f.write(f"\n[{datetime.datetime.utcnow()}] Error processing {request.method} {request.url}\n")
+                f.write(traceback.format_exc())
+                f.write("-" * 80 + "\n")
+        except Exception:
+            # Never let logging failures hide the real API exception.
+            pass
         raise e
 
 # ==============================================================================
@@ -180,11 +186,21 @@ def delete_campaign(id: int, permanent: bool = False, db: Session = Depends(get_
     c = db.query(CRMCampaign).get(id)
     if not c: raise HTTPException(404, "Campaign not found")
     if permanent:
+        # Unlink from quotations instead of deleting them (campaign is just a tag)
+        db.query(CRMQuotation).filter(CRMQuotation.campaign_id == id).update({"campaign_id": None})
         db.delete(c)
     else:
         c.is_active = False
     db.commit()
     return {"message": "Campaign " + ("deleted permanently" if permanent else "soft deleted")}
+
+@app.patch("/api/campaigns/{id}/restore")
+def restore_campaign(id: int, db: Session = Depends(get_crm_db)):
+    c = db.query(CRMCampaign).get(id)
+    if not c: raise HTTPException(404, "Campaign not found")
+    c.is_active = True
+    db.commit()
+    return {"message": "Campaign restored"}
 
 # Leads
 @app.get("/api/leads")
@@ -939,8 +955,8 @@ def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm
     # Normalize selections to uppercase keys and string values
     selections = {str(k).strip().upper(): str(v).strip().upper() for k, v in selections_raw.items() if v}
     
-    print(f"🔍 Resolving BOM components for ID={bom_id}")
-    print(f"   Selections: {selections}")
+    print(f"[resolve-components] BOM ID={bom_id}")
+    print(f"[resolve-components] Selections: {selections}")
 
     # ... (same logic for real_id and bom_type)
     real_id = None
@@ -957,55 +973,70 @@ def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm
         except ValueError:
             raise HTTPException(400, "Invalid BOM ID format")
 
-    def material_matches_selections(material, selections, db):
+    def material_matches_selections(material, selections, db, require_selected_keys_present=False):
         """
-        Robust characteristic matching.
-        Checked against:
-        1. Material.characteristic (string code/name)
-        2. MaterialCharacteristicValue (linked association)
+        Strict characteristic matching:
+        component material is valid only when ALL selected characteristic values match.
         """
-        if not material or not selections:
+        if not material:
+            return False if selections else True
+        if not selections:
             return True
-            
+
         from app.models import GlobalCharacteristic, MaterialCharacteristicValue
-            
-        # Helper to get normalized selection value by either code or name
-        def get_selection_val(char_name_or_code):
-            key = str(char_name_or_code).strip().upper()
-            if key in selections:
-                return selections[key]
-            
-            # Try to resolve char from DB to get alternative keys (name vs code)
-            gc = db.query(GlobalCharacteristic).filter(
-                or_(GlobalCharacteristic.code == char_name_or_code, 
-                    GlobalCharacteristic.name == char_name_or_code)
-            ).first()
-            if gc:
-                if gc.code.upper() in selections: return selections[gc.code.upper()]
-                if gc.name.upper() in selections: return selections[gc.name.upper()]
-            return None
 
-        # 1. Check v1 characteristics
-        if material.characteristic:
-            target_val = get_selection_val(material.characteristic)
-            if target_val:
-                mat_val = str(material.characteristic_value or "").strip().upper()
-                if mat_val and mat_val != target_val:
-                    return False
-
-        # 2. Check v2 characteristics
+        # Build normalized map of material characteristic values:
+        # supports lookups by both characteristic code and name.
+        material_map = {}
         mcvs = db.query(MaterialCharacteristicValue).join(GlobalCharacteristic).filter(
             MaterialCharacteristicValue.material_id == material.id
         ).all()
-        
+
         for mcv in mcvs:
-            # Check both code and name for the selection mapping
-            target_val = get_selection_val(mcv.characteristic.code) or get_selection_val(mcv.characteristic.name)
-            if target_val:
-                mat_val = str(mcv.value.value).strip().upper()
-                if mat_val != target_val:
+            if not mcv.characteristic or not mcv.value:
+                continue
+            value_norm = str(mcv.value.value or "").strip().upper()
+            if not value_norm:
+                continue
+            code_key = str(mcv.characteristic.code or "").strip().upper()
+            name_key = str(mcv.characteristic.name or "").strip().upper()
+            if code_key:
+                material_map[code_key] = value_norm
+            if name_key:
+                material_map[name_key] = value_norm
+
+        # For each selected characteristic:
+        # - if material has that characteristic, value must match
+        # - if material doesn't have that characteristic:
+        #     - allow (general compatibility mode)
+        #     - reject (strict slot mode, e.g. explicit characteristic_id binding)
+        for selected_key, selected_value in selections.items():
+            key_norm = str(selected_key).strip().upper()
+            value_norm = str(selected_value).strip().upper()
+            if not key_norm or not value_norm:
+                continue
+
+            # Direct key check first
+            material_value = material_map.get(key_norm)
+
+            # If key provided as code/name variant not already in map, resolve alias from DB.
+            if material_value is None:
+                gc = db.query(GlobalCharacteristic).filter(
+                    or_(GlobalCharacteristic.code == selected_key, GlobalCharacteristic.name == selected_key)
+                ).first()
+                if gc:
+                    code_alias = str(gc.code or "").strip().upper()
+                    name_alias = str(gc.name or "").strip().upper()
+                    material_value = material_map.get(code_alias) or material_map.get(name_alias)
+
+            if material_value is None:
+                if require_selected_keys_present:
                     return False
-                
+                continue
+
+            if material_value != value_norm:
+                return False
+
         return True
 
     # ── HIERARCHICAL BOM path ────────────────────────────────────────────────
@@ -1023,7 +1054,12 @@ def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm
                     if gc_code in selections:
                         target_val = selections[gc_code]
                         if item.material:
-                            if not material_matches_selections(item.material, {gc_code: target_val}, db):
+                            if not material_matches_selections(
+                                item.material,
+                                {gc_code: target_val},
+                                db,
+                                require_selected_keys_present=True
+                            ):
                                 continue 
             
             # 2. General compatibility
@@ -1032,7 +1068,7 @@ def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm
                 
             filtered_items.append(item)
 
-        print(f"   ✅ Hierarchical resolution: {len(filtered_items)} of {len(all_items)} components kept")
+        print(f"[resolve-components] Hierarchical: {len(filtered_items)} of {len(all_items)} components kept")
         
         return {
             "components": [
@@ -1044,8 +1080,8 @@ def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm
                     "quantity": c.quantity, "uom": c.uom or "PC",
                     "unit_cost": c.unit_cost or (c.material.standard_cost if c.material else 0) or 0,
                     "notes": c.engineering_notes, "is_optional": c.is_optional,
-                    "characteristic_value": c.material.characteristic_value if c.material else None,
-                    "characteristic_code": c.material.characteristic if c.material else None
+                    "characteristic_value": c.characteristic_value,
+                    "characteristic_code": c.characteristic
                 } for c in filtered_items
             ],
             "matched_variant": None,
@@ -1100,7 +1136,7 @@ def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm
 
     res_comps = filtered_comps
     
-    print(f"   ✅ Standard resolution: {len(res_comps)} of {len(all_comps)} components kept")
+    print(f"[resolve-components] Standard: {len(res_comps)} of {len(all_comps)} components kept")
 
     return {
         "components": [

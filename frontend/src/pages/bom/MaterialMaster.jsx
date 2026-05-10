@@ -338,10 +338,13 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
     notes: initialData?.notes || '',
     is_configurable: initialData?.is_configurable || false,
     characteristic_class_id: initialData?.characteristic_class_id || '',
-    characteristic_assignments: initialData?.characteristic_values?.map(cv => ({
-      characteristic_id: cv.characteristic.id,
-      value_id: cv.value.id
-    })) || [{ characteristic_id: '', value_id: '' }]
+    characteristic_assignments:
+      (initialData?.characteristic_values?.length
+        ? initialData.characteristic_values.map(cv => ({
+            characteristic_id: cv.characteristic.id,
+            value_id: cv.value.id
+          }))
+        : [{ characteristic_id: '', value_id: '' }])
   });
 
 
@@ -373,7 +376,7 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
 
   const handleAssignmentChange = (index, field, value) => {
     const newAssignments = [...formData.characteristic_assignments];
-    newAssignments[index][field] = Number(value);
+    newAssignments[index][field] = value ? Number(value) : '';
     
     // Reset value if characteristic changes
     if (field === 'characteristic_id') {
@@ -388,9 +391,25 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
       <form 
         onSubmit={(e) => { 
           e.preventDefault(); 
+          const cleanAssignments = [];
+          const seen = new Set();
+
+          for (const assignment of formData.characteristic_assignments || []) {
+            const characteristicId = Number(assignment.characteristic_id);
+            const valueId = Number(assignment.value_id);
+            if (!characteristicId || !valueId) continue;
+            if (seen.has(characteristicId)) continue;
+            seen.add(characteristicId);
+            cleanAssignments.push({
+              characteristic_id: characteristicId,
+              value_id: valueId
+            });
+          }
+
           const submissionData = {
             ...formData,
-            standard_cost: parseFloat(formData.standard_cost) || 0
+            standard_cost: parseFloat(formData.standard_cost) || 0,
+            characteristic_assignments: cleanAssignments
           };
           onSubmit(submissionData); 
         }} 
@@ -403,7 +422,7 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
               type="text"
               value={formData.code}
               onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
-              className="w-full h-12 px-4 bg-slate-50 border border-slate-200 rounded-xl text-xs font-black text-slate-900 outline-none focus:ring-4 focus:ring-indigo-50 focus:border-indigo-200 focus:bg-white transition-all shadow-inner"
+              className="input-field font-black"
               required
               placeholder="SKU-XXXXX"
               disabled={!!initialData}
@@ -414,7 +433,7 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
             <select
               value={formData.material_type}
               onChange={(e) => setFormData({ ...formData, material_type: e.target.value })}
-              className="w-full h-12 px-4 bg-slate-50 border border-slate-200 rounded-xl text-xs font-black text-slate-900 outline-none cursor-pointer hover:border-slate-300 transition-colors"
+              className="input-field cursor-pointer font-black"
             >
               <option value="RM">Raw Material (INPUT)</option>
               <option value="SF">Semi-Finished (PROCESS)</option>
@@ -425,40 +444,86 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
 
         {/* ── Technical Dimensions (RM/SF only) ── */}
         {formData.material_type !== 'FG' && (
-          <div className="bg-slate-50/50 border border-slate-100 rounded-3xl p-6 space-y-6">
+          <div className="card-premium !p-6 space-y-6">
             <div className="flex items-center gap-2.5 px-1">
               <div className="w-1.5 h-6 bg-indigo-600 rounded-full"></div>
               <h3 className="text-[10px] font-black text-slate-900 uppercase tracking-[0.2em]">Technical Dimensions</h3>
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Primary Characteristic</label>
-                <select
-                  value={formData.characteristic_assignments[0]?.characteristic_id || ''}
-                  onChange={(e) => handleAssignmentChange(0, 'characteristic_id', e.target.value)}
-                  className="w-full h-12 px-4 bg-white border border-slate-200 rounded-xl text-xs font-black text-slate-900 outline-none cursor-pointer hover:border-slate-300 transition-all shadow-sm"
-                >
-                  <option value="">SELECT CHARACTERISTIC...</option>
-                  {availableCharacteristics.map(char => (
-                    <option key={char.id} value={char.id}>{char.code} - {char.name}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Assigned Value</label>
-                <select
-                  value={formData.characteristic_assignments[0]?.value_id || ''}
-                  onChange={(e) => handleAssignmentChange(0, 'value_id', e.target.value)}
-                  disabled={!formData.characteristic_assignments[0]?.characteristic_id}
-                  className="w-full h-12 px-4 bg-white border border-slate-200 rounded-xl text-xs font-black text-slate-900 outline-none cursor-pointer hover:border-slate-300 transition-all shadow-sm disabled:opacity-50"
-                >
-                  <option value="">SELECT VALUE...</option>
-                  {availableCharacteristics.find(c => c.id === formData.characteristic_assignments[0]?.characteristic_id)?.values?.map(val => (
-                    <option key={val.id} value={val.id}>{val.value}</option>
-                  ))}
-                </select>
-              </div>
+            <div className="space-y-4">
+              {formData.characteristic_assignments.map((assignment, index) => {
+                const selectedIds = new Set(
+                  formData.characteristic_assignments
+                    .map((a, i) => (i === index ? null : Number(a.characteristic_id)))
+                    .filter(Boolean)
+                );
+                const characteristicOptions = availableCharacteristics.filter(
+                  char => !selectedIds.has(char.id) || char.id === Number(assignment.characteristic_id)
+                );
+                const selectedCharacteristic = availableCharacteristics.find(
+                  c => c.id === Number(assignment.characteristic_id)
+                );
+
+                return (
+                  <div key={index} className="grid grid-cols-12 gap-3 items-end">
+                    <div className="col-span-5 space-y-2">
+                      <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">
+                        Characteristic
+                      </label>
+                      <select
+                        value={assignment.characteristic_id || ''}
+                        onChange={(e) => handleAssignmentChange(index, 'characteristic_id', e.target.value)}
+                        className="input-field bg-white shadow-sm"
+                      >
+                        <option value="">SELECT CHARACTERISTIC...</option>
+                        {characteristicOptions.map(char => (
+                          <option key={char.id} value={char.id}>
+                            {char.code} - {char.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="col-span-5 space-y-2">
+                      <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">
+                        Assigned Value
+                      </label>
+                      <select
+                        value={assignment.value_id || ''}
+                        onChange={(e) => handleAssignmentChange(index, 'value_id', e.target.value)}
+                        disabled={!assignment.characteristic_id}
+                        className="input-field bg-white shadow-sm disabled:opacity-50"
+                      >
+                        <option value="">SELECT VALUE...</option>
+                        {selectedCharacteristic?.values?.map(val => (
+                          <option key={val.id} value={val.id}>{val.value}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="col-span-2 flex items-end justify-end gap-2 pb-1">
+                      {formData.characteristic_assignments.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveCharacteristic(index)}
+                          className="w-9 h-9 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 flex items-center justify-center transition-colors"
+                          title="Remove characteristic"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+
+              <button
+                type="button"
+                onClick={handleAddCharacteristic}
+                className="btn-secondary w-full flex items-center justify-center gap-2"
+              >
+                <Plus size={14} /> Add Another Characteristic
+              </button>
             </div>
           </div>
         )}
@@ -469,7 +534,7 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
             type="text"
             value={formData.name}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            className="w-full h-12 px-4 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:ring-4 focus:ring-indigo-50 focus:border-indigo-200 focus:bg-white transition-all shadow-inner"
+            className="input-field"
             placeholder="Search-ready description (optional)..."
           />
         </div>
@@ -503,7 +568,7 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
                  type="text"
                  value={formData.standard_cost}
                  onChange={(e) => setFormData({ ...formData, standard_cost: e.target.value })}
-                 className="w-full h-14 pl-14 pr-4 bg-slate-50 border border-slate-200 rounded-2xl text-[13px] font-black text-slate-900 outline-none focus:ring-4 focus:ring-indigo-50 focus:bg-white focus:border-indigo-200 transition-all shadow-inner tabular-nums"
+                 className="input-field pl-14 font-black tabular-nums"
                />
             </div>
           </div>
@@ -513,7 +578,7 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
               <select
                 value={formData.base_uom}
                 onChange={(e) => setFormData({ ...formData, base_uom: e.target.value })}
-                className="w-full h-14 px-5 bg-slate-50 border border-slate-200 rounded-2xl text-[11px] font-black text-slate-900 outline-none focus:ring-4 focus:ring-indigo-50 focus:bg-white focus:border-indigo-200 transition-all shadow-inner appearance-none cursor-pointer"
+                className="input-field cursor-pointer font-black"
               >
                 <option>KG</option><option>Meter</option><option>NOS</option><option>Liter</option><option>MT</option>
               </select>
@@ -525,8 +590,8 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
         </div>
 
         <div className="flex gap-4 pt-6">
-          <button type="button" onClick={onClose} className="flex-1 h-12 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:text-slate-900 hover:bg-slate-50 transition-all">Dismiss</button>
-          <button type="submit" className="flex-1 h-12 bg-indigo-600 text-white rounded-xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-indigo-700 active:scale-95 transition-all shadow-lg shadow-indigo-100">
+          <button type="button" onClick={onClose} className="btn-secondary flex-1">Dismiss</button>
+          <button type="submit" className="btn-primary flex-1">
             {initialData ? 'Sync changes' : 'Initialize SKU'}
           </button>
         </div>

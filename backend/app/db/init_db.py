@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session
+from app.db import model_registry  # noqa: F401
 from app.db.base import Base
 from app.db.session import engine
 from app.models.material import Material

@@ -42,32 +42,35 @@ export default function Quotations() {
     items: [{ name: "", description: "", quantity: 1, price: 0 }],
   });
 
+  async function fetchQuotes() {
+    try { const r = await axios.get(`${API}/quotations`); setQuotes(r.data); }
+    catch (e) { console.error(e); }
+  }
+
+  async function fetchLeads() {
+    try { const r = await axios.get(`${API}/leads`); setLeads(r.data); }
+    catch (e) { console.error(e); }
+  }
+
+  async function fetchCampaigns() {
+    try { const r = await axios.get(`${API}/campaigns`); setCampaigns(r.data); }
+    catch (e) { console.error(e); }
+  }
+
+  async function fetchBOMs() {
+    try {
+      const r = await axios.get(`${API}/boms`);
+      setBoms(r.data);
+    }
+    catch (e) { console.error(e); }
+  }
+
   useEffect(() => {
     fetchQuotes();
     fetchLeads();
     fetchCampaigns();
     fetchBOMs();
   }, []);
-
-  const fetchQuotes = async () => {
-    try { const r = await axios.get(`${API}/quotations`); setQuotes(r.data); }
-    catch (e) { console.error(e); }
-  };
-  const fetchLeads = async () => {
-    try { const r = await axios.get(`${API}/leads`); setLeads(r.data); }
-    catch (e) { console.error(e); }
-  };
-  const fetchCampaigns = async () => {
-    try { const r = await axios.get(`${API}/campaigns`); setCampaigns(r.data); }
-    catch (e) { console.error(e); }
-  };
-  const fetchBOMs = async () => {
-    try {
-      const r = await axios.get(`${API}/boms`);
-      setBoms(r.data);
-    }
-    catch (e) { console.error(e); }
-  };
 
   /* ─── CALCULATIONS ─────────────────────────────────────── */
   const subtotal = useMemo(() => {
@@ -325,13 +328,13 @@ export default function Quotations() {
 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             {[
-              { icon: <Receipt size={16} />, label: "TOTAL REGISTRY", value: analytics.total, sub: fmt(analytics.totalValue), color: "indigo" },
-              { icon: <CheckCircle2 size={16} />, label: "ACCEPTED (PO)", value: analytics.accepted, sub: fmt(analytics.acceptedValue), color: "emerald" },
-              { icon: <Clock size={16} />, label: "PENDING REVIEW", value: analytics.pending, sub: `${analytics.conversionRate.toFixed(1)}% Conv.`, color: "amber" },
-              { icon: <TrendingUp size={16} />, label: "VALUATION AVG", value: fmt(analytics.avgValue), sub: "Per Quote", color: "slate" },
-            ].map(({ icon, label, value, sub, color }) => (
+              { icon: <Receipt size={16} />, label: "TOTAL REGISTRY", value: analytics.total, sub: fmt(analytics.totalValue), badgeClass: "bg-indigo-50 text-indigo-600" },
+              { icon: <CheckCircle2 size={16} />, label: "ACCEPTED (PO)", value: analytics.accepted, sub: fmt(analytics.acceptedValue), badgeClass: "bg-emerald-50 text-emerald-600" },
+              { icon: <Clock size={16} />, label: "PENDING REVIEW", value: analytics.pending, sub: `${analytics.conversionRate.toFixed(1)}% Conv.`, badgeClass: "bg-amber-50 text-amber-600" },
+              { icon: <TrendingUp size={16} />, label: "VALUATION AVG", value: fmt(analytics.avgValue), sub: "Per Quote", badgeClass: "bg-slate-100 text-slate-600" },
+            ].map(({ icon, label, value, sub, badgeClass }) => (
               <div key={label} className="bg-white rounded-xl border border-slate-200 p-3 flex items-center gap-3 shadow-sm hover:border-slate-300 transition-all">
-                <div className={`p-2 rounded-lg bg-${color}-50 text-${color}-600`}>
+                <div className={`p-2 rounded-lg ${badgeClass}`}>
                   {icon}
                 </div>
                 <div>
@@ -601,7 +604,7 @@ function CreateModal({ form, setForm, leads, campaigns, boms, subtotal, taxAmoun
             <select value={form.campaignId} onChange={e => setForm({ ...form, campaignId: e.target.value })}
               className="w-full h-12 border border-slate-200 rounded-xl px-4 bg-slate-50 focus:ring-4 focus:ring-indigo-50 outline-none text-xs font-black text-slate-900 transition-all shadow-inner">
               <option value="">NO ACTIVE CAMPAIGN</option>
-              {campaigns.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              {campaigns.filter(c => c.is_active !== false).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </Field>
         </div>
@@ -1486,6 +1489,14 @@ function BOMConfigurator({ bomId, boms, onComponentsResolved, onCancel }) {
   }, [bomId]);
 
   const handleResolve = async () => {
+    if (classData?.is_configurable && classData.characteristics?.length > 0) {
+      const missing = classData.characteristics.filter(ch => !selections[ch.char_code]);
+      if (missing.length > 0) {
+        setError(`Please select values for all characteristics: ${missing.map(ch => ch.char_name).join(', ')}`);
+        return;
+      }
+    }
+
     setLoading(true);
     setError("");
     try {

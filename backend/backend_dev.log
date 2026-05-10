@@ -1,0 +1,57 @@
+INFO:     Started server process [55448]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+================================================================================
+[STARTUP] INTEGRATED BOPP ERP & CRM SYSTEM STARTING...
+================================================================================
+[DB] Shared ERP & CRM Database: sqlite:///./bopp_erp.db
+[SUCCESS] Integrated database tables ready!
+================================================================================
+SYSTEM READY
+ERP API: http://localhost:8000/api/v1
+CRM API: http://localhost:8000/api
+DOCS:    http://localhost:8000/docs
+================================================================================
+INFO:     127.0.0.1:49696 - "GET / HTTP/1.1" 200 OK
+[resolve-components] BOM ID=smp_1
+[resolve-components] Selections: {'COLOR': 'BLUE', 'DIMENSION': 'SMALL', 'LAMINATION': 'NO'}
+[resolve-components] Hierarchical: 6 of 9 components kept
+INFO:     127.0.0.1:65166 - "POST /api/boms/resolve-components HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56395 - "OPTIONS /api/boms/resolve-components HTTP/1.1" 200 OK
+[resolve-components] BOM ID=smp_1
+[resolve-components] Selections: {'CLR': 'BLUE', 'SIZE': 'SMALL', 'FINISH': 'NO'}
+[resolve-components] Hierarchical: 6 of 9 components kept
+INFO:     127.0.0.1:56395 - "POST /api/boms/resolve-components HTTP/1.1" 200 OK
+[resolve-components] BOM ID=smp_1
+[resolve-components] Selections: {'CLR': 'BLUE', 'SIZE': 'MEDIUM', 'FINISH': 'NO'}
+[resolve-components] Hierarchical: 2 of 9 components kept
+INFO:     127.0.0.1:56397 - "POST /api/boms/resolve-components HTTP/1.1" 200 OK
+[resolve-components] BOM ID=smp_1
+[resolve-components] Selections: {'CLR': 'BLUE', 'SIZE': 'LARGE', 'FINISH': 'NO'}
+[resolve-components] Hierarchical: 2 of 9 components kept
+INFO:     127.0.0.1:56397 - "POST /api/boms/resolve-components HTTP/1.1" 200 OK
+[resolve-components] BOM ID=smp_1
+[resolve-components] Selections: {'CLR': 'BLUE', 'SIZE': 'LARGE', 'FINISH': 'YES'}
+[resolve-components] Hierarchical: 3 of 9 components kept
+INFO:     127.0.0.1:56397 - "POST /api/boms/resolve-components HTTP/1.1" 200 OK
+[resolve-components] BOM ID=smp_1
+[resolve-components] Selections: {'CLR': 'BLUE', 'SIZE': 'SMALL', 'FINISH': 'YES'}
+[resolve-components] Hierarchical: 8 of 9 components kept
+INFO:     127.0.0.1:56397 - "POST /api/boms/resolve-components HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56398 - "OPTIONS /api/quotations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56398 - "POST /api/quotations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56398 - "GET /api/quotations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56398 - "GET /api/quotations/1 HTTP/1.1" 200 OK
+[resolve-components] BOM ID=smp_1
+[resolve-components] Selections: {'CLR': 'BLUE', 'SIZE': 'SMALL', 'FINISH': 'YES'}
+[resolve-components] BOM ID=smp_1
+[resolve-components] Selections: {'CLR': 'BLUE', 'SIZE': 'SMALL', 'FINISH': 'YES'}
+[resolve-components] Hierarchical: 8 of 9 components kept
+[resolve-components] Hierarchical: 8 of 9 components kept
+INFO:     127.0.0.1:51196 - "POST /api/boms/resolve-components HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56398 - "POST /api/boms/resolve-components HTTP/1.1" 200 OK
+[resolve-components] BOM ID=smp_1
+[resolve-components] Selections: {'CLR': 'BLUE', 'SIZE': 'SMALL', 'FINISH': 'YES'}
+[resolve-components] Hierarchical: 8 of 9 components kept
+INFO:     127.0.0.1:56398 - "POST /api/boms/resolve-components HTTP/1.1" 200 OK

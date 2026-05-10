@@ -1,10 +1,20 @@
-// LayerCompositionTab.jsx
+import { useState } from 'react';
+import { AlertCircle, CheckCircle2, Settings } from 'lucide-react';
+
 export default function LayerCompositionTab({ bomId }) {
   const [layers, setLayers] = useState([
     { layer: 'A', material: 'PP Homopolymer', percentage: 40, calculatedWeight: 0 },
     { layer: 'B', material: 'PP Copolymer', percentage: 35, calculatedWeight: 0 },
     { layer: 'C', material: 'PP + Masterbatch', percentage: 25, calculatedWeight: 0 },
   ]);
+
+  const updateLayer = (index, key, value) => {
+    setLayers((prevLayers) =>
+      prevLayers.map((layer, layerIndex) =>
+        layerIndex === index ? { ...layer, [key]: value } : layer
+      )
+    );
+  };
 
   const totalPercentage = layers.reduce((sum, l) => sum + l.percentage, 0);
   const isValid = totalPercentage === 100;
@@ -16,7 +26,7 @@ export default function LayerCompositionTab({ bomId }) {
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-xl font-bold text-white mb-1">Multi-Layer Film Composition</h2>
-            <p className="text-violet-200 text-sm">Configure A/B/C layer material distribution</p>
+            <p className="text-violet-200 text-sm">Configure A/B/C layer material distribution for BOM #{bomId}</p>
           </div>
           <div className={`px-6 py-3 rounded-xl font-bold ${
             isValid ? 'bg-emerald-500 text-white' : 'bg-red-500 text-white animate-pulse'

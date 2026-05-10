@@ -25,7 +25,7 @@ export default function Login() {
       setError(
         err.response?.status === 401
           ? "Invalid email or password."
-          : "Could not connect to server. Is Flask running?"
+          : "Could not connect to server. Is FastAPI running?"
       );
     } finally {
       setLoading(false);
@@ -33,13 +33,7 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-linear-to-br from-slate-50 via-white to-indigo-50 flex items-center justify-center px-4">
-
-      {/* Background blobs */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -right-40 w-96 h-96 bg-indigo-100 rounded-full blur-3xl opacity-70" />
-        <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-blue-100 rounded-full blur-3xl opacity-70" />
-      </div>
+    <div className="min-h-screen bg-slate-100 flex items-center justify-center px-4">
 
       <div className="w-full max-w-md relative">
 
@@ -50,7 +44,7 @@ export default function Login() {
         </div>
 
         {/* White card */}
-        <div className="bg-white rounded-2xl shadow-xl border border-slate-200 p-8">
+        <div className="bg-white rounded-lg shadow-md border border-slate-200 p-8">
 
           {/* Error banner */}
           {error && (
@@ -116,10 +110,8 @@ export default function Login() {
             <button
               type="submit" disabled={loading}
               className="mt-2 w-full rounded-xl bg-linear-to-r from-indigo-600 to-blue-600 py-3
-                         text-sm font-semibold text-white shadow-lg shadow-indigo-200
-                         hover:shadow-xl hover:scale-[1.02] active:scale-[0.98]
-                         transition-all duration-200
-                         disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:scale-100
+                         text-sm font-semibold text-white hover:from-indigo-700 hover:to-blue-700
+                         transition-colors duration-150 disabled:opacity-60 disabled:cursor-not-allowed
                          flex items-center justify-center gap-2"
             >
               {loading ? (

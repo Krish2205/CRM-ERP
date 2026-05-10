@@ -21,11 +21,7 @@ export default function Invoices() {
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 10;
 
-  useEffect(() => {
-    fetchAll();
-  }, []);
-
-  const fetchAll = async () => {
+  async function fetchAll() {
     try {
       const [iv, ld, qt] = await Promise.all([
         axios.get(`${API}/invoices`),
@@ -38,7 +34,11 @@ export default function Invoices() {
     } catch (e) {
       console.error("Error fetching invoices:", e);
     }
-  };
+  }
+
+  useEffect(() => {
+    fetchAll();
+  }, []);
 
   /* ─── Analytics ─────────────────────────────────── */
   const analytics = useMemo(() => {
@@ -137,13 +137,13 @@ export default function Invoices() {
           {/* Stat Cards */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
             {[
-              { icon: <Receipt className="text-indigo-600" />,     label: "Total Invoices", value: analytics.total,           sub: fmt(analytics.totalValue),   color: "indigo"  },
-              { icon: <CheckCircle2 className="text-emerald-600" />,label: "Paid",           value: analytics.paid,            sub: fmt(analytics.paidValue),    color: "emerald" },
-              { icon: <Clock className="text-amber-600" />,         label: "Pending",        value: analytics.pending,         sub: fmt(analytics.pendingValue), color: "amber"   },
-              { icon: <AlertCircle className="text-red-500" />,     label: "Overdue",        value: analytics.overdue,         sub: "requires action",           color: "red"     },
-            ].map(({ icon, label, value, sub, color }) => (
+              { icon: <Receipt className="text-indigo-600" />, label: "Total Invoices", value: analytics.total, sub: fmt(analytics.totalValue), badgeClass: "bg-indigo-50" },
+              { icon: <CheckCircle2 className="text-emerald-600" />, label: "Paid", value: analytics.paid, sub: fmt(analytics.paidValue), badgeClass: "bg-emerald-50" },
+              { icon: <Clock className="text-amber-600" />, label: "Pending", value: analytics.pending, sub: fmt(analytics.pendingValue), badgeClass: "bg-amber-50" },
+              { icon: <AlertCircle className="text-red-500" />, label: "Overdue", value: analytics.overdue, sub: "requires action", badgeClass: "bg-red-50" },
+            ].map(({ icon, label, value, sub, badgeClass }) => (
               <div key={label} className="bg-white rounded-xl shadow-sm border border-slate-200 p-5 hover:shadow-md transition-shadow">
-                <div className={`inline-flex p-3 rounded-lg bg-${color}-50 mb-3`}>{icon}</div>
+                <div className={`inline-flex p-3 rounded-lg ${badgeClass} mb-3`}>{icon}</div>
                 <p className="text-2xl font-bold text-slate-900 mb-0.5">{value}</p>
                 <p className="text-xs font-medium text-slate-600">{label}</p>
                 <p className="text-xs text-slate-400 mt-0.5">{sub}</p>

@@ -9,7 +9,9 @@ export default function DashboardLayout() {
 
       {/* ── Scrollable content area ── */}
       <main className="flex-1 overflow-y-auto">
-        <Outlet />
+        <div className="min-h-full p-6">
+          <Outlet />
+        </div>
       </main>
     </div>
   );

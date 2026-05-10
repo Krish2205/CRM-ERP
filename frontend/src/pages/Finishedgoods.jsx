@@ -866,9 +866,18 @@ function CreateBOMModal({ materials, finishedGoods, onClose, onSuccess }) {
    SHARED UI COMPONENTS
 ═══════════════════════════════════════════════════════ */
 function StatBox({ label, value, icon, color = "indigo" }) {
+  const tones = {
+    indigo: "bg-indigo-100 text-indigo-600",
+    emerald: "bg-emerald-100 text-emerald-600",
+    amber: "bg-amber-100 text-amber-600",
+    blue: "bg-blue-100 text-blue-600",
+    slate: "bg-slate-100 text-slate-600",
+  };
+  const toneClass = tones[color] || tones.indigo;
+
   return (
     <div className="text-center p-3 bg-slate-50 rounded-lg border border-slate-200">
-      <div className={`inline-flex items-center justify-center w-8 h-8 rounded-lg bg-${color}-100 text-${color}-600 mb-2`}>
+      <div className={`inline-flex items-center justify-center w-8 h-8 rounded-lg mb-2 ${toneClass}`}>
         {icon}
       </div>
       <p className="text-lg font-bold text-slate-900">{value}</p>
@@ -878,23 +887,61 @@ function StatBox({ label, value, icon, color = "indigo" }) {
 }
 
 function QuickStat({ label, value, color }) {
+  const colors = {
+    indigo: "text-indigo-600",
+    emerald: "text-emerald-600",
+    amber: "text-amber-600",
+    blue: "text-blue-600",
+    slate: "text-slate-600",
+  };
+  const valueClass = colors[color] || colors.indigo;
+
   return (
     <div className="flex items-center justify-between">
       <span className="text-sm text-slate-600">{label}</span>
-      <span className={`font-bold text-${color}-600`}>{value}</span>
+      <span className={`font-bold ${valueClass}`}>{value}</span>
     </div>
   );
 }
 
 function ConfigTable({ title, subtitle, color, data, columns, emptyMessage, footer }) {
+  const headerStyles = {
+    indigo: {
+      bar: "bg-indigo-500",
+      wrapper: "bg-gradient-to-r from-indigo-50 to-indigo-100 border-indigo-200",
+      subtitle: "text-indigo-700",
+    },
+    emerald: {
+      bar: "bg-emerald-500",
+      wrapper: "bg-gradient-to-r from-emerald-50 to-emerald-100 border-emerald-200",
+      subtitle: "text-emerald-700",
+    },
+    amber: {
+      bar: "bg-amber-500",
+      wrapper: "bg-gradient-to-r from-amber-50 to-amber-100 border-amber-200",
+      subtitle: "text-amber-700",
+    },
+    blue: {
+      bar: "bg-blue-500",
+      wrapper: "bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200",
+      subtitle: "text-blue-700",
+    },
+    slate: {
+      bar: "bg-slate-500",
+      wrapper: "bg-gradient-to-r from-slate-50 to-slate-100 border-slate-200",
+      subtitle: "text-slate-700",
+    },
+  };
+  const style = headerStyles[color] || headerStyles.indigo;
+
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-      <div className={`bg-gradient-to-r from-${color}-50 to-${color}-100 border-b border-${color}-200 px-6 py-4`}>
+      <div className={`border-b px-6 py-4 ${style.wrapper}`}>
         <div className="flex items-center gap-2">
-          <div className={`w-1 h-6 bg-${color}-500 rounded-full`} />
+          <div className={`w-1 h-6 rounded-full ${style.bar}`} />
           <h3 className="font-bold text-slate-900">{title}</h3>
         </div>
-        <p className={`text-xs text-${color}-700 mt-1 font-medium`}>{subtitle}</p>
+        <p className={`text-xs mt-1 font-medium ${style.subtitle}`}>{subtitle}</p>
       </div>
       <div className="p-6">
         {data.length === 0 ? (

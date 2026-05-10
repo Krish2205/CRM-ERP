@@ -1,6 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { Plus, Trash2, Edit2, Save, X, ChevronDown, TrendingUp, Settings, Loader, AlertCircle, Package } from 'lucide-react';
-import { bomService } from '../../services/bomService';
 import api from '../../services/api';
 import { materialService } from '../../services/materialService';
 import Modal from '../shared/Modal';
@@ -254,7 +253,7 @@ export default function BOMEditor({ bomId, bom, variantId, onComponentsChanged, 
 
   // Calculate component cost
   const calculateComponentCost = (component) => {
-    const qty = component.quantity || 1;
+    const quantity = component.quantity || 1;
     const scrapAdjusted = quantity * (1 + (component.scrap_percent || 0) / 100);
     const unitCost = component.unit_cost || 0;
     return scrapAdjusted * unitCost;
@@ -449,7 +448,7 @@ export default function BOMEditor({ bomId, bom, variantId, onComponentsChanged, 
               <p className="text-sm text-slate-700 font-medium">Total Material Cost</p>
               <p className="text-2xl font-bold text-indigo-900 mt-1">
                 {formatCurrency(
-                  components.reduce((sum, c) => sum + (c.unit_cost || 0) * (c.quantity || 1), 0)
+                  components.reduce((sum, c) => sum + calculateComponentCost(c), 0)
                 )}
               </p>
             </div>

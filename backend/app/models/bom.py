@@ -70,6 +70,12 @@ class BOMHeader(Base):
         cascade="all, delete-orphan",
         overlaps="bom_header"
     )
+    approval_log = relationship(
+        "ApprovalLog",
+        foreign_keys="ApprovalLog.bom_id",
+        back_populates="bom",
+        cascade="all, delete-orphan"
+    )
     # routing_steps relationship will be added after RoutingStep is imported
     # This avoids circular import issues
 
