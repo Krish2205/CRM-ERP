@@ -37,12 +37,12 @@ export default function Sidebar() {
   ];
 
   return (
-    <aside className={`bg-slate-950 text-white min-h-screen transition-all duration-300 flex flex-col border-r border-slate-800 ${
-      collapsed ? 'w-20' : 'w-56'
+    <aside className={`bg-slate-900 text-white min-h-screen transition-all duration-300 flex flex-col border-r border-slate-800 ${
+      collapsed ? 'w-20' : 'w-64'
     }`}>
       
       {/* Header */}
-      <div className="p-3 border-b border-slate-800 flex items-center justify-between">
+      <div className="p-4 border-b border-slate-800 flex items-center justify-between">
         {!collapsed && (
           <div>
             <h1 className="text-lg font-semibold text-white">BOPP ERP</h1>
@@ -51,7 +51,7 @@ export default function Sidebar() {
         )}
         <button
           onClick={() => setCollapsed(!collapsed)}
-          className="p-2 hover:bg-slate-800 rounded-lg transition-colors"
+          className="p-2 hover:bg-slate-800 rounded-md transition-colors"
         >
           {collapsed ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
         </button>
@@ -78,9 +78,9 @@ export default function Sidebar() {
               key={item.to}
               to={item.to}
               className={({ isActive }) =>
-                `flex items-center gap-2.5 px-3 py-2 rounded-lg transition-all group ${
+                `flex items-center gap-2.5 px-3 py-2.5 rounded-md transition-all group ${
                   isActive
-                    ? 'bg-blue-600 text-white shadow-sm'
+                    ? 'bg-indigo-600 text-white shadow-sm'
                     : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                 }`
               }
@@ -96,14 +96,14 @@ export default function Sidebar() {
       </nav>
 
       {/* Footer */}
-      <div className="p-2 border-t border-slate-800 space-y-1">
-        <button className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+      <div className="p-3 border-t border-slate-800 space-y-1">
+        <button className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-md text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
           <Settings size={20} className="flex-shrink-0" />
           {!collapsed && <span className="font-medium">Settings</span>}
         </button>
         <button
           onClick={handleLogout}
-          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-all"
+          className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-md text-red-300 hover:bg-red-500/10 hover:text-red-200 transition-all"
         >
           <LogOut size={20} className="flex-shrink-0" />
           {!collapsed && <span className="font-medium">Logout</span>}

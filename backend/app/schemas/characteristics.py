@@ -107,7 +107,10 @@ class ProductCharacteristicResponse(ProductCharacteristicBase):
 # ============ SUPER BOM SCHEMAS ============
 
 class SuperBOMComponentBase(BaseModel):
-    material_id: int
+    material_id: Optional[int] = None
+    parent_id: Optional[int] = None
+    is_assembly: bool = False
+    assembly_name: Optional[str] = None
     sequence: int
     quantity: float = 1.0
     quantity_formula: Optional[str] = None  # e.g., "SIZE_QTY * 2"
@@ -211,13 +214,16 @@ class BOMConfigurationResponse(BOMConfigurationBase):
 
 class ConfigurationBOMComponentResponse(BaseModel):
     id: int
-    material_id: int
+    material_id: Optional[int] = None
+    parent_id: Optional[int] = None
+    is_assembly: bool = False
     sequence: int
     quantity: float
     uom: str
     unit_cost: Optional[float] = None
     extended_cost: Optional[float] = None
     notes: Optional[str] = None
+    children: List['ConfigurationBOMComponentResponse'] = []
 
     class Config:
         from_attributes = True

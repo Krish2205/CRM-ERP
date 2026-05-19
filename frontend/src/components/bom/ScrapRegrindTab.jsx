@@ -15,7 +15,7 @@ export default function ScrapRegrindTab({ bomId }) {
     <div className="space-y-6">
       {/* Header Stats */}
       <div className="grid grid-cols-3 gap-4">
-        <div className="bg-gradient-to-br from-amber-600 to-orange-600 rounded-2xl p-6 text-white shadow-xl">
+        <div className="bg-gradient-to-br from-amber-600 to-orange-600 rounded-lg p-6 text-white shadow-md">
           <div className="flex items-center justify-between mb-2">
             <span className="text-sm font-medium opacity-90">Total Scrap</span>
             <AlertTriangle size={20} />
@@ -24,7 +24,7 @@ export default function ScrapRegrindTab({ bomId }) {
           <div className="text-xs opacity-75 mt-1">Across all processes</div>
         </div>
 
-        <div className="bg-gradient-to-br from-emerald-600 to-teal-600 rounded-2xl p-6 text-white shadow-xl">
+        <div className="bg-gradient-to-br from-emerald-600 to-teal-600 rounded-lg p-6 text-white shadow-md">
           <div className="flex items-center justify-between mb-2">
             <span className="text-sm font-medium opacity-90">Recoverable</span>
             <Recycle size={20} />
@@ -33,7 +33,7 @@ export default function ScrapRegrindTab({ bomId }) {
           <div className="text-xs opacity-75 mt-1">Edge trim regrind</div>
         </div>
 
-        <div className="bg-gradient-to-br from-red-600 to-pink-600 rounded-2xl p-6 text-white shadow-xl">
+        <div className="bg-gradient-to-br from-red-600 to-pink-600 rounded-lg p-6 text-white shadow-md">
           <div className="flex items-center justify-between mb-2">
             <span className="text-sm font-medium opacity-90">Net Loss</span>
             <TrendingDown size={20} />
@@ -44,7 +44,7 @@ export default function ScrapRegrindTab({ bomId }) {
       </div>
 
       {/* Scrap Configuration Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         <div className="bg-slate-50 border-b border-slate-200 px-6 py-4">
           <h3 className="font-bold text-slate-900">Scrap Configuration by Process</h3>
         </div>
@@ -103,7 +103,7 @@ export default function ScrapRegrindTab({ bomId }) {
       </div>
 
       {/* Regrind Recovery Flow */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6">
+      <div className="bg-white rounded-lg border border-slate-200 p-6">
         <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-6">
           By-Product Recovery Flow
         </h3>

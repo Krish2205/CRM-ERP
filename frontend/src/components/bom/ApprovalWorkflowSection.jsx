@@ -26,7 +26,7 @@ export default function ApprovalWorkflowSection({ bom }) {
   return (
     <div className="space-y-6">
       {/* Current Status Banner */}
-      <div className={`${bannerClass} rounded-2xl p-6 text-white shadow-xl`}>
+      <div className={`${bannerClass} rounded-lg p-6 text-white shadow-md`}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 rounded-xl bg-white/20 flex items-center justify-center">
@@ -40,7 +40,7 @@ export default function ApprovalWorkflowSection({ bom }) {
           </div>
           
           {bom.status === 'Draft' && (
-            <button className="px-6 py-3 bg-white text-slate-900 font-bold rounded-xl hover:shadow-xl transition-all">
+            <button className="px-6 py-3 bg-white text-slate-900 font-bold rounded-xl hover:shadow-md transition-all">
               Submit for Review
             </button>
           )}
@@ -63,7 +63,7 @@ export default function ApprovalWorkflowSection({ bom }) {
       </div>
 
       {/* Approval Timeline */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6">
+      <div className="bg-white rounded-lg border border-slate-200 p-6">
         <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-6">Approval History</h3>
         
         <div className="space-y-4">
@@ -104,7 +104,7 @@ export default function ApprovalWorkflowSection({ bom }) {
       </div>
 
       {/* Revision History */}
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         <div className="bg-slate-50 border-b border-slate-200 px-6 py-4">
           <h3 className="font-bold text-slate-900">Revision History</h3>
         </div>

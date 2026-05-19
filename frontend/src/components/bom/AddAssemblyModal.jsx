@@ -64,7 +64,7 @@ export function AddAssemblyModal({ isOpen, onClose, onAdd, parentName = null }) 
     >
       <form onSubmit={handleSubmit} className="space-y-6">
         {error && (
-          <div className="flex items-center gap-3 p-4 bg-rose-50 border border-rose-100 rounded-2xl">
+          <div className="flex items-center gap-3 p-4 bg-rose-50 border border-rose-100 rounded-lg">
             <AlertCircle size={18} className="text-rose-600 flex-shrink-0" />
             <p className="text-[10px] font-black text-rose-700 uppercase tracking-widest">{error}</p>
           </div>
@@ -191,7 +191,7 @@ export function AddComponentModal({ isOpen, onClose, onAdd, parentName = null })
     >
       <form onSubmit={handleSubmit} className="space-y-6">
         {error && (
-          <div className="flex items-center gap-3 p-4 bg-rose-50 border border-rose-100 rounded-2xl">
+          <div className="flex items-center gap-3 p-4 bg-rose-50 border border-rose-100 rounded-lg">
             <AlertCircle size={18} className="text-rose-600 flex-shrink-0" />
             <p className="text-[10px] font-black text-rose-700 uppercase tracking-widest">{error}</p>
           </div>

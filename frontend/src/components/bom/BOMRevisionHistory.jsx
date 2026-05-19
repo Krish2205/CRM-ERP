@@ -110,7 +110,7 @@ export default function BOMRevisionHistory({ bomId, currentRevision, refreshKey 
           <p className="text-slate-500">Loading revisions...</p>
         </div>
       ) : revisions.length === 0 ? (
-        <div className="bg-slate-50 rounded-2xl border-2 border-dashed border-slate-300 p-12 text-center">
+        <div className="bg-slate-50 rounded-lg border-2 border-dashed border-slate-300 p-12 text-center">
           <Clock size={40} className="text-slate-400 mx-auto mb-4" />
           <p className="text-slate-600">No revision history yet. Revisions are created when you modify BOM components.</p>
         </div>

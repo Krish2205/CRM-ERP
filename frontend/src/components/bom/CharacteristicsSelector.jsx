@@ -101,7 +101,7 @@ export default function CharacteristicsSelector({
 
   if (loading) {
     return (
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+      <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
         <h3 className="text-lg font-bold text-slate-900 mb-4">⚙️ Characteristics Selection</h3>
         <div className="flex items-center justify-center py-8">
           <div className="w-6 h-6 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mr-3" />
@@ -113,7 +113,7 @@ export default function CharacteristicsSelector({
 
   if (characteristics.length === 0) {
     return (
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+      <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
         <h3 className="text-lg font-bold text-slate-900 mb-4">⚙️ Characteristics Selection</h3>
         <div className="text-center py-8">
           <AlertCircle size={32} className="text-amber-500 mx-auto mb-3" />
@@ -126,7 +126,7 @@ export default function CharacteristicsSelector({
   }
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+    <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
       <div className="flex items-center justify-between mb-6">
         <h3 className="text-lg font-bold text-slate-900">⚙️ Characteristics Selection</h3>
         {unsavedChanges && (
@@ -194,7 +194,7 @@ export default function CharacteristicsSelector({
             disabled={!unsavedChanges || saving}
             className={`flex-1 px-4 py-2 rounded-xl font-semibold transition-all flex items-center justify-center gap-2 ${
               unsavedChanges && !saving
-                ? 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-lg hover:shadow-xl'
+                ? 'bg-indigo-600 text-white shadow-lg hover:shadow-md'
                 : 'bg-slate-100 text-slate-400 cursor-not-allowed'
             }`}
           >

@@ -316,7 +316,7 @@ export default function Leads() {
                 setErrors({});
                 setShowAddModal(true);
               }}
-              className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-4 py-2 rounded-xl text-xs font-semibold shadow-lg shadow-purple-200 hover:shadow-xl hover:scale-105 transition-all duration-200 flex items-center gap-2"
+              className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-4 py-2 rounded-xl text-xs font-semibold shadow-lg shadow-purple-200 hover:shadow-md hover:scale-105 transition-all duration-200 flex items-center gap-2"
             >
               <Plus size={18} />
               Add Lead
@@ -439,7 +439,7 @@ export default function Leads() {
         </div>
 
         {/* ================= LEADS TABLE ================= */}
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div className="bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden">
           <table className="w-full">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr className="text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">
@@ -492,7 +492,7 @@ export default function Leads() {
                     )}
                     <td className="px-3 py-2">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-indigo-500 flex items-center justify-center text-white text-sm font-bold shadow-md">
+                        <div className="w-10 h-10 rounded-full bg-violet-500 flex items-center justify-center text-white text-sm font-bold shadow-md">
                           {lead.name?.charAt(0).toUpperCase()}
                         </div>
                         <div>
@@ -690,7 +690,7 @@ function AddLeadModal({
           <InputField label="Pincode" field="pincode" value={newLead.pincode} onChange={(f, v) => setNewLead({ ...newLead, [f]: v })} />
           <div className="md:col-span-2">
             <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Company Address</label>
-            <textarea rows={2} value={newLead.companyAddress || ""} onChange={(e) => setNewLead({ ...newLead, companyAddress: e.target.value })} className="w-full border border-slate-200 rounded-2xl px-5 py-4 text-sm transition-all outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-slate-50/30" />
+            <textarea rows={2} value={newLead.companyAddress || ""} onChange={(e) => setNewLead({ ...newLead, companyAddress: e.target.value })} className="w-full border border-slate-200 rounded-lg px-5 py-4 text-sm transition-all outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-slate-50/30" />
           </div>
           <SelectField label="Lead Source" field="leadSource" value={newLead.leadSource} onChange={(f, v) => setNewLead({ ...newLead, [f]: v })} options={leadSources} error={errors.leadSource} required />
           <SelectField label="Lead Status" field="leadStatus" value={newLead.leadStatus} onChange={(f, v) => setNewLead({ ...newLead, [f]: v })} options={stages} error={errors.leadStatus} required />
@@ -698,7 +698,7 @@ function AddLeadModal({
           <SelectField label="Lead Type" field="type" value={newLead.type} onChange={(f, v) => setNewLead({ ...newLead, [f]: v })} options={leadTypes} error={errors.type} required />
           <div className="md:col-span-2">
             <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Description / Notes</label>
-            <textarea rows={3} value={newLead.description || ""} onChange={(e) => setNewLead({ ...newLead, description: e.target.value })} className="w-full border border-slate-200 rounded-2xl px-5 py-4 text-sm transition-all outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-slate-50/30" />
+            <textarea rows={3} value={newLead.description || ""} onChange={(e) => setNewLead({ ...newLead, description: e.target.value })} className="w-full border border-slate-200 rounded-lg px-5 py-4 text-sm transition-all outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-slate-50/30" />
           </div>
         </div>
         <div className="pt-8 border-t border-slate-100 flex justify-end gap-3">
@@ -753,7 +753,7 @@ function LeadDetailModal({
               </button>
               <button
                 onClick={() => deleteLead(selectedLead.id)}
-                className="w-12 h-12 flex items-center justify-center bg-white border border-rose-100 text-rose-500 rounded-2xl hover:bg-rose-500 hover:text-white transition-all shadow-sm"
+                className="w-12 h-12 flex items-center justify-center bg-white border border-rose-100 text-rose-500 rounded-lg hover:bg-rose-500 hover:text-white transition-all shadow-sm"
               >
                 <Trash2 size={16} />
               </button>
@@ -808,7 +808,7 @@ function LeadDetailModal({
                   <InfoItem icon={<Target size={16} className="text-indigo-500" />} label="Classification" value={selectedLead.type} />
                 </div>
               </div>
-              <div className="md:col-span-2 bg-indigo-50/30 border border-indigo-100 rounded-3xl p-8">
+              <div className="md:col-span-2 bg-indigo-50/30 border border-indigo-100 rounded-xl p-8">
                 <h3 className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-4">Strategic Notes</h3>
                 <p className="text-sm text-slate-600 italic leading-relaxed">{selectedLead.description || "No qualitative data provided."}</p>
               </div>
@@ -816,7 +816,7 @@ function LeadDetailModal({
           )}
 
           {tab === "address" && (
-            <div className="bg-white border border-slate-200 rounded-3xl p-8 shadow-sm max-w-2xl mx-auto">
+            <div className="bg-white border border-slate-200 rounded-xl p-8 shadow-sm max-w-2xl mx-auto">
               <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-6 border-b border-slate-100 pb-4">Physical Residency</h3>
               <div className="space-y-6">
                 <InfoItem icon={<Building2 size={16} />} label="Company HQ" value={selectedLead.companyAddress} />
@@ -826,7 +826,7 @@ function LeadDetailModal({
           )}
 
           {tab === "timeline" && (
-            <div className="bg-white border border-slate-200 rounded-3xl p-8 shadow-sm max-w-2xl mx-auto">
+            <div className="bg-white border border-slate-200 rounded-xl p-8 shadow-sm max-w-2xl mx-auto">
               <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-6 border-b border-slate-100 pb-4">Activity Stream</h3>
               <div className="space-y-8">
                 <TimelineItem icon={<Plus size={16} />} text="Registry Entry Initialized" date={selectedLead.createdAt} />

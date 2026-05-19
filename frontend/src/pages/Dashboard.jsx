@@ -118,7 +118,7 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 p-4">
+    <div className="min-h-screen bg-slate-50 p-4">
       <div className="max-w-7xl mx-auto space-y-6">
 
         {/* ── Page Header ── */}
@@ -139,7 +139,7 @@ export default function Dashboard() {
             </button>
             <button
               onClick={() => navigate("/quotations")}
-              className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl text-sm font-semibold shadow-lg shadow-indigo-200 hover:shadow-xl hover:scale-105 transition-all duration-200"
+              className="flex items-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-semibold shadow-lg shadow-indigo-200 hover:shadow-md hover:scale-105 transition-all duration-200"
             >
               <Plus size={15} /> New Quote
             </button>
@@ -186,7 +186,7 @@ export default function Dashboard() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
           {/* Lead Funnel */}
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+          <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
             <div className="flex items-center justify-between mb-5">
               <h2 className="font-bold text-slate-900">Lead Pipeline</h2>
               <button onClick={() => navigate("/leads")}
@@ -227,7 +227,7 @@ export default function Dashboard() {
           </div>
 
           {/* Recent Quotes */}
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+          <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
             <div className="flex items-center justify-between mb-5">
               <h2 className="font-bold text-slate-900">Recent Quotations</h2>
               <button onClick={() => navigate("/quotations")}
@@ -271,7 +271,7 @@ export default function Dashboard() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
           {/* Recent Leads */}
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+          <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
             <div className="flex items-center justify-between mb-5">
               <h2 className="font-bold text-slate-900">Recent Leads</h2>
               <button onClick={() => navigate("/leads")}
@@ -291,7 +291,7 @@ export default function Dashboard() {
                   <div key={lead.id}
                     onClick={() => navigate("/leads")}
                     className="flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer">
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-indigo-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                    <div className="w-8 h-8 rounded-full bg-violet-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
                       {lead.name?.charAt(0).toUpperCase()}
                     </div>
                     <div className="flex-1 min-w-0">
@@ -317,7 +317,7 @@ export default function Dashboard() {
           </div>
 
           {/* Campaigns Overview */}
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+          <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
             <div className="flex items-center justify-between mb-5">
               <h2 className="font-bold text-slate-900">Campaigns Overview</h2>
               <button onClick={() => navigate("/campaigns")}

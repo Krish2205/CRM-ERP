@@ -1,7 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { bomService } from "../services/bomService";
 import {
   Plus, X, Pencil, Eye, Trash2, Download,
   Send, Copy, Receipt, Building2,
@@ -306,22 +305,22 @@ export default function Quotations() {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* ── STICKY TOP BAR ────────────────────────────────────── */}
-      <div className="sticky top-0 z-30 bg-slate-50/80 backdrop-blur-md px-6 pt-6 pb-4 border-b border-slate-200">
+      <div className="sticky top-0 z-30 bg-slate-50/95 backdrop-blur-md px-6 pt-5 pb-4 border-b border-slate-200">
         <div className="max-w-[1600px] mx-auto">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
             <div>
-              <h1 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-                <span className="w-1.5 h-6 bg-indigo-600 rounded-full"></span>
-                QUOTATION REGISTRY
+              <h1 className="text-2xl font-semibold text-slate-900 tracking-tight flex items-center gap-3">
+                <span className="w-1.5 h-6 bg-indigo-600 rounded-full" />
+                Quotation Registry
               </h1>
-              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-[0.2em] mt-1">Enterprise Management • Thousands of Records</p>
+              <p className="text-sm text-slate-500 mt-1">Commercial proposals, configuration status, and conversion pipeline.</p>
             </div>
             <div className="flex items-center gap-3">
               <button
                 onClick={() => setModal(true)}
-                className="bg-slate-900 text-white px-4 py-2 rounded-lg font-black text-[10px] uppercase tracking-widest shadow-lg shadow-slate-200 hover:shadow-xl hover:-translate-y-0.5 transition-all flex items-center gap-2"
+                className="btn-primary inline-flex items-center gap-2"
               >
-                <Plus size={14} strokeWidth={3} /> New Quotation
+                <Plus size={15} /> New Quotation
               </button>
             </div>
           </div>
@@ -333,13 +332,14 @@ export default function Quotations() {
               { icon: <Clock size={16} />, label: "PENDING REVIEW", value: analytics.pending, sub: `${analytics.conversionRate.toFixed(1)}% Conv.`, badgeClass: "bg-amber-50 text-amber-600" },
               { icon: <TrendingUp size={16} />, label: "VALUATION AVG", value: fmt(analytics.avgValue), sub: "Per Quote", badgeClass: "bg-slate-100 text-slate-600" },
             ].map(({ icon, label, value, sub, badgeClass }) => (
-              <div key={label} className="bg-white rounded-xl border border-slate-200 p-3 flex items-center gap-3 shadow-sm hover:border-slate-300 transition-all">
-                <div className={`p-2 rounded-lg ${badgeClass}`}>
+              <div key={label} className="bg-white rounded-lg border border-slate-200 p-4 flex items-center gap-3 shadow-sm">
+                <div className={`p-2 rounded-md ${badgeClass}`}>
                   {icon}
                 </div>
                 <div>
-                  <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">{label}</p>
-                  <h3 className="text-sm font-black text-slate-900 leading-none tabular-nums truncate max-w-[120px]">{value}</h3>
+                  <p className="text-[11px] font-semibold text-slate-500 leading-none mb-1">{label}</p>
+                  <h3 className="text-base font-semibold text-slate-900 leading-none tabular-nums truncate max-w-[180px]">{value}</h3>
+                  <p className="text-xs text-slate-400 mt-1">{sub}</p>
                 </div>
               </div>
             ))}
@@ -349,12 +349,12 @@ export default function Quotations() {
 
       <div className="max-w-[1600px] mx-auto p-6 space-y-6 pt-2">
         {/* ── FILTERS ────────────────────────────────────────── */}
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-2 grid grid-cols-1 md:grid-cols-6 gap-2">
+        <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-3 grid grid-cols-1 md:grid-cols-6 gap-2">
           <div className="md:col-span-2">
             <input
               type="text" placeholder="Filter by quote # or lead..."
               value={searchTerm} onChange={e => setSearchTerm(e.target.value)}
-              className="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+              className="w-full h-10 px-3 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none transition-all"
             />
           </div>
           {[
@@ -372,7 +372,7 @@ export default function Quotations() {
             },
           ].map((sel, idx) => (
             <select key={idx} value={sel.value} onChange={sel.onChange}
-              className="px-3 py-1.5 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-white"
+              className="h-10 px-3 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none bg-white"
             >
               {sel.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
@@ -390,9 +390,9 @@ export default function Quotations() {
         )}
 
         {/* ── TABLE ──────────────────────────────────────────── */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-          <div className="overflow-x-auto relative scrollbar-thin scrollbar-thumb-slate-200">
-            <table className="w-full text-left border-collapse table-fixed min-w-[1200px]">
+        <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <div className="relative">
+            <table className="w-full text-left border-collapse">
               <thead className="sticky top-0 z-20">
                 <tr className="bg-white/95 backdrop-blur-sm border-b border-slate-200 text-[10px] font-black text-slate-400 uppercase tracking-widest">
                   <th className="px-6 py-4 w-14">
@@ -469,7 +469,7 @@ export default function Quotations() {
                         <span className="text-[13px] font-black text-slate-900 tabular-nums tracking-tighter">{fmt(q.total)}</span>
                       </td>
                       <td className="px-6 py-3 text-center">
-                        <span className={`inline-flex items-center gap-2 px-3 py-1 text-[9px] font-black uppercase tracking-[0.1em] rounded-md border shadow-sm transition-all group-hover:scale-105 ${getStatusColor(q.status)}`}>
+                        <span className={`inline-flex items-center gap-2 px-3 py-1 text-[11px] font-semibold rounded-md border shadow-sm ${getStatusColor(q.status)}`}>
                           {getStatusIcon(q.status)}{q.status}
                         </span>
                       </td>
@@ -548,13 +548,11 @@ export default function Quotations() {
         <DetailModal
           quote={selectedQuote} setQuote={setSelectedQuote}
           leads={leads} campaigns={campaigns} boms={boms}
-          subtotal={subtotal} taxAmount={taxAmount} total={total}
           updateItem={updateItem} addItem={addItem} removeItem={removeItem}
           onUpdate={updateQuote} onDelete={deleteQuote}
           onDuplicate={duplicateQuote} onConvert={convertToInvoice}
           onPDF={downloadPDF}
           onClose={() => setDetailOpen(false)}
-          getStatusColor={getStatusColor} getStatusIcon={getStatusIcon}
           fmt={fmt} fmtDate={fmtDate}
         />
       )}
@@ -577,7 +575,7 @@ function CreateModal({ form, setForm, leads, campaigns, boms, subtotal, taxAmoun
       subtitle="Commercial Projection & Configuration"
       size="lg"
     >
-      <div className="p-8 space-y-10">
+      <div className="space-y-8">
         {/* Lead & Campaign */}
         <div className="grid grid-cols-2 gap-8">
           <Field label="Lead Registry Entry" required>
@@ -593,7 +591,7 @@ function CreateModal({ form, setForm, leads, campaigns, boms, subtotal, taxAmoun
                   shippingAddress: l ? (l.companyAddress || "") : form.shippingAddress
                 });
               }}
-              className="w-full h-12 border border-slate-200 rounded-xl px-4 bg-slate-50 focus:ring-4 focus:ring-indigo-50 outline-none text-xs font-black text-slate-900 transition-all shadow-inner">
+              className="w-full h-11 border border-slate-300 rounded-lg px-3 bg-white focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none text-sm text-slate-900 transition-all">
               <option value="">SELECT LEAD...</option>
               {leads.map(l => (
                 <option key={l.id} value={l.id}>{l.name}{l.company ? ` (${l.company})` : ""}</option>
@@ -602,7 +600,7 @@ function CreateModal({ form, setForm, leads, campaigns, boms, subtotal, taxAmoun
           </Field>
           <Field label="Commercial Campaign">
             <select value={form.campaignId} onChange={e => setForm({ ...form, campaignId: e.target.value })}
-              className="w-full h-12 border border-slate-200 rounded-xl px-4 bg-slate-50 focus:ring-4 focus:ring-indigo-50 outline-none text-xs font-black text-slate-900 transition-all shadow-inner">
+              className="w-full h-11 border border-slate-300 rounded-lg px-3 bg-white focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none text-sm text-slate-900 transition-all">
               <option value="">NO ACTIVE CAMPAIGN</option>
               {campaigns.filter(c => c.is_active !== false).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
@@ -611,9 +609,9 @@ function CreateModal({ form, setForm, leads, campaigns, boms, subtotal, taxAmoun
 
           {/* Lead Preview */}
           {selLead && (
-            <div className="bg-gradient-to-r from-indigo-50 to-blue-50 border border-indigo-100 rounded-xl p-5">
+            <div className="bg-indigo-50/60 border border-indigo-100 rounded-lg p-5">
               <div className="flex items-center gap-4 mb-3">
-                <div className="w-11 h-11 rounded-full bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white font-semibold text-lg">
+                <div className="w-11 h-11 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-semibold text-lg">
                   {selLead.name?.charAt(0).toUpperCase()}
                 </div>
                 <div>
@@ -635,20 +633,20 @@ function CreateModal({ form, setForm, leads, campaigns, boms, subtotal, taxAmoun
           )}
 
         {/* Industrial Details Section */}
-          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 space-y-6">
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Commercial & Logistics</p>
+          <div className="bg-slate-50 border border-slate-200 rounded-lg p-6 space-y-6">
+            <p className="text-xs font-semibold text-slate-600 mb-2">Commercial & Logistics</p>
             <div className="grid grid-cols-2 gap-5">
               <Field label="Customer Reference">
                 <input type="text" value={form.referenceNumber}
                   onChange={e => setForm({ ...form, referenceNumber: e.target.value })}
                   placeholder="PO # or Inquiry Ref"
-                  className="w-full border border-slate-200 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm"
+                  className="w-full h-11 border border-slate-300 rounded-lg px-3 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 text-sm"
                 />
               </Field>
               <Field label="Contact Person">
                 <div className="space-y-2">
                   <select
-                    className="w-full border border-slate-200 rounded-lg px-4 py-2 text-xs bg-white focus:ring-2 focus:ring-indigo-500 outline-none"
+                    className="w-full h-10 border border-slate-300 rounded-lg px-3 text-sm bg-white focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none"
                     value={selLead && form.contactPerson === selLead.name ? "lead" : "custom"}
                     onChange={(e) => {
                       if (e.target.value === "lead") setForm({ ...form, contactPerson: selLead?.name || "" });
@@ -662,7 +660,7 @@ function CreateModal({ form, setForm, leads, campaigns, boms, subtotal, taxAmoun
                     <input type="text" value={form.contactPerson}
                       onChange={e => setForm({ ...form, contactPerson: e.target.value })}
                       placeholder="Enter contact name"
-                      className="w-full border border-slate-200 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm"
+                      className="w-full h-11 border border-slate-300 rounded-lg px-3 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 text-sm"
                     />
                   )}
                 </div>
@@ -672,7 +670,7 @@ function CreateModal({ form, setForm, leads, campaigns, boms, subtotal, taxAmoun
               <Field label="Shipping Address">
                 <div className="space-y-2">
                   <select
-                    className="w-full border border-slate-200 rounded-lg px-4 py-2 text-xs bg-white focus:ring-2 focus:ring-indigo-500 outline-none"
+                    className="w-full h-10 border border-slate-300 rounded-lg px-3 text-sm bg-white focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none"
                     value={selLead && form.shippingAddress === selLead.companyAddress ? "lead" : "custom"}
                     onChange={(e) => {
                       if (e.target.value === "lead") setForm({ ...form, shippingAddress: selLead?.companyAddress || "" });
@@ -686,7 +684,7 @@ function CreateModal({ form, setForm, leads, campaigns, boms, subtotal, taxAmoun
                     <textarea rows={2} value={form.shippingAddress}
                       onChange={e => setForm({ ...form, shippingAddress: e.target.value })}
                       placeholder="Enter site delivery address"
-                      className="w-full border border-slate-200 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm"
+                      className="w-full border border-slate-300 rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 text-sm"
                     />
                   )}
                 </div>
@@ -699,13 +697,13 @@ function CreateModal({ form, setForm, leads, campaigns, boms, subtotal, taxAmoun
             <Field label="Valid From">
               <input type="date" value={form.validFrom}
                 onChange={e => setForm({ ...form, validFrom: e.target.value })}
-                className="w-full border border-slate-200 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm font-semibold"
+                className="w-full h-11 border border-slate-300 rounded-lg px-3 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 text-sm font-medium"
               />
             </Field>
             <Field label="Valid Until">
               <input type="date" value={form.validTo}
                 onChange={e => setForm({ ...form, validTo: e.target.value })}
-                className="w-full border border-slate-200 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm font-semibold"
+                className="w-full h-11 border border-slate-300 rounded-lg px-3 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 text-sm font-medium"
               />
             </Field>
           </div>
@@ -723,7 +721,7 @@ function CreateModal({ form, setForm, leads, campaigns, boms, subtotal, taxAmoun
             <textarea rows={3} value={form.notes}
               onChange={e => setForm({ ...form, notes: e.target.value })}
               placeholder="Payment terms, delivery conditions, special notes..."
-              className="w-full border border-slate-200 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm"
+              className="w-full border border-slate-300 rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 text-sm"
             />
           </Field>
 
@@ -733,9 +731,9 @@ function CreateModal({ form, setForm, leads, campaigns, boms, subtotal, taxAmoun
             setDiscount={v => setForm({ ...form, discount: v })}
           />
 
-        <div className="flex gap-4 pt-8 border-t border-slate-100">
-          <button onClick={onClose} className="flex-1 h-14 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:text-slate-900 hover:bg-slate-50 transition-all">Dismiss</button>
-          <button onClick={onSubmit} className="flex-[2] h-14 bg-slate-900 text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-2xl shadow-slate-200 hover:bg-black active:scale-95 transition-all">Generate Quotation Profile</button>
+        <div className="flex gap-3 pt-6 border-t border-slate-100">
+          <button onClick={onClose} className="flex-1 h-11 rounded-lg border border-slate-200 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors">Cancel</button>
+          <button onClick={onSubmit} className="flex-[2] h-11 bg-slate-900 text-white rounded-lg text-sm font-medium shadow-sm hover:bg-black transition-colors">Create Quotation</button>
         </div>
       </div>
     </Modal>
@@ -767,10 +765,9 @@ const buildTree = (items) => {
 ═══════════════════════════════════════════════════════════ */
 function DetailModal({
   quote, setQuote, leads, campaigns,
-  subtotal, taxAmount, total,
   updateItem, addItem, removeItem,
   onUpdate, onDelete, onDuplicate, onConvert, onPDF, onClose,
-  getStatusColor, getStatusIcon, fmt, fmtDate, boms
+  fmt, fmtDate, boms
 }) {
   const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState("details");
@@ -842,32 +839,32 @@ function DetailModal({
           {!editing && (
             <button
               onClick={() => setEditing(true)}
-              className="h-12 px-6 bg-slate-900 text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-slate-200 hover:bg-slate-800 transition-all flex items-center gap-3"
+              className="h-12 px-6 bg-slate-900 text-white rounded-lg text-[10px] font-black uppercase tracking-[0.2em] shadow-md shadow-slate-200 hover:bg-slate-800 transition-all flex items-center gap-3"
             >
               <Pencil size={14} strokeWidth={3} /> Modify Parameters
             </button>
           )}
           <button
             onClick={() => onPDF(quote.id)}
-            className="h-12 px-5 bg-white border border-slate-200 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] text-indigo-600 hover:bg-indigo-50 transition-all flex items-center gap-2 shadow-sm"
+            className="h-12 px-5 bg-white border border-slate-200 rounded-lg text-[10px] font-black uppercase tracking-[0.2em] text-indigo-600 hover:bg-indigo-50 transition-all flex items-center gap-2 shadow-sm"
           >
             <Download size={14} strokeWidth={2.5} />
           </button>
           <button
             onClick={() => onDuplicate(quote)}
-            className="h-12 px-5 bg-white border border-slate-200 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] text-slate-600 hover:bg-slate-50 transition-all flex items-center gap-2 shadow-sm"
+            className="h-12 px-5 bg-white border border-slate-200 rounded-lg text-[10px] font-black uppercase tracking-[0.2em] text-slate-600 hover:bg-slate-50 transition-all flex items-center gap-2 shadow-sm"
           >
             <Copy size={14} strokeWidth={2.5} />
           </button>
           <button
             onClick={() => onDelete(quote.id, false)}
-            className="h-12 px-5 bg-white border border-slate-200 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:text-slate-900 transition-all flex items-center gap-2 shadow-sm"
+            className="h-12 px-5 bg-white border border-slate-200 rounded-lg text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:text-slate-900 transition-all flex items-center gap-2 shadow-sm"
           >
             <Archive size={14} strokeWidth={2.5} />
           </button>
           <button
             onClick={() => onDelete(quote.id, true)}
-            className="h-12 px-5 bg-white border border-rose-100 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] text-rose-500 hover:bg-rose-500 hover:text-white transition-all flex items-center gap-2 shadow-sm"
+            className="h-12 px-5 bg-white border border-rose-100 rounded-lg text-[10px] font-black uppercase tracking-[0.2em] text-rose-500 hover:bg-rose-500 hover:text-white transition-all flex items-center gap-2 shadow-sm"
           >
             <Trash2 size={14} strokeWidth={2.5} />
           </button>
@@ -909,7 +906,7 @@ function DetailModal({
                 <div className="flex-1 min-w-0 overflow-hidden space-y-8">
 
                   {/* Section 01: Core Info */}
-                  <div className="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm">
+                  <div className="bg-white rounded-lg border border-slate-200 p-8 shadow-sm">
                     <div className="flex items-center justify-between mb-8">
                       <h3 className="text-sm font-display font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2">
                         <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
@@ -950,7 +947,7 @@ function DetailModal({
                   </div>
 
                   {/* Section 02: Logistics */}
-                  <div className="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm">
+                  <div className="bg-white rounded-lg border border-slate-200 p-8 shadow-sm">
                     <h3 className="text-sm font-display font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2 mb-8">
                       <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
                       Commercial & Logistics
@@ -1028,7 +1025,7 @@ function DetailModal({
                   </div>
 
                   {/* Section 03: Items */}
-                  <div className="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm">
+                  <div className="bg-white rounded-lg border border-slate-200 p-8 shadow-sm">
                     <h3 className="text-sm font-display font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2 mb-8">
                       <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
                       Itemized Bill of Materials
@@ -1080,10 +1077,10 @@ function DetailModal({
                 {/* Right Side: Sidebar */}
                 <div className="w-full lg:w-[320px] flex-shrink-0 space-y-8 lg:sticky lg:top-6 z-20">
                   {/* Client Information */}
-                  <div className="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm">
+                  <div className="bg-white rounded-lg border border-slate-200 p-8 shadow-sm">
                     <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-6">Partner Relations</h3>
                     <div className="flex items-center gap-4 mb-6">
-                      <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-700 flex items-center justify-center text-white text-2xl font-display font-bold shadow-lg shadow-indigo-100">
+                      <div className="w-14 h-14 rounded-lg bg-indigo-600 flex items-center justify-center text-white text-2xl font-display font-bold shadow-lg shadow-indigo-100">
                         {lead?.name?.charAt(0).toUpperCase() || "?"}
                       </div>
                       <div>
@@ -1116,15 +1113,15 @@ function DetailModal({
                     {!editing && (
                       <div className="mt-8 space-y-3">
                         {quote.status === "Accepted" && (
-                          <button onClick={onConvert} className="w-full py-4 bg-emerald-600 text-white rounded-2xl font-bold flex items-center justify-center gap-3 hover:bg-emerald-700 transition-all shadow-xl shadow-emerald-100 group">
+                          <button onClick={onConvert} className="w-full py-4 bg-emerald-600 text-white rounded-lg font-bold flex items-center justify-center gap-3 hover:bg-emerald-700 transition-all shadow-md shadow-emerald-100 group">
                             <CheckCircle2 size={18} /> Generate Final Invoice
                           </button>
                         )}
                         <div className="grid grid-cols-2 gap-3">
-                          <button onClick={() => onDuplicate(quote)} className="h-14 border border-slate-200 bg-white text-slate-600 rounded-2xl text-[10px] font-bold uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-slate-50 hover:text-slate-900 transition-all font-sans">
+                          <button onClick={() => onDuplicate(quote)} className="h-14 border border-slate-200 bg-white text-slate-600 rounded-lg text-[10px] font-bold uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-slate-50 hover:text-slate-900 transition-all font-sans">
                             <Copy size={16} /> Duplicate
                           </button>
-                          <button onClick={() => onDelete(quote.id)} className="h-14 border border-red-100 bg-white text-red-400 rounded-2xl text-[10px] font-bold uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-red-50 hover:text-red-600 transition-all font-sans">
+                          <button onClick={() => onDelete(quote.id)} className="h-14 border border-red-100 bg-white text-red-400 rounded-lg text-[10px] font-bold uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-red-50 hover:text-red-600 transition-all font-sans">
                             <Trash2 size={16} /> Purge
                           </button>
                         </div>
@@ -1133,10 +1130,10 @@ function DetailModal({
 
                     {editing && (
                       <div className="mt-8 space-y-3">
-                        <button onClick={handleSave} className="w-full py-4 bg-slate-800 text-white rounded-2xl font-bold flex items-center justify-center gap-3 hover:bg-slate-900 shadow-lg shadow-slate-200 transition-all">
+                        <button onClick={handleSave} className="w-full py-4 bg-slate-800 text-white rounded-lg font-bold flex items-center justify-center gap-3 hover:bg-slate-900 shadow-lg shadow-slate-200 transition-all">
                           Finalize Edits
                         </button>
-                        <button onClick={() => setEditing(false)} className="w-full py-4 border border-slate-200 text-slate-500 rounded-2xl text-xs font-bold hover:bg-slate-50 transition-all">
+                        <button onClick={() => setEditing(false)} className="w-full py-4 border border-slate-200 text-slate-500 rounded-lg text-xs font-bold hover:bg-slate-50 transition-all">
                           Cancel & Discard
                         </button>
                       </div>
@@ -1145,7 +1142,7 @@ function DetailModal({
                 </div>
               </div>
             ) : tab === "bom" ? (
-              <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
+              <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
                 <div className="p-10 space-y-12">
                   <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-sm flex items-center justify-between border-b border-slate-100 pb-8 pt-2">
                     <div>
@@ -1153,11 +1150,11 @@ function DetailModal({
                       <p className="text-xs text-slate-500 font-semibold uppercase tracking-widest mt-1 italic">Compiled BOM for Production Engineering</p>
                     </div>
                     <div className="flex gap-4">
-                      <div className="px-6 py-3 bg-slate-50 rounded-2xl border border-slate-100 flex flex-col items-end">
+                      <div className="px-6 py-3 bg-slate-50 rounded-lg border border-slate-100 flex flex-col items-end">
                         <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">Items Resolved</p>
                         <p className="text-xl font-display font-bold text-slate-900 leading-none">{quote.items?.length || 0}</p>
                       </div>
-                      <div className="px-6 py-3 bg-slate-900 rounded-2xl flex flex-col items-end text-white">
+                      <div className="px-6 py-3 bg-slate-900 rounded-lg flex flex-col items-end text-white">
                         <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">Production Est.</p>
                         <p className="text-xl font-display font-bold leading-none">{fmt(localSubtotal)}</p>
                       </div>
@@ -1195,7 +1192,7 @@ function DetailModal({
                         {it.components?.length > 0 ? (
                           <ComponentTree tree={buildTree(it.components)} fmt={fmt} />
                         ) : (
-                          <div className="flex flex-col items-center justify-center py-20 bg-white rounded-3xl border border-dashed border-slate-200">
+                          <div className="flex flex-col items-center justify-center py-20 bg-white rounded-xl border border-dashed border-slate-200">
                             <AlertCircle size={32} className="text-slate-300 mb-4" />
                             <h5 className="text-lg font-display font-bold text-slate-900 mb-1 tracking-tight">Configuration Pending</h5>
                             <p className="text-xs text-slate-400 max-w-sm text-center font-medium leading-relaxed">
@@ -1210,7 +1207,7 @@ function DetailModal({
               </div>
             ) : (
               /* Preview tab */
-              <div className="bg-slate-100/50 min-h-[1000px] flex justify-center p-4 lg:p-12 rounded-3xl border border-slate-200 overflow-x-auto">
+              <div className="bg-slate-100/50 min-h-[1000px] flex justify-center p-4 lg:p-12 rounded-xl border border-slate-200 overflow-x-auto">
                 <div className="bg-white w-[210mm] min-h-[297mm] shadow-[0_30px_70px_rgba(0,0,0,0.08)] p-20 flex flex-col origin-top ring-1 ring-slate-200/50">
                   <div className="flex justify-between items-start border-b-[6px] border-slate-900 pb-12 mb-12">
                     <div>
@@ -1218,7 +1215,7 @@ function DetailModal({
                       <p className="text-slate-400 font-bold text-xl tracking-tight font-sans">{quote.quoteNumber}</p>
                     </div>
                     <div className="text-right">
-                      <div className="w-20 h-20 bg-indigo-600 rounded-3xl ml-auto mb-6 flex items-center justify-center text-white text-4xl font-display font-bold shadow-xl shadow-indigo-100">B</div>
+                      <div className="w-20 h-20 bg-indigo-600 rounded-xl ml-auto mb-6 flex items-center justify-center text-white text-4xl font-display font-bold shadow-md shadow-indigo-100">B</div>
                       <p className="text-2xl font-display font-bold text-slate-900 tracking-tight">BOPP Enterprise</p>
                       <p className="text-xs text-slate-500 font-bold uppercase tracking-[0.2em]">Engineering Solutions</p>
                     </div>
@@ -1325,7 +1322,7 @@ function DetailModal({
               <button onClick={() => setEditing(false)} className="flex-1 px-6 py-4 border border-slate-200 text-slate-400 rounded-[1.25rem] text-[10px] font-black uppercase tracking-[0.2em] hover:bg-slate-50 transition-all">
                 Discard Changes
               </button>
-              <button onClick={handleSave} className="flex-[2] px-10 py-4 bg-indigo-600 text-white rounded-[1.25rem] text-[10px] font-black uppercase tracking-[0.2em] shadow-2xl shadow-indigo-100 hover:bg-indigo-700 transition-all">
+              <button onClick={handleSave} className="flex-[2] px-10 py-4 bg-indigo-600 text-white rounded-[1.25rem] text-[10px] font-black uppercase tracking-[0.2em] shadow-lg shadow-indigo-100 hover:bg-indigo-700 transition-all">
                 Commit Entry
               </button>
             </div>
@@ -1457,6 +1454,10 @@ function BOMConfigurator({ bomId, boms, onComponentsResolved, onCancel }) {
   const [error, setError] = useState("");
 
   const bom = boms.find(b => String(b.id) === String(bomId));
+  const configurableChars = classData?.characteristics || [];
+  const mandatoryChars = configurableChars.filter(ch => ch.is_mandatory);
+  const selectedMandatoryCount = mandatoryChars.filter(ch => Boolean(selections[ch.char_code])).length;
+  const canResolve = !classData?.is_configurable || mandatoryChars.length === 0 || selectedMandatoryCount === mandatoryChars.length;
 
   // Fetch characteristics when the configurator mounts
   useEffect(() => {
@@ -1475,6 +1476,7 @@ function BOMConfigurator({ bomId, boms, onComponentsResolved, onCancel }) {
           if (def) defaults[ch.char_code] = def.value_code;
         });
         setSelections(defaults);
+        setResolved(null);
 
         // If NOT configurable, just resolve immediately with all components
         if (!r.data.is_configurable || !r.data.characteristics?.length) {
@@ -1519,9 +1521,21 @@ function BOMConfigurator({ bomId, boms, onComponentsResolved, onCancel }) {
     });
   };
 
+  const handleResetSelections = () => {
+    if (!classData?.is_configurable) return;
+    const defaults = {};
+    (classData.characteristics || []).forEach(ch => {
+      const def = ch.values.find(v => v.is_default);
+      if (def) defaults[ch.char_code] = def.value_code;
+    });
+    setSelections(defaults);
+    setResolved(null);
+    setError("");
+  };
+
   if (loading && !classData) {
     return (
-      <div className="flex items-center gap-3 p-5 bg-indigo-50 border border-indigo-100 rounded-xl text-indigo-600 text-sm font-medium">
+      <div className="flex items-center gap-3 p-5 bg-indigo-50 border border-indigo-100 rounded-lg text-indigo-600 text-sm font-medium">
         <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
@@ -1532,14 +1546,14 @@ function BOMConfigurator({ bomId, boms, onComponentsResolved, onCancel }) {
   }
 
   return (
-    <div className="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50/60 to-blue-50/40 p-5 space-y-5 shadow-sm">
+    <div className="rounded-lg border border-slate-200 bg-white p-5 space-y-5 shadow-sm">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs font-semibold text-indigo-700 uppercase tracking-wider">BOM Configurator</p>
-          <p className="text-sm font-semibold text-slate-800 mt-0.5">{bom?.bom_name}</p>
+          <p className="text-xs font-semibold text-indigo-700">BOM Configurator</p>
+          <p className="text-sm font-medium text-slate-800 mt-0.5">{bom?.bom_name}</p>
         </div>
-        <button onClick={onCancel} className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-white rounded-lg transition-all">
+        <button onClick={onCancel} className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-50 rounded-lg transition-all">
           <X size={16} />
         </button>
       </div>
@@ -1558,7 +1572,20 @@ function BOMConfigurator({ bomId, boms, onComponentsResolved, onCancel }) {
       {/* Characteristics Form */}
       {classData?.is_configurable && classData.characteristics?.length > 0 && (
         <div className="space-y-3">
-          <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-widest">Enter Characteristic Values</p>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs font-medium text-slate-600">Enter characteristic values</p>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600">
+                Required: {selectedMandatoryCount}/{mandatoryChars.length}
+              </span>
+              <button
+                onClick={handleResetSelections}
+                className="inline-flex items-center rounded-md border border-slate-200 px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50 transition-colors"
+              >
+                Reset
+              </button>
+            </div>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {classData.characteristics.map(ch => (
               <div key={ch.char_code} className="space-y-1">
@@ -1570,7 +1597,10 @@ function BOMConfigurator({ bomId, boms, onComponentsResolved, onCancel }) {
                 {ch.values.length > 0 ? (
                   <select
                     value={selections[ch.char_code] || ""}
-                    onChange={e => setSelections(s => ({ ...s, [ch.char_code]: e.target.value }))}
+                    onChange={e => {
+                      setSelections(s => ({ ...s, [ch.char_code]: e.target.value }));
+                      setResolved(null);
+                    }}
                     className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent shadow-sm"
                   >
                     <option value="">Select {ch.char_name}</option>
@@ -1585,7 +1615,10 @@ function BOMConfigurator({ bomId, boms, onComponentsResolved, onCancel }) {
                     type={ch.data_type === "Number" ? "number" : "text"}
                     placeholder={`Enter ${ch.char_name}`}
                     value={selections[ch.char_code] || ""}
-                    onChange={e => setSelections(s => ({ ...s, [ch.char_code]: e.target.value }))}
+                    onChange={e => {
+                      setSelections(s => ({ ...s, [ch.char_code]: e.target.value }));
+                      setResolved(null);
+                    }}
                     className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent shadow-sm"
                   />
                 )}
@@ -1594,8 +1627,8 @@ function BOMConfigurator({ bomId, boms, onComponentsResolved, onCancel }) {
           </div>
           <button
             onClick={handleResolve}
-            disabled={loading}
-            className="flex items-center gap-2 px-4 py-2 bg-slate-800 text-white text-sm font-semibold rounded-xl hover:bg-slate-900 disabled:opacity-60 transition-all shadow-sm"
+            disabled={loading || !canResolve}
+            className="flex items-center gap-2 px-4 py-2 bg-slate-800 text-white text-sm font-semibold rounded-lg hover:bg-slate-900 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
           >
             {loading ? (
               <svg className="animate-spin h-3.5 w-3.5" fill="none" viewBox="0 0 24 24">
@@ -1605,6 +1638,11 @@ function BOMConfigurator({ bomId, boms, onComponentsResolved, onCancel }) {
             ) : <Layers size={14} />}
             Resolve Components
           </button>
+          {!canResolve && (
+            <p className="text-xs text-amber-600">
+              Select all mandatory characteristics to resolve components.
+            </p>
+          )}
         </div>
       )}
 
@@ -1626,11 +1664,20 @@ function BOMConfigurator({ bomId, boms, onComponentsResolved, onCancel }) {
           {resolved.components.length === 0 ? (
             <div className="text-xs text-slate-500 italic text-center py-3">No components found for these selections.</div>
           ) : (
-            <div className="border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-sm">
+            <div className="border border-slate-200 rounded-lg overflow-hidden bg-white shadow-sm">
               <div className="bg-slate-50 border-b border-slate-100 px-6 py-3 flex items-center justify-between">
-                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
-                  <Layers size={12} /> BOM Architecture ({resolved.components.filter(c => c.item_type !== 'ASSEMBLY').length} Components)
+                <p className="text-xs font-medium text-slate-600 flex items-center gap-2">
+                  <Layers size={12} />
+                  BOM Architecture
                 </p>
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
+                    Components: {resolved.components.filter(c => c.item_type !== 'ASSEMBLY').length}
+                  </span>
+                  <span className="text-[11px] px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-100">
+                    Assemblies: {resolved.components.filter(c => c.item_type === 'ASSEMBLY').length}
+                  </span>
+                </div>
               </div>
               <div className="p-6 overflow-hidden">
                 <ComponentTree
@@ -1641,13 +1688,17 @@ function BOMConfigurator({ bomId, boms, onComponentsResolved, onCancel }) {
             </div>
           )}
 
-          {resolved.components.length > 0 && (
+          {resolved.components.some(c => c.item_type !== "ASSEMBLY") ? (
             <button
               onClick={handleApply}
-              className="w-full py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-sm font-semibold rounded-xl shadow-md hover:shadow-lg hover:scale-[1.02] transition-all flex items-center justify-center gap-2"
+              className="w-full py-2.5 bg-emerald-600 text-white text-sm font-semibold rounded-lg shadow-sm hover:bg-emerald-700 transition-colors flex items-center justify-center gap-2"
             >
               <CheckCircle2 size={15} /> Apply {resolved.components.filter(c => c.item_type !== 'ASSEMBLY').length} Components to Quotation
             </button>
+          ) : (
+            <div className="text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
+              Only assembly headers were resolved. Adjust the selected characteristics until components are listed.
+            </div>
           )}
         </div>
       )}
@@ -1696,7 +1747,7 @@ function LineItems({ items, updateItem, addItem, removeItem, readOnly, boms }) {
   };
 
   // Called when the BOM Configurator resolves components
-  const handleComponentsResolved = (i, { bom, components, matched_variant, selections }) => {
+  const handleComponentsResolved = (i, { components, matched_variant, selections }) => {
     // Store resolved components on the item
     updateItem(i, "components", components);
     updateItem(i, "characteristic_selections", selections);
@@ -1713,7 +1764,7 @@ function LineItems({ items, updateItem, addItem, removeItem, readOnly, boms }) {
     <div className="space-y-4">
       {items.map((item, i) => (
         <div key={i} className="space-y-3">
-          <div className="bg-slate-50 rounded-xl border border-slate-200 p-4">
+          <div className="bg-slate-50 rounded-lg border border-slate-200 p-4">
             <div className="flex gap-4 items-center">
               {/* BOM selector / read-only display */}
               <div className="flex-1 min-w-0">
@@ -1756,7 +1807,7 @@ function LineItems({ items, updateItem, addItem, removeItem, readOnly, boms }) {
                     <select
                       value={item.bom_id || ""}
                       onChange={e => handleBOMSelect(i, e.target.value)}
-                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white shadow-sm"
+                      className="w-full h-11 border border-slate-300 rounded-lg px-3 text-sm focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 bg-white shadow-sm"
                     >
                       <option value="">Select BOM *</option>
                       {boms.map(b => (
@@ -1770,7 +1821,7 @@ function LineItems({ items, updateItem, addItem, removeItem, readOnly, boms }) {
                       <div className="px-1">
                         <button
                           onClick={() => { setConfiguringIdx(i); setPendingBomId(item.bom_id); }}
-                          className="text-[10px] px-3 py-1 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 font-semibold shadow-sm transition-all flex items-center gap-1.5"
+                          className="text-xs px-3 py-1.5 rounded-md bg-indigo-600 text-white hover:bg-indigo-700 font-medium shadow-sm transition-all flex items-center gap-1.5"
                         >
                           <Layers size={10} /> Configure Characteristics
                         </button>
@@ -1781,25 +1832,28 @@ function LineItems({ items, updateItem, addItem, removeItem, readOnly, boms }) {
                     {item.characteristic_selections && Object.keys(item.characteristic_selections).length > 0 && (
                       <div className="flex flex-wrap gap-1.5 px-1">
                         {Object.entries(item.characteristic_selections).map(([k, v]) => (
-                          <span key={k} className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-indigo-100 text-indigo-700">
+                          <span key={k} className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full bg-indigo-100 text-indigo-700">
                             {k}: {v}
                           </span>
                         ))}
                         <button
                           onClick={() => { setConfiguringIdx(i); setPendingBomId(item.bom_id); }}
-                          className="text-[10px] px-2 py-0.5 rounded-full border border-indigo-200 text-indigo-600 hover:bg-indigo-50 font-medium transition-all"
+                          className="text-[11px] px-2 py-0.5 rounded-full border border-indigo-200 text-indigo-600 hover:bg-indigo-50 font-medium transition-all"
                         >
-                          ✏ Reconfigure
+                          Reconfigure
                         </button>
                       </div>
                     )}
                     {/* Resolved components tree preview */}
                     {item.components?.length > 0 && (
-                      <div className="border border-indigo-100 rounded-xl overflow-hidden bg-indigo-50/20 mt-4">
-                        <div className="px-4 py-2 bg-indigo-50/50 border-b border-indigo-100 text-[10px] font-bold text-indigo-400 uppercase tracking-wider flex items-center gap-2">
-                          <CheckCircle2 size={12} /> {item.components.length} Items Configured
+                      <div className="border border-indigo-100 rounded-lg overflow-hidden bg-indigo-50/20 mt-4">
+                        <div className="px-4 py-2 bg-indigo-50/50 border-b border-indigo-100 text-xs font-medium text-indigo-700 flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-2">
+                            <CheckCircle2 size={12} /> Configuration Applied
+                          </span>
+                          <span>{item.components.filter(c => c.item_type !== "ASSEMBLY").length} Components</span>
                           {item.matched_variant_code && (
-                            <span className="ml-auto text-[9px] text-indigo-500 font-semibold uppercase">Variant: {item.matched_variant_code}</span>
+                            <span className="text-[11px] text-indigo-600 font-medium">Variant: {item.matched_variant_code}</span>
                           )}
                         </div>
                         <div className="p-4 bg-white/50">
@@ -1820,7 +1874,7 @@ function LineItems({ items, updateItem, addItem, removeItem, readOnly, boms }) {
                   min="1"
                   disabled={readOnly}
                   onChange={e => updateItem(i, "quantity", Number(e.target.value))}
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white shadow-sm"
+                  className="w-full h-11 border border-slate-300 rounded-lg px-3 text-sm focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 bg-white shadow-sm"
                 />
               </div>
 
@@ -1849,7 +1903,7 @@ function LineItems({ items, updateItem, addItem, removeItem, readOnly, boms }) {
       ))}
       {!readOnly && (
         <button onClick={addItem}
-          className="w-full py-3 border-2 border-dashed border-slate-200 rounded-xl text-slate-600 font-semibold text-sm hover:border-slate-400 hover:bg-slate-50 transition-all">
+          className="w-full py-3 border-2 border-dashed border-slate-200 rounded-lg text-slate-600 font-medium text-sm hover:border-slate-400 hover:bg-slate-50 transition-all">
           + Add Line Item
         </button>
       )}
@@ -1862,50 +1916,46 @@ function LineItems({ items, updateItem, addItem, removeItem, readOnly, boms }) {
 ═══════════════════════════════════════════════════════════ */
 function Summary({ subtotal, taxAmount, total, tax, discount, setTax, setDiscount, readOnly }) {
   return (
-    <div className="bg-slate-50 border border-slate-200 rounded-[2.5rem] p-8 space-y-6 relative overflow-hidden group">
-      <div className="absolute top-0 right-0 w-32 h-32 bg-slate-100/50 rounded-full -mr-16 -mt-16 blur-2xl transition-all"></div>
-
-      <div className="space-y-4 relative z-10">
+    <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+      <div className="space-y-4">
         <div className="flex justify-between items-center text-slate-500 border-b border-slate-100 pb-4">
-          <span className="text-[10px] font-bold uppercase tracking-widest">Net Subtotal</span>
-          <span className="text-base font-bold text-slate-800">₹ {subtotal.toLocaleString("en-IN", { minimumFractionDigits: 0 })}</span>
+          <span className="text-xs font-medium">Subtotal</span>
+          <span className="text-base font-semibold text-slate-800">₹ {subtotal.toLocaleString("en-IN", { minimumFractionDigits: 0 })}</span>
         </div>
 
         <div className="flex justify-between items-center">
-          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Statutory Tax</span>
+          <span className="text-xs font-medium text-slate-500">Tax</span>
           <div className="flex items-center gap-4">
             {readOnly
-              ? <span className="text-xs font-bold text-slate-800">{tax}%</span>
+              ? <span className="text-xs font-semibold text-slate-800">{tax}%</span>
               : <div className="relative">
                 <input type="number" min="0" max="100" value={tax}
                   onChange={e => setTax(Number(e.target.value))}
-                  className="w-16 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-right text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-500"
+                  className="w-16 bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-right text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
                 />
-                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[8px] text-slate-400 font-semibold">%</span>
+                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-400">%</span>
               </div>}
-            <span className="text-xs font-bold text-slate-400">₹ {taxAmount.toLocaleString("en-IN", { minimumFractionDigits: 0 })}</span>
+            <span className="text-xs font-semibold text-slate-500">₹ {taxAmount.toLocaleString("en-IN", { minimumFractionDigits: 0 })}</span>
           </div>
         </div>
 
         <div className="flex justify-between items-center">
-          <div className="flex flex-col">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Strategic Discount</span>
-          </div>
+          <span className="text-xs font-medium text-slate-500">Discount</span>
           {readOnly
-            ? <span className="text-xs font-bold text-emerald-600">- ₹ {Number(discount).toLocaleString("en-IN", { minimumFractionDigits: 0 })}</span>
+            ? <span className="text-xs font-semibold text-emerald-600">- ₹ {Number(discount).toLocaleString("en-IN", { minimumFractionDigits: 0 })}</span>
             : <div className="relative">
               <input type="number" min="0" value={discount}
                 onChange={e => setDiscount(Number(e.target.value))}
-                className="w-24 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-right text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-500"
+                className="w-24 bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-right text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
               />
-              <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[8px] text-slate-400 font-semibold">₹</span>
+              <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-400">₹</span>
             </div>}
         </div>
       </div>
 
-      <div className="pt-8 border-t border-slate-200 relative z-10 flex flex-col items-end gap-1">
-        <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Grand Final Valuation</span>
-        <span className="text-4xl font-bold text-slate-900 tracking-tighter">
+      <div className="pt-5 border-t border-slate-200 flex items-end justify-between gap-2">
+        <span className="text-xs font-medium text-slate-500">Grand Total</span>
+        <span className="text-3xl font-semibold text-slate-900">
           ₹ {total.toLocaleString("en-IN", { minimumFractionDigits: 0 })}
         </span>
       </div>
@@ -1918,13 +1968,11 @@ function Summary({ subtotal, taxAmount, total, tax, discount, setTax, setDiscoun
 ═══════════════════════════════════════════════════════════ */
 function Field({ label, required, children }) {
   return (
-    <div className="space-y-3">
-      <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider antialiased">
-        {label}{required && <span className="text-indigo-500 ml-1.5 opacity-50">•</span>}
+    <div className="space-y-2">
+      <label className="block text-xs font-medium text-slate-600">
+        {label}{required && <span className="text-red-500 ml-1">*</span>}
       </label>
-      <div className="transition-all duration-300">
-        {children}
-      </div>
+      <div>{children}</div>
     </div>
   );
 }
@@ -1962,8 +2010,8 @@ function ActionChip({ icon, onClick, green, children }) {
 function PagBtn({ onClick, disabled, active, children }) {
   return (
     <button onClick={onClick} disabled={disabled}
-      className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${active
-          ? "bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-lg"
+      className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${active
+          ? "bg-indigo-600 text-white shadow-sm"
           : "border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
         }`}>
       {children}

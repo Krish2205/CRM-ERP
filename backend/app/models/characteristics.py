@@ -167,7 +167,13 @@ class SuperBOMComponent(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     super_bom_id = Column(Integer, ForeignKey("super_boms.id"), nullable=False, index=True)
-    material_id = Column(Integer, ForeignKey("materials.id"), nullable=False)
+    
+    # Hierarchy support
+    parent_id = Column(Integer, ForeignKey("super_bom_components.id"), nullable=True)
+    is_assembly = Column(Boolean, default=False, nullable=False)
+    assembly_name = Column(String(200), nullable=True)
+    
+    material_id = Column(Integer, ForeignKey("materials.id"), nullable=True) # Optional for assemblies
     
     # Sequencing
     sequence = Column(Integer, nullable=False)
@@ -281,7 +287,11 @@ class ConfigurationBOMComponent(Base):
     configuration_bom_id = Column(Integer, ForeignKey("configuration_boms.id"), nullable=False, index=True)
     super_bom_component_id = Column(Integer, ForeignKey("super_bom_components.id"), nullable=False)
     
-    material_id = Column(Integer, ForeignKey("materials.id"), nullable=False)
+    # Hierarchy support
+    parent_id = Column(Integer, ForeignKey("configuration_bom_components.id"), nullable=True)
+    is_assembly = Column(Boolean, default=False, nullable=False)
+    
+    material_id = Column(Integer, ForeignKey("materials.id"), nullable=True)
     
     # Evaluated Quantity (after applying formula if any)
     sequence = Column(Integer, nullable=False)
@@ -296,9 +306,15 @@ class ConfigurationBOMComponent(Base):
     notes = Column(Text, nullable=True)
     
     # Relationships
-    configuration_bom = relationship("ConfigurationBOM", foreign_keys=[configuration_bom_id])
+    configuration_bom = relationship("ConfigurationBOM", foreign_keys=[configuration_bom_id], backref="components")
     super_bom_component = relationship("SuperBOMComponent", foreign_keys=[super_bom_component_id])
     material = relationship("Material", foreign_keys=[material_id])
+    parent = relationship(
+        "ConfigurationBOMComponent",
+        remote_side=[id],
+        foreign_keys=[parent_id],
+        backref="children"
+    )
     
     def __repr__(self):
         return f"<ConfigurationBOMComponent(config_bom_id={self.configuration_bom_id}, material_id={self.material_id})>"

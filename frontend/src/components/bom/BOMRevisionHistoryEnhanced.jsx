@@ -84,7 +84,7 @@ export default function BOMRevisionHistoryEnhanced({ bomId, currentRevision, ref
     <div className="space-y-6">
       {/* Guard against missing bomId */}
       {!bomId && (
-        <div className="bg-yellow-50 rounded-2xl border-2 border-yellow-300 p-8 text-center">
+        <div className="bg-yellow-50 rounded-lg border-2 border-yellow-300 p-8 text-center">
           <Clock size={40} className="text-yellow-500 mx-auto mb-4" />
           <p className="text-yellow-700">Loading BOM information...</p>
         </div>
@@ -113,7 +113,7 @@ export default function BOMRevisionHistoryEnhanced({ bomId, currentRevision, ref
           <p className="text-slate-500">Loading revisions...</p>
         </div>
       ) : revisions.length === 0 ? (
-        <div className="bg-slate-50 rounded-2xl border-2 border-dashed border-slate-300 p-12 text-center">
+        <div className="bg-slate-50 rounded-lg border-2 border-dashed border-slate-300 p-12 text-center">
           <Clock size={40} className="text-slate-400 mx-auto mb-4" />
           <p className="text-slate-600">No revision history yet. Revisions are created when you modify BOM components.</p>
         </div>

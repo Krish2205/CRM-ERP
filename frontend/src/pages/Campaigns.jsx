@@ -253,7 +253,7 @@ export default function Campaigns() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 p-4">
+    <div className="min-h-screen bg-slate-50 p-4">
       <div className="max-w-7xl mx-auto">
 
         {/* ================= HEADER ================= */}
@@ -269,7 +269,7 @@ export default function Campaigns() {
             </div>
             <button
               onClick={() => openModal()}
-              className="bg-gradient-to-r from-indigo-600 to-blue-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-lg shadow-indigo-100 hover:shadow-xl hover:scale-105 transition-all flex items-center gap-2"
+              className="bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-lg shadow-indigo-100 hover:shadow-md hover:scale-105 transition-all flex items-center gap-2"
             >
               <Plus size={18} />
               New Campaign
@@ -367,7 +367,7 @@ export default function Campaigns() {
         </div>
 
         {/* ================= CAMPAIGNS TABLE ================= */}
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div className="bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden">
           <table className="w-full">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr className="text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">
@@ -422,7 +422,7 @@ export default function Campaigns() {
                       </td>
                       <td className="px-6 py-4 text-sm text-slate-700">
                         <div className="flex items-center gap-2">
-                          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-white text-xs font-bold">
+                          <div className="w-8 h-8 rounded-full bg-indigo-500 flex items-center justify-center text-white text-xs font-bold">
                             {campaign.campaignOwner?.charAt(0).toUpperCase()}
                           </div>
                           {campaign.campaignOwner}
@@ -569,7 +569,7 @@ function CampaignModal({
           {selectedCampaign && !isEditing && (
             <button
               onClick={() => setIsEditing(true)}
-              className="h-12 px-6 bg-slate-900 text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-slate-200 hover:bg-slate-800 transition-all flex items-center gap-3"
+              className="h-12 px-6 bg-slate-900 text-white rounded-lg text-[10px] font-black uppercase tracking-[0.2em] shadow-md shadow-slate-200 hover:bg-slate-800 transition-all flex items-center gap-3"
             >
               <Pencil size={14} strokeWidth={3} /> Modify Strategy
             </button>
@@ -577,7 +577,7 @@ function CampaignModal({
           {selectedCampaign && !isEditing && selectedCampaign.is_active && (
             <button
               onClick={() => deleteCampaign(selectedCampaign.id)}
-              className="h-12 px-6 bg-red-50 text-red-600 border border-red-100 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-red-100 transition-all flex items-center gap-3"
+              className="h-12 px-6 bg-red-50 text-red-600 border border-red-100 rounded-lg text-[10px] font-black uppercase tracking-[0.2em] hover:bg-red-100 transition-all flex items-center gap-3"
             >
               <Trash2 size={14} strokeWidth={3} /> Archive Strategy
             </button>
@@ -585,7 +585,7 @@ function CampaignModal({
           {!selectedCampaign && (
             <button
               onClick={saveCampaign}
-              className="h-12 px-8 bg-indigo-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-indigo-100 hover:bg-indigo-700 transition-all"
+              className="h-12 px-8 bg-indigo-600 text-white rounded-lg text-[10px] font-black uppercase tracking-[0.2em] shadow-md shadow-indigo-100 hover:bg-indigo-700 transition-all"
             >
               Launch Baseline
             </button>
@@ -618,7 +618,7 @@ function CampaignModal({
         <div className="flex-1 overflow-y-auto p-6 bg-slate-50/30">
           <div className="max-w-4xl mx-auto">
             {isEditing || !selectedCampaign ? (
-              <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-6">
+              <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   <InputField icon={Megaphone} label="Campaign Name" name="name" value={formData.name} onChange={updateField} required />
                   <InputField icon={User} label="Campaign Owner" name="campaignOwner" value={formData.campaignOwner} onChange={updateField} required />
@@ -643,7 +643,7 @@ function CampaignModal({
                     Description
                   </label>
                   <textarea value={formData.description} onChange={(e) => updateField("description", e.target.value)} rows={4}
-                    className="w-full border border-slate-200 rounded-2xl px-5 py-4 text-sm transition-all focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                    className="w-full border border-slate-200 rounded-lg px-5 py-4 text-sm transition-all focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
                     placeholder="Campaign objectives..." />
                 </div>
 
@@ -654,11 +654,11 @@ function CampaignModal({
                         if (!selectedCampaign) setModalOpen(false);
                         else setIsEditing(false);
                       }}
-                      className="px-8 py-4 border border-slate-200 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:bg-slate-50 transition-all"
+                      className="px-8 py-4 border border-slate-200 rounded-lg text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:bg-slate-50 transition-all"
                     >
                       Discard Changes
                     </button>
-                    <button onClick={saveCampaign} className="px-10 py-4 bg-indigo-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-2xl shadow-indigo-100 hover:bg-indigo-700 transition-all">
+                    <button onClick={saveCampaign} className="px-10 py-4 bg-indigo-600 text-white rounded-lg text-[10px] font-black uppercase tracking-[0.2em] shadow-lg shadow-indigo-100 hover:bg-indigo-700 transition-all">
                       {selectedCampaign ? "Commit Strategy" : "Launch Baseline"}
                     </button>
                   </div>
@@ -668,17 +668,17 @@ function CampaignModal({
               <div className="space-y-6">
                 {tab === "overview" && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-4">
+                    <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
                       <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Identification</p>
                       <DetailItem icon={<User size={16} />} label="Owner" value={formData.campaignOwner} />
                       <DetailItem icon={<Calendar size={16} />} label="Timeline" value={`${formData.startDate || "N/A"} to ${formData.endDate || "N/A"}`} />
                     </div>
-                    <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-4">
+                    <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
                       <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Context</p>
                       <DetailItem icon={<Tag size={16} />} label="Type" value={formData.type} />
                       <DetailItem icon={<Info size={16} />} label="Status" value={formData.status} />
                     </div>
-                    <div className="md:col-span-2 bg-white border border-slate-200 rounded-3xl p-8 shadow-sm">
+                    <div className="md:col-span-2 bg-white border border-slate-200 rounded-xl p-8 shadow-sm">
                       <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Campaign Description</p>
                       <p className="text-slate-600 italic leading-relaxed">{formData.description || "No detailed description provided."}</p>
                     </div>
@@ -694,7 +694,7 @@ function CampaignModal({
                 )}
 
                 {tab === "metrics" && (
-                  <div className="bg-white border border-slate-200 rounded-3xl p-8 shadow-sm">
+                  <div className="bg-white border border-slate-200 rounded-xl p-8 shadow-sm">
                     <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider mb-8">Performance Analysis</h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center divide-x divide-slate-100">
                       <div>
@@ -744,7 +744,7 @@ function FinanceCard({ label, value, formatCurrency, color }) {
     emerald: "from-emerald-500 to-teal-600 text-white shadow-emerald-100",
   };
   return (
-    <div className={`bg-gradient-to-br ${colors[color]} rounded-3xl p-8 shadow-xl`}>
+    <div className={`bg-gradient-to-br ${colors[color]} rounded-xl p-8 shadow-md`}>
       <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">{label}</p>
       <p className="text-2xl font-black tracking-tighter">{formatCurrency(value)}</p>
     </div>

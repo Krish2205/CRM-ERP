@@ -28,6 +28,20 @@ h1, h2, h3, h4, h5, h6 {
   letter-spacing: 0;
 }
 
+@layer base {
+  button {
+    @apply transition-colors duration-150;
+  }
+
+  input, select, textarea {
+    @apply rounded-lg;
+  }
+
+  table {
+    @apply text-sm;
+  }
+}
+
 @theme {
   --font-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-display: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -38,6 +52,26 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 @layer components {
+  .page-shell {
+    @apply min-h-screen bg-slate-50;
+  }
+
+  .page-header {
+    @apply flex items-center justify-between gap-4 mb-6;
+  }
+
+  .section-card {
+    @apply bg-white border border-slate-200 rounded-lg shadow-sm;
+  }
+
+  .toolbar-shell {
+    @apply bg-white border border-slate-200 rounded-lg p-3 shadow-sm;
+  }
+
+  .table-shell {
+    @apply bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden;
+  }
+
   .btn-primary {
     @apply h-10 px-4 bg-blue-600 text-white rounded-lg text-sm font-semibold shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-colors;
   }

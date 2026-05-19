@@ -79,7 +79,7 @@ export default function BOMManagement() {
   // LOADING STATE
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 flex items-center justify-center">
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="text-center">
           <div className="w-10 h-10 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <p className="text-slate-500">Loading Bill of Materials...</p>
@@ -89,13 +89,13 @@ export default function BOMManagement() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 p-6">
+    <div className="min-h-screen bg-slate-50 p-6">
       <div className="max-w-7xl mx-auto space-y-6">
         
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center shadow-lg">
+            <div className="w-12 h-12 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg">
               <Layers size={24} className="text-white" />
             </div>
             <div>
@@ -105,7 +105,7 @@ export default function BOMManagement() {
           </div>
           <button
             onClick={() => setShowCreateDialog(true)}
-            className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all flex items-center gap-2"
+            className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold shadow-lg hover:shadow-md transition-all flex items-center gap-2"
           >
             <Plus size={20} />
             Create BOM
@@ -192,7 +192,7 @@ export default function BOMManagement() {
 
         {/* BOM List */}
         {filteredBoms.length === 0 ? (
-          <div className="bg-white rounded-2xl border-2 border-dashed border-slate-300 p-16 text-center">
+          <div className="bg-white rounded-lg border-2 border-dashed border-slate-300 p-16 text-center">
             <div className="max-w-md mx-auto">
               <div className="w-20 h-20 rounded-full bg-gradient-to-br from-indigo-100 to-blue-100 flex items-center justify-center mx-auto mb-6">
                 <Layers size={40} className="text-indigo-600" />

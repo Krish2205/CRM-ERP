@@ -240,7 +240,7 @@ export default function BOMAssemblyBuilder({ bomId, onClose }) {
   if (loading) {
     return (
       <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-        <div className="bg-white rounded-2xl p-8 flex flex-col items-center gap-3">
+        <div className="bg-white rounded-lg p-8 flex flex-col items-center gap-3">
           <Loader size={32} className="text-indigo-600 animate-spin" />
           <p className="text-slate-600">Loading BOM...</p>
         </div>
@@ -250,9 +250,9 @@ export default function BOMAssemblyBuilder({ bomId, onClose }) {
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+      <div className="bg-white rounded-lg shadow-lg max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="bg-gradient-to-r from-indigo-600 to-blue-600 p-6 flex items-center justify-between">
+        <div className="bg-indigo-600 p-6 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center">
               <Layers size={24} className="text-white" />
@@ -333,7 +333,7 @@ export default function BOMAssemblyBuilder({ bomId, onClose }) {
         {/* Add Assembly Dialog */}
         {showAssemblyDialog && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg shadow-2xl max-w-md w-full m-4 p-6">
+            <div className="bg-white rounded-lg shadow-lg max-w-md w-full m-4 p-6">
               <h3 className="text-lg font-bold text-slate-900 mb-4">Add Assembly</h3>
               {selectedParentAssembly && (
                 <p className="text-sm text-slate-600 mb-3">Adding to selected assembly</p>
@@ -412,7 +412,7 @@ export default function BOMAssemblyBuilder({ bomId, onClose }) {
         {/* Add Component Dialog */}
         {showComponentDialog && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg shadow-2xl max-w-md w-full m-4 p-6">
+            <div className="bg-white rounded-lg shadow-lg max-w-md w-full m-4 p-6">
               <h3 className="text-lg font-bold text-slate-900 mb-4">Add Component</h3>
               {selectedParentAssembly && (
                 <p className="text-sm text-slate-600 mb-3">Adding to selected assembly</p>

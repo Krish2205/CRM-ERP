@@ -3,10 +3,10 @@ import StatusBadge from '../shared/StatusBadge';
 
 export default function BOMHeader({ bom, editable = false, onEdit, onSave, onCancel }) {
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+    <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center shadow-lg">
+          <div className="w-16 h-16 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg">
             <Package size={32} className="text-white" />
           </div>
           <div>
@@ -53,7 +53,7 @@ export default function BOMHeader({ bom, editable = false, onEdit, onSave, onCan
               </button>
               <button
                 onClick={onSave}
-                className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl text-sm font-semibold shadow-lg shadow-indigo-200 hover:shadow-xl transition-all flex items-center gap-2"
+                className="px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-semibold shadow-lg shadow-indigo-200 hover:shadow-md transition-all flex items-center gap-2"
               >
                 <Save size={14} /> Save Changes
               </button>

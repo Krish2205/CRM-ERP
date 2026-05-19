@@ -50,7 +50,7 @@ export default function BOMComponentTypeSelector({
 
   if (loading) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-6">
+      <div className="bg-white rounded-lg border border-slate-200 p-6">
         <h3 className="text-lg font-bold text-slate-900 mb-4">📦 BOM Types</h3>
         <div className="flex items-center justify-center py-8">
           <div className="w-6 h-6 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mr-3" />
@@ -62,7 +62,7 @@ export default function BOMComponentTypeSelector({
 
   if (error) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-6">
+      <div className="bg-white rounded-lg border border-slate-200 p-6">
         <h3 className="text-lg font-bold text-slate-900 mb-4">📦 BOM Types</h3>
         <div className="bg-red-50 border border-red-200 rounded-xl p-4">
           <div className="flex items-start gap-3">
@@ -85,7 +85,7 @@ export default function BOMComponentTypeSelector({
 
   if (variants.length === 0) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-6">
+      <div className="bg-white rounded-lg border border-slate-200 p-6">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-bold text-slate-900">📦 BOM Types</h3>
           <button
@@ -126,7 +126,7 @@ export default function BOMComponentTypeSelector({
   }
 
   return (
-    <div className={isSidebar ? '' : 'bg-white rounded-2xl border border-slate-200 p-6'}>
+    <div className={isSidebar ? '' : 'bg-white rounded-lg border border-slate-200 p-6'}>
       {!isSidebar && (
         <div className="flex items-center justify-between mb-6">
           <div>
@@ -137,7 +137,7 @@ export default function BOMComponentTypeSelector({
           </div>
           <button
             onClick={() => setShowCreateModal(true)}
-            className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all flex items-center gap-2"
+            className="px-4 py-2 bg-indigo-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-md transition-all flex items-center gap-2"
           >
             <Plus size={16} /> Create Type
           </button>
@@ -349,7 +349,7 @@ function CreateBOMTypeModal({ materialId, characteristics, onClose, onSuccess })
 
   return (
     <Modal isOpen={true} onClose={onClose}>
-      <div className="bg-white rounded-2xl p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+      <div className="bg-white rounded-lg p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         <h2 className="text-2xl font-bold text-slate-900 mb-6">Create New BOM Type</h2>
 
         {error && (
@@ -450,7 +450,7 @@ function CreateBOMTypeModal({ materialId, characteristics, onClose, onSuccess })
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 px-4 py-3 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-lg font-medium hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="flex-1 px-4 py-3 bg-indigo-600 text-white rounded-lg font-medium hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
               {loading ? (
                 <>

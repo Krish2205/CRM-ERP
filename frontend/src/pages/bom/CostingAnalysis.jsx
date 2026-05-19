@@ -134,13 +134,13 @@ export default function CostingAnalysis() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 p-6">
+    <div className="min-h-screen bg-slate-50 p-6">
       <div className="max-w-7xl mx-auto space-y-6">
         
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center shadow-lg">
+            <div className="w-12 h-12 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg">
               <DollarSign size={24} className="text-white" />
             </div>
             <div>
@@ -151,7 +151,7 @@ export default function CostingAnalysis() {
         </div>
 
         {/* Product Selector */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6">
+        <div className="bg-white rounded-lg border border-slate-200 p-6">
           <label className="block text-sm font-semibold text-slate-700 mb-3">
             Select Finished Good for Analysis
           </label>
@@ -171,7 +171,7 @@ export default function CostingAnalysis() {
 
         {/* View Tabs */}
         {selectedFG && costAnalysis && (
-          <div className="bg-white rounded-2xl border border-slate-200 p-2 flex gap-2">
+          <div className="bg-white rounded-lg border border-slate-200 p-2 flex gap-2">
             {[
               { id: 'overview', label: 'Cost Overview', icon: DollarSign },
               { id: 'breakdown', label: 'Cost Breakdown', icon: PieChart },
@@ -197,7 +197,7 @@ export default function CostingAnalysis() {
 
         {/* Analysis Results */}
         {loading ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-16 text-center">
+          <div className="bg-white rounded-lg border border-slate-200 p-16 text-center">
             <div className="w-10 h-10 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
             <p className="text-slate-500">Analyzing costs...</p>
           </div>
@@ -210,7 +210,7 @@ export default function CostingAnalysis() {
             {activeView === 'profitability' && <ProfitabilityAnalysis analysis={costAnalysis} />}
           </>
         ) : (
-          <div className="bg-white rounded-2xl border border-slate-200 p-16 text-center">
+          <div className="bg-white rounded-lg border border-slate-200 p-16 text-center">
             <DollarSign size={48} className="mx-auto text-slate-300 mb-4" />
             <p className="text-slate-500">Select a finished good to view professional cost analysis</p>
           </div>
@@ -256,7 +256,7 @@ function CostOverview({ analysis, bomTree }) {
 
       {/* Cost Structure */}
       <div className="grid grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-slate-200 p-6">
+        <div className="bg-white rounded-lg border border-slate-200 p-6">
           <h3 className="text-lg font-bold text-slate-900 mb-6">Cost Structure</h3>
           <div className="space-y-4">
             <CostBar label="Raw Materials" amount={analysis.breakdown.rawMaterial} percent={analysis.percentages.rawMaterial} color="amber" />
@@ -272,7 +272,7 @@ function CostOverview({ analysis, bomTree }) {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-6">
+        <div className="bg-white rounded-lg border border-slate-200 p-6">
           <h3 className="text-lg font-bold text-slate-900 mb-6">Profitability Snapshot</h3>
           <div className="space-y-6">
             <div>
@@ -307,7 +307,7 @@ function CostOverview({ analysis, bomTree }) {
 function CostBreakdown({ analysis }) {
   return (
     <div className="grid grid-cols-2 gap-6">
-      <div className="bg-white rounded-2xl border border-slate-200 p-6">
+      <div className="bg-white rounded-lg border border-slate-200 p-6">
         <h3 className="text-lg font-bold text-slate-900 mb-6">Material Cost Analysis</h3>
         
         <div className="space-y-4">
@@ -337,7 +337,7 @@ function CostBreakdown({ analysis }) {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 p-6">
+      <div className="bg-white rounded-lg border border-slate-200 p-6">
         <h3 className="text-lg font-bold text-slate-900 mb-6">Manufacturing & Overhead</h3>
         
         <div className="space-y-4">
@@ -374,8 +374,8 @@ function CostBreakdown({ analysis }) {
 // Cost Drivers Analysis
 function CostDrivers({ analysis }) {
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-      <div className="bg-gradient-to-r from-indigo-600 to-blue-600 px-6 py-4">
+    <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+      <div className="bg-indigo-600 px-6 py-4">
         <h3 className="text-lg font-bold text-white">Top 10 Cost Drivers</h3>
         <p className="text-sm text-indigo-100">Materials with highest impact on total cost</p>
       </div>
@@ -431,7 +431,7 @@ function VarianceAnalysis({ analysis }) {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-3 gap-6">
-        <div className="bg-white rounded-2xl border border-slate-200 p-6">
+        <div className="bg-white rounded-lg border border-slate-200 p-6">
           <div className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">
             Actual Cost
           </div>
@@ -441,7 +441,7 @@ function VarianceAnalysis({ analysis }) {
           <div className="text-xs text-slate-500">Per unit actual production cost</div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-6">
+        <div className="bg-white rounded-lg border border-slate-200 p-6">
           <div className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-2">
             Target Cost
           </div>
@@ -451,7 +451,7 @@ function VarianceAnalysis({ analysis }) {
           <div className="text-xs text-slate-500">15% reduction target</div>
         </div>
 
-        <div className={`rounded-2xl border-2 p-6 ${
+        <div className={`rounded-lg border-2 p-6 ${
           analysis.variance < 0
             ? 'bg-gradient-to-br from-emerald-50 to-teal-50 border-emerald-200'
             : 'bg-gradient-to-br from-red-50 to-orange-50 border-red-200'
@@ -480,7 +480,7 @@ function VarianceAnalysis({ analysis }) {
       </div>
 
       {/* Variance Breakdown */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6">
+      <div className="bg-white rounded-lg border border-slate-200 p-6">
         <h3 className="text-lg font-bold text-slate-900 mb-6">Variance Analysis by Category</h3>
         
         <div className="space-y-4">
@@ -512,7 +512,7 @@ function ProfitabilityAnalysis({ analysis }) {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-slate-200 p-6">
+        <div className="bg-white rounded-lg border border-slate-200 p-6">
           <h3 className="text-lg font-bold text-slate-900 mb-6">Margin Analysis</h3>
           
           <div className="space-y-6">
@@ -549,7 +549,7 @@ function ProfitabilityAnalysis({ analysis }) {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-6">
+        <div className="bg-white rounded-lg border border-slate-200 p-6">
           <h3 className="text-lg font-bold text-slate-900 mb-6">Break-Even Analysis</h3>
           
           <div className="space-y-4">
@@ -574,7 +574,7 @@ function ProfitabilityAnalysis({ analysis }) {
       </div>
 
       {/* Profitability Scenarios */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6">
+      <div className="bg-white rounded-lg border border-slate-200 p-6">
         <h3 className="text-lg font-bold text-slate-900 mb-6">Profitability Scenarios</h3>
         
         <div className="grid grid-cols-3 gap-4">
@@ -613,7 +613,7 @@ function MetricCard({ label, value, icon: Icon, color, trend }) {
   };
 
   return (
-    <div className={`bg-gradient-to-br ${colorClasses[color]} rounded-2xl p-6 text-white shadow-lg`}>
+    <div className={`bg-gradient-to-br ${colorClasses[color]} rounded-lg p-6 text-white shadow-lg`}>
       <div className="flex items-center justify-between mb-2">
         <span className="text-sm font-medium opacity-90">{label}</span>
         <Icon size={20} />

@@ -48,7 +48,7 @@ function BOMNode({ node, level, levelPath, expandedLevels, toggleExpanded }) {
       icon: Package
     },
     1: { 
-      bg: 'bg-gradient-to-r from-indigo-600 to-blue-600', 
+      bg: 'bg-indigo-600', 
       text: 'text-white',
       icon: Factory
     },
@@ -77,7 +77,7 @@ function BOMNode({ node, level, levelPath, expandedLevels, toggleExpanded }) {
       
       {/* Node Header */}
       <div
-        className={`${colors.bg} rounded-xl shadow-lg overflow-hidden transition-all hover:shadow-xl ${hasChildren ? 'cursor-pointer' : ''}`}
+        className={`${colors.bg} rounded-xl shadow-lg overflow-hidden transition-all hover:shadow-md ${hasChildren ? 'cursor-pointer' : ''}`}
         onClick={() => hasChildren && toggleExpanded(levelPath)}
       >
         <div className="px-6 py-4 flex items-center justify-between">

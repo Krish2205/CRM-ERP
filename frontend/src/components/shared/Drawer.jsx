@@ -32,14 +32,14 @@ export default function Drawer({ isOpen, onClose, title, children, position = 'r
       {/* Backdrop */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 transition-opacity"
+          className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 transition-opacity"
           onClick={onClose}
         />
       )}
 
       {/* Drawer */}
       <div
-        className={`fixed ${positionClasses[position]} w-[600px] max-w-[95vw] bg-white border-l border-slate-200 shadow-xl transform transition-transform duration-300 z-50 flex flex-col ${transformClasses[position]}`}
+        className={`fixed ${positionClasses[position]} w-[560px] max-w-[95vw] bg-white border-l border-slate-200 shadow-md transform transition-transform duration-300 z-50 flex flex-col ${transformClasses[position]}`}
       >
         
         {/* Header */}

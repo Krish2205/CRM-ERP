@@ -55,3 +55,187 @@ INFO:     127.0.0.1:56398 - "POST /api/boms/resolve-components HTTP/1.1" 200 OK
 [resolve-components] Selections: {'CLR': 'BLUE', 'SIZE': 'SMALL', 'FINISH': 'YES'}
 [resolve-components] Hierarchical: 8 of 9 components kept
 INFO:     127.0.0.1:56398 - "POST /api/boms/resolve-components HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54378 - "GET /api/quotations/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54378 - "OPTIONS /api/boms/resolve-components HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54378 - "OPTIONS /api/boms/resolve-components HTTP/1.1" 200 OK
+[resolve-components] BOM ID=smp_1
+[resolve-components] Selections: {'CLR': 'BLUE', 'SIZE': 'SMALL', 'FINISH': 'YES'}
+[resolve-components] Hierarchical: 8 of 9 components kept
+INFO:     127.0.0.1:54378 - "POST /api/boms/resolve-components HTTP/1.1" 200 OK
+[resolve-components] BOM ID=smp_1
+[resolve-components] Selections: {'CLR': 'BLUE', 'SIZE': 'SMALL', 'FINISH': 'YES'}
+[resolve-components] Hierarchical: 8 of 9 components kept
+INFO:     127.0.0.1:54378 - "POST /api/boms/resolve-components HTTP/1.1" 200 OK
+[resolve-components] BOM ID=smp_1
+[resolve-components] Selections: {'CLR': 'BLUE', 'SIZE': 'SMALL', 'FINISH': 'YES'}
+[resolve-components] Hierarchical: 8 of 9 components kept
+INFO:     127.0.0.1:54378 - "POST /api/boms/resolve-components HTTP/1.1" 200 OK
+[resolve-components] BOM ID=smp_1
+[resolve-components] Selections: {'CLR': 'BLUE', 'SIZE': 'SMALL', 'FINISH': 'YES'}
+[resolve-components] Hierarchical: 8 of 9 components kept
+INFO:     127.0.0.1:54378 - "POST /api/boms/resolve-components HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52873 - "GET /api/leads HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52874 - "GET /api/campaigns HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52875 - "GET /api/boms HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52873 - "GET /api/leads HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52874 - "GET /api/campaigns HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52872 - "GET /api/quotations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52875 - "GET /api/boms HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52872 - "GET /api/quotations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52872 - "GET /api/leads HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52875 - "GET /api/campaigns HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52874 - "GET /api/quotations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52872 - "GET /api/leads HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52875 - "GET /api/campaigns HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52874 - "GET /api/quotations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52874 - "GET /api/leads HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52874 - "GET /api/leads HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52874 - "GET /api/campaigns HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52874 - "GET /api/campaigns HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52877 - "GET /api/leads HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52879 - "GET /api/campaigns HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52874 - "GET /api/quotations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52874 - "GET /api/campaigns HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52877 - "GET /api/boms HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52879 - "GET /api/leads HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52874 - "GET /api/quotations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52877 - "GET /api/boms HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52877 - "GET /api/quotations/1 HTTP/1.1" 200 OK
+[resolve-components] BOM ID=smp_1
+[resolve-components] Selections: {'CLR': 'BLUE', 'SIZE': 'SMALL', 'FINISH': 'YES'}
+[resolve-components] BOM ID=smp_1
+[resolve-components] Selections: {'CLR': 'BLUE', 'SIZE': 'SMALL', 'FINISH': 'YES'}
+[resolve-components] Hierarchical: 8 of 9 components kept
+[resolve-components] Hierarchical: 8 of 9 components kept
+INFO:     127.0.0.1:52874 - "POST /api/boms/resolve-components HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52877 - "POST /api/boms/resolve-components HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52877 - "GET /api/invoices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52879 - "GET /api/quotations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52874 - "GET /api/leads HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52877 - "GET /api/invoices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52896 - "GET /api/quotations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52874 - "GET /api/leads HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52874 - "OPTIONS /api/v1/materials?include_inactive=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52896 - "OPTIONS /api/v1/config/characteristics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52877 - "OPTIONS /api/v1/config/characteristic-classes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52879 - "OPTIONS /api/v1/materials?include_inactive=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52897 - "OPTIONS /api/v1/config/characteristics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52898 - "OPTIONS /api/v1/config/characteristic-classes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52874 - "GET /api/v1/materials?include_inactive=true HTTP/1.1" 307 Temporary Redirect
+INFO:     127.0.0.1:52874 - "GET /api/v1/materials?include_inactive=true HTTP/1.1" 307 Temporary Redirect
+INFO:     127.0.0.1:52898 - "OPTIONS /api/v1/materials/?include_inactive=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52874 - "OPTIONS /api/v1/materials/?include_inactive=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52896 - "GET /api/v1/config/characteristic-classes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52877 - "GET /api/v1/config/characteristics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52897 - "GET /api/v1/materials/?include_inactive=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52896 - "GET /api/v1/config/characteristic-classes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52874 - "GET /api/v1/config/characteristics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52877 - "GET /api/v1/materials/?include_inactive=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52906 - "OPTIONS /api/v1/bom-items/ HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52907 - "OPTIONS /api/v1/bom-items/ HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52906 - "GET /api/v1/bom-items/ HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:52906 - "GET /api/v1/bom-items/ HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:52908 - "GET /api/v1/config/characteristics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52908 - "GET /api/v1/config/characteristics HTTP/1.1" 200 OK
+(trapped) error reading bcrypt version
+Traceback (most recent call last):
+  File "C:\Users\krish\AppData\Local\Programs\Python\Python312\Lib\site-packages\passlib\handlers\bcrypt.py", line 620, in _load_backend_mixin
+    version = _bcrypt.__about__.__version__
+              ^^^^^^^^^^^^^^^^^
+AttributeError: module 'bcrypt' has no attribute '__about__'
+[DEBUG] Login attempt with username: admin@test.com
+[DEBUG] User found: True
+[DEBUG] User email: admin@test.com
+[DEBUG] User is_active: True
+[DEBUG] Password correct: True
+INFO:     127.0.0.1:52917 - "POST /api/v1/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52917 - "GET /api/leads HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52917 - "GET /api/campaigns HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52917 - "GET /api/quotations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52917 - "GET /api/leads HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52917 - "GET /api/campaigns HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52917 - "GET /api/quotations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52917 - "GET /api/v1/materials?include_inactive=true HTTP/1.1" 307 Temporary Redirect
+INFO:     127.0.0.1:52917 - "GET /api/v1/materials?include_inactive=true HTTP/1.1" 307 Temporary Redirect
+INFO:     127.0.0.1:52925 - "GET /api/v1/config/characteristic-classes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52924 - "GET /api/v1/config/characteristics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52917 - "GET /api/v1/materials/?include_inactive=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52926 - "GET /api/v1/config/characteristic-classes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52924 - "GET /api/v1/config/characteristics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52917 - "GET /api/v1/materials/?include_inactive=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52924 - "GET /api/v1/config/characteristics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52917 - "GET /api/v1/bom-items/ HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52924 - "GET /api/v1/config/characteristics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52917 - "GET /api/v1/bom-items/ HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52917 - "OPTIONS /api/v1/bom-items/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52917 - "GET /api/v1/bom-items/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52927 - "GET /api/v1/bom-items/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52927 - "OPTIONS /api/v1/materials?material_type=FG&include_inactive=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52928 - "OPTIONS /api/v1/routing/work-centers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52927 - "OPTIONS /api/v1/routing/machines HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52928 - "OPTIONS /api/v1/materials?material_type=FG&include_inactive=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52927 - "OPTIONS /api/v1/routing/work-centers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52928 - "OPTIONS /api/v1/routing/machines HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52927 - "GET /api/v1/materials?material_type=FG&include_inactive=true HTTP/1.1" 307 Temporary Redirect
+INFO:     127.0.0.1:52928 - "GET /api/v1/routing/work-centers HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:52927 - "GET /api/v1/routing/machines HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:52928 - "GET /api/v1/materials?material_type=FG&include_inactive=true HTTP/1.1" 307 Temporary Redirect
+INFO:     127.0.0.1:52927 - "OPTIONS /api/v1/materials/?material_type=FG&include_inactive=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52928 - "GET /api/v1/routing/work-centers HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:52927 - "GET /api/v1/routing/machines HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:52928 - "OPTIONS /api/v1/materials/?material_type=FG&include_inactive=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52927 - "GET /api/v1/materials/?material_type=FG&include_inactive=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52927 - "GET /api/v1/materials/?material_type=FG&include_inactive=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52927 - "GET /api/v1/materials?material_type=FG&include_inactive=true HTTP/1.1" 307 Temporary Redirect
+INFO:     127.0.0.1:52927 - "GET /api/v1/materials?material_type=FG&include_inactive=true HTTP/1.1" 307 Temporary Redirect
+INFO:     127.0.0.1:52928 - "GET /api/v1/materials/?material_type=FG&include_inactive=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52928 - "GET /api/v1/materials/?material_type=FG&include_inactive=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52928 - "OPTIONS /api/v1/production/orders HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52927 - "OPTIONS /api/v1/production/orders HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52927 - "GET /api/v1/production/orders HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:52927 - "GET /api/v1/production/orders HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:52927 - "GET /api/v1/config/characteristics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52927 - "GET /api/v1/config/characteristics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52927 - "GET /api/v1/config/characteristic-classes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52928 - "GET /api/v1/config/characteristics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52928 - "GET /api/v1/config/characteristics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52927 - "GET /api/v1/config/characteristic-classes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52927 - "GET /api/invoices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52935 - "GET /api/quotations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52928 - "GET /api/leads HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52936 - "GET /api/leads HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52927 - "GET /api/invoices HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52935 - "GET /api/quotations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52936 - "GET /api/campaigns HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52927 - "GET /api/leads HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52935 - "GET /api/quotations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52936 - "GET /api/campaigns HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52928 - "GET /api/boms HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52937 - "GET /api/leads HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52935 - "GET /api/quotations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52936 - "GET /api/boms HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56284 - "GET /api/quotations/1 HTTP/1.1" 200 OK
+[resolve-components] BOM ID=smp_1
+[resolve-components] Selections: {'CLR': 'BLUE', 'SIZE': 'SMALL', 'FINISH': 'YES'}
+[resolve-components] Hierarchical: 8 of 9 components kept
+INFO:     127.0.0.1:56284 - "POST /api/boms/resolve-components HTTP/1.1" 200 OK
+[resolve-components] BOM ID=smp_1
+[resolve-components] Selections: {'CLR': 'BLUE', 'SIZE': 'SMALL', 'FINISH': 'YES'}
+[resolve-components] Hierarchical: 8 of 9 components kept
+INFO:     127.0.0.1:56284 - "POST /api/boms/resolve-components HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56287 - "OPTIONS /api/quotations/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56287 - "PUT /api/quotations/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56287 - "GET /api/quotations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56287 - "GET /api/quotations/1 HTTP/1.1" 200 OK
+[resolve-components] BOM ID=smp_1
+[resolve-components] Selections: {'CLR': 'BLUE', 'SIZE': 'SMALL', 'FINISH': 'YES'}
+[resolve-components] BOM ID=smp_1
+[resolve-components] Selections: {'CLR': 'BLUE', 'SIZE': 'SMALL', 'FINISH': 'YES'}
+[resolve-components] Hierarchical: 8 of 9 components kept
+[resolve-components] Hierarchical: 8 of 9 components kept
+INFO:     127.0.0.1:56288 - "POST /api/boms/resolve-components HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56287 - "POST /api/boms/resolve-components HTTP/1.1" 200 OK
+[resolve-components] BOM ID=smp_1
+[resolve-components] Selections: {'CLR': 'BLUE', 'SIZE': 'SMALL', 'FINISH': 'YES'}
+[resolve-components] Hierarchical: 8 of 9 components kept
+INFO:     127.0.0.1:56287 - "POST /api/boms/resolve-components HTTP/1.1" 200 OK

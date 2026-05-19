@@ -456,46 +456,62 @@ def get_configuration(
 
 # ============ CONFIGURATION BOM GENERATION ============
 
-def evaluate_dependency_rule(rule: str, config_data: Dict[str, Any]) -> bool:
+def evaluate_condition(rule: str, config_data: Dict[str, Any]) -> bool:
     """
-    Evaluate a dependency rule against configuration data.
-    
-    Examples of rules:
-    - "COLOR='Red'"
-    - "SIZE='Large' AND WATERPROOF='Yes'"
-    - "COMPARTMENTS >= 3"
-    - "ZIPPER_TYPE IN ('YKK', 'Heavy-Duty')"
+    Evaluate a dependency rule (condition) against configuration data.
+    Alias for evaluate_dependency_rule for cleaner semantics.
     """
-    
     if not rule:
-        return True  # No rule = always include
-    
-    # Replace characteristic names with their values from config_data
+        return True
+        
     evaluated_rule = rule
     for char_code, value in config_data.items():
-        # Handle string values with quotes
         if isinstance(value, str):
-            evaluated_rule = re.sub(
-                rf"{char_code}='([^']*)'",
-                f"'{value}'",
-                evaluated_rule
-            )
-            evaluated_rule = re.sub(
-                rf"{char_code}",
-                f"'{value}'",
-                evaluated_rule
-            )
+            # Replace char_code with value, handling potential quotes in the rule
+            # Basic replacement for simple rules
+            pattern = rf"\b{char_code}\b"
+            evaluated_rule = re.sub(pattern, f"'{value}'", evaluated_rule)
         else:
-            # Handle numeric values
-            evaluated_rule = evaluated_rule.replace(char_code, str(value))
+            evaluated_rule = re.sub(rf"\b{char_code}\b", str(value), evaluated_rule)
+            
+    # Normalize SQL-like operators to Python operators
+    evaluated_rule = evaluated_rule.replace("=", "==").replace("====", "==")
+    evaluated_rule = evaluated_rule.replace(" AND ", " and ").replace(" OR ", " or ")
     
     try:
-        # Evaluate the rule as Python expression
-        # Note: This is a basic implementation. In production, use a proper expression parser
-        result = eval(evaluated_rule, {"__builtins__": {}}, {})
-        return bool(result)
-    except:
-        return True  # If evaluation fails, include the component
+        # Evaluate safely
+        return bool(eval(evaluated_rule, {"__builtins__": {}}, {}))
+    except Exception as e:
+        print(f"Rule evaluation error: {e} for rule {evaluated_rule}")
+        return False
+
+def evaluate_formula(formula: str, config_data: Dict[str, Any]) -> float:
+    """
+    Evaluate a quantity formula against configuration data.
+    Example: "(LENGTH * WIDTH) / 100"
+    """
+    if not formula:
+        return 1.0
+        
+    evaluated_formula = formula
+    for char_code, value in config_data.items():
+        try:
+            # Try to convert to float for calculations
+            num_value = float(value)
+            evaluated_formula = re.sub(rf"\b{char_code}\b", str(num_value), evaluated_formula)
+        except (ValueError, TypeError):
+            # If not numeric, keep as is (unlikely for formulas but safe)
+            evaluated_formula = re.sub(rf"\b{char_code}\b", f"'{value}'", evaluated_formula)
+            
+    try:
+        return float(eval(evaluated_formula, {"__builtins__": {}}, {}))
+    except Exception as e:
+        print(f"Formula evaluation error: {e} for formula {evaluated_formula}")
+        return 1.0
+
+def evaluate_dependency_rule(rule: str, config_data: Dict[str, Any]) -> bool:
+    """Legacy alias for backward compatibility"""
+    return evaluate_condition(rule, config_data)
 
 
 @router.post("/configuration-bom/generate/", response_model=ConfigurationBOMResponse, tags=["Configuration BOM"])
@@ -534,34 +550,46 @@ def generate_configuration_bom(
     db.flush()
     
     # Generate components based on rules
-    total_cost = 0
-    for super_component in super_bom.components:
+    # Use a mapping to handle parent_id hierarchy in the generated BOM
+    super_to_config_id_map = {}
+    
+    # Sort components by sequence to ensure parents are created before children (if sequence allows)
+    # Better yet, we'll iterate and if a parent isn't created yet, we might have issues.
+    # We should ideally sort by some depth or just rely on the user providing them in order.
+    # For now, we'll just sort by sequence and use a second pass if needed, 
+    # but a single pass with sequence should work if parents have lower sequence.
+    sorted_components = sorted(super_bom.components, key=lambda x: x.sequence)
+
+    for super_component in sorted_components:
         # Evaluate dependency rule
-        if not evaluate_dependency_rule(super_component.dependency_rule, config.configuration_data):
+        if not evaluate_condition(super_component.dependency_rule, config.configuration_data):
             continue  # Skip this component
         
         # Evaluate quantity formula if present
-        quantity = super_component.quantity
-        if super_component.quantity_formula:
-            try:
-                # Replace characteristic codes with their values
-                formula = super_component.quantity_formula
-                for char_code, value in config.configuration_data.items():
-                    formula = formula.replace(char_code, str(value))
-                quantity = eval(formula, {"__builtins__": {}}, {})
-            except:
-                quantity = super_component.quantity  # Fall back to default
+        quantity = evaluate_formula(super_component.quantity_formula, config.configuration_data)
+        if not super_component.quantity_formula:
+            quantity = super_component.quantity
         
         # Get material cost
-        material = db.query(Material).filter(Material.id == super_component.material_id).first()
-        unit_cost = material.standard_cost if material else 0
-        extended_cost = unit_cost * quantity
-        total_cost += extended_cost
+        material = None
+        unit_cost = 0
+        if super_component.material_id:
+            material = db.query(Material).filter(Material.id == super_component.material_id).first()
+            unit_cost = material.standard_cost if material else 0
         
+        extended_cost = unit_cost * quantity
+        
+        # Resolve parent_id for the generated component
+        config_parent_id = None
+        if super_component.parent_id:
+            config_parent_id = super_to_config_id_map.get(super_component.parent_id)
+
         # Create ConfigurationBOMComponent
         config_component = ConfigurationBOMComponent(
             configuration_bom_id=config_bom.id,
             super_bom_component_id=super_component.id,
+            parent_id=config_parent_id,
+            is_assembly=super_component.is_assembly,
             material_id=super_component.material_id,
             sequence=super_component.sequence,
             quantity=quantity,
@@ -571,6 +599,10 @@ def generate_configuration_bom(
             notes=super_component.notes
         )
         db.add(config_component)
+        db.flush()
+        
+        # Store mapping for children
+        super_to_config_id_map[super_component.id] = config_component.id
     
     db.commit()
     db.refresh(config_bom)

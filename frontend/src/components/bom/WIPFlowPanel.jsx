@@ -13,7 +13,7 @@ export default function WIPFlowPanel({ productionOrder }) {
   ];
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-6">
+    <div className="bg-white rounded-lg border border-slate-200 p-6">
       <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-6">
         Work In Progress Flow
       </h3>
@@ -21,7 +21,7 @@ export default function WIPFlowPanel({ productionOrder }) {
       <div className="relative">
         {/* Progress Line */}
         <div className="absolute top-8 left-0 right-0 h-1 bg-slate-100">
-          <div className="h-full bg-gradient-to-r from-indigo-600 to-blue-600" style={{ width: '40%' }} />
+          <div className="h-full bg-indigo-600" style={{ width: '40%' }} />
         </div>
 
         {/* Stages */}
@@ -32,7 +32,7 @@ export default function WIPFlowPanel({ productionOrder }) {
               <div key={stage.id} className="flex flex-col items-center gap-2">
                 <div className={`w-16 h-16 rounded-xl flex items-center justify-center shadow-lg ${
                   stage.status === 'completed' ? 'bg-gradient-to-br from-emerald-600 to-teal-600 text-white' :
-                  stage.status === 'in-progress' ? 'bg-gradient-to-br from-indigo-600 to-blue-600 text-white animate-pulse' :
+                  stage.status === 'in-progress' ? 'bg-indigo-600 text-white animate-pulse' :
                   'bg-slate-100 text-slate-400'
                 }`}>
                   <Icon size={24} />

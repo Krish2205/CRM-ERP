@@ -286,7 +286,7 @@ export default function BOMManagementSimple() {
       {/* Full Screen BOM View - Kept for functionality but updated styles */}
       {showFullScreen && selectedBOM && bomTree && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-md z-50 overflow-hidden p-6">
-          <div className="bg-white rounded-3xl w-full h-full flex flex-col max-w-[1600px] mx-auto shadow-2xl border border-slate-200">
+          <div className="bg-white rounded-xl w-full h-full flex flex-col max-w-[1600px] mx-auto shadow-lg border border-slate-200">
             {/* Fullscreen Header */}
             <div className="flex items-center justify-between px-8 py-6 border-b border-slate-100">
               <div className="flex items-center gap-4">
@@ -343,7 +343,7 @@ export default function BOMManagementSimple() {
                   </div>
 
                   {/* BOM Tree with inherited styles */}
-                  <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden p-6">
+                  <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden p-6">
                     <BOMTreeView
                       items={bomTree.items}
                       onAddAssembly={(parentId) => {
@@ -407,7 +407,7 @@ export default function BOMManagementSimple() {
         </div>
 
         {/* Sophisticated Data View */}
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.02)] overflow-hidden">
+        <div className="bg-white border border-slate-200 rounded-lg shadow-[0_4px_20px_rgba(0,0,0,0.02)] overflow-hidden">
           <div className="bg-slate-50/50 border-b border-slate-100 px-6 py-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
                <span className="text-[10px] font-black text-slate-800 uppercase tracking-[0.2em]">Assembly Matrix</span>
@@ -673,7 +673,7 @@ function StatCard({ label, value, sub, icon, accent, isText = false }) {
   };
 
   return (
-    <div className={`relative bg-white border rounded-2xl p-5 shadow-sm transition-all duration-500 group overflow-hidden ${accents[accent]}`}>
+    <div className={`relative bg-white border rounded-lg p-5 shadow-sm transition-all duration-500 group overflow-hidden ${accents[accent]}`}>
       <div className="flex items-start justify-between relative z-10">
         <div>
           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{label}</p>

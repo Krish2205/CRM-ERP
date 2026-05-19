@@ -19,8 +19,8 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 flex items-center justify-center p-6">
-          <div className="bg-white rounded-2xl border-2 border-red-200 p-8 max-w-2xl w-full">
+        <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+          <div className="bg-white rounded-lg border-2 border-red-200 p-8 max-w-2xl w-full">
             <div className="flex items-center gap-4 mb-4">
               <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0">
                 <AlertCircle size={24} className="text-red-600" />

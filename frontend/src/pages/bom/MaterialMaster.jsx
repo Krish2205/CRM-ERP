@@ -130,7 +130,7 @@ export default function MaterialMaster() {
         </div>
 
         {/* Sophisticated Data View */}
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.02)] overflow-hidden">
+        <div className="bg-white border border-slate-200 rounded-lg shadow-[0_4px_20px_rgba(0,0,0,0.02)] overflow-hidden">
           <div className="bg-slate-50/50 border-b border-slate-100 px-6 py-4 flex items-center justify-between">
             <div className="flex bg-white p-1 rounded-xl border border-slate-200 shadow-sm gap-1">
               {[
@@ -163,7 +163,7 @@ export default function MaterialMaster() {
                 <tr>
                   <th className="w-[12%] px-8 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">SKU Node</th>
                   <th className="w-[30%] px-8 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Nomenclature</th>
-                  <th className="w-[10%] px-8 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] text-center">Class</th>
+                  <th className="w-[10%] px-8 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] text-center">Type</th>
                   <th className="w-[12%] px-8 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] text-right">Standard Value</th>
                   <th className="w-[8%] px-8 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] text-center">Unit</th>
                   <th className="w-[18%] px-8 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Technical Data</th>
@@ -308,7 +308,7 @@ function StatCard({ label, value, sub, icon, accent }) {
   };
 
   return (
-    <div className={`relative bg-white border rounded-2xl p-5 shadow-sm transition-all duration-500 group overflow-hidden ${accents[accent]}`}>
+    <div className={`relative bg-white border rounded-lg p-5 shadow-sm transition-all duration-500 group overflow-hidden ${accents[accent]}`}>
       <div className="flex items-start justify-between relative z-10">
         <div>
           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{label}</p>
@@ -429,15 +429,15 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
             />
           </div>
           <div className="space-y-2">
-            <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Process class</label>
+            <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Material Type</label>
             <select
               value={formData.material_type}
               onChange={(e) => setFormData({ ...formData, material_type: e.target.value })}
               className="input-field cursor-pointer font-black"
             >
-              <option value="RM">Raw Material (INPUT)</option>
-              <option value="SF">Semi-Finished (PROCESS)</option>
-              <option value="FG">Finished Good (OUTPUT)</option>
+              <option value="RM">Raw (RM)</option>
+              <option value="SF">Semi (SF)</option>
+              <option value="FG">Final (FG)</option>
             </select>
           </div>
         </div>
@@ -540,7 +540,7 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
         </div>
         {/* ── Configuration (For Finished Goods) ── */}
         {formData.material_type === 'FG' && (
-          <div className="space-y-3 bg-slate-900 p-6 rounded-3xl">
+          <div className="space-y-3 bg-slate-900 p-6 rounded-xl">
             <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Configuration Class (Required for FG)</label>
             <select
               value={formData.characteristic_class_id}

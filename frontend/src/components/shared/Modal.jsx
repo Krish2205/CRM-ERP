@@ -35,7 +35,7 @@ export default function Modal({ isOpen, onClose, title, subtitle, children, size
       {/* Modal */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`relative z-[1000] pointer-events-auto bg-white rounded-lg shadow-2xl w-full ${sizeClasses[size]} max-h-[92vh] flex flex-col border border-slate-200 overflow-hidden`}>
+        className={`relative z-[1000] pointer-events-auto bg-white rounded-lg shadow-lg w-full ${sizeClasses[size]} max-h-[92vh] flex flex-col border border-slate-200 overflow-hidden`}>
         
         {/* Header */}
         {title && (

@@ -71,7 +71,7 @@ export default function FinishedGoods() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 flex items-center justify-center">
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <div className="w-10 h-10 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
           <p className="text-slate-500 text-sm">Loading BOM structures…</p>
@@ -81,13 +81,13 @@ export default function FinishedGoods() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 p-6">
+    <div className="min-h-screen bg-slate-50 p-6">
       <div className="max-w-7xl mx-auto space-y-6">
 
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center shadow-lg">
+            <div className="w-12 h-12 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg">
               <Package size={24} className="text-white" />
             </div>
             <div>
@@ -104,7 +104,7 @@ export default function FinishedGoods() {
             </button>
             <button
               onClick={() => setShowCreateBOM(true)}
-              className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl text-sm font-semibold shadow-lg shadow-indigo-200 hover:shadow-xl transition-all flex items-center gap-2"
+              className="px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-semibold shadow-lg shadow-indigo-200 hover:shadow-md transition-all flex items-center gap-2"
             >
               <Plus size={15} /> Create BOM
             </button>
@@ -115,7 +115,7 @@ export default function FinishedGoods() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           
           {/* FG Selector */}
-          <div className="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+          <div className="lg:col-span-2 bg-white rounded-lg shadow-sm border border-slate-200 p-6">
             <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">
               Select Finished Good
             </label>
@@ -142,7 +142,7 @@ export default function FinishedGoods() {
           </div>
 
           {/* Quick Stats */}
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+          <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
             <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4">Master Data</h3>
             <div className="space-y-3">
               <QuickStat label="Total Materials" value={materials.length} color="indigo" />
@@ -162,14 +162,14 @@ export default function FinishedGoods() {
             onEdit={() => setEditMode(true)}
           />
         ) : (
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-16 text-center">
+          <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-16 text-center">
             <Package size={48} className="mx-auto text-slate-300 mb-4" />
             <p className="text-slate-500 text-sm">Select a finished good to view its BOM structure</p>
           </div>
         )}
 
         {/* Material Master View */}
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div className="bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden">
           <div className="bg-gradient-to-r from-slate-50 to-slate-100 border-b border-slate-200 px-6 py-4">
             <div className="flex items-center gap-2">
               <div className="w-1 h-6 bg-slate-500 rounded-full" />
@@ -339,7 +339,7 @@ function BOMTreeView({ item, depth, isRoot, onEdit }) {
       {/* Premium Industrial Level Header */}
       <div className={`bg-white rounded-[2rem] p-6 flex items-center justify-between shadow-[0_4px_20px_rgba(0,0,0,0.03)] border-2 ${colors.border} transition-all hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)]`}>
         <div className="flex items-center gap-6">
-          <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg ${colors.icon}`}>
+          <div className={`w-12 h-12 rounded-lg flex items-center justify-center shadow-lg ${colors.icon}`}>
             {isRoot ? <Package size={20} strokeWidth={2.5} /> : <Layers size={20} strokeWidth={2.5} />}
           </div>
           <div>
@@ -699,7 +699,7 @@ function CreateMaterialModal({ onClose, onSuccess }) {
             Cancel
           </button>
           <button type="submit"
-            className="flex-1 px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl text-sm font-semibold shadow-lg hover:shadow-xl transition-all disabled:opacity-50"
+            className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-semibold shadow-lg hover:shadow-md transition-all disabled:opacity-50"
             disabled={submitting}
           >
             {submitting ? "Creating..." : "Create Material"}
@@ -801,7 +801,7 @@ function CreateBOMModal({ materials, finishedGoods, onClose, onSuccess }) {
 
           <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
             {items.map((item, idx) => (
-              <div key={idx} className="grid grid-cols-12 gap-4 bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all group">
+              <div key={idx} className="grid grid-cols-12 gap-4 bg-white p-6 rounded-lg border border-slate-100 shadow-sm hover:shadow-md transition-all group">
                 <div className="col-span-5">
                   <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Component SKU</label>
                   <select value={item.componentId}
@@ -849,11 +849,11 @@ function CreateBOMModal({ materials, finishedGoods, onClose, onSuccess }) {
 
         <div className="flex gap-4 pt-8 border-t border-slate-100">
           <button type="button" onClick={onClose}
-            className="flex-1 h-14 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:text-slate-900 hover:bg-slate-50 transition-all">
+            className="flex-1 h-14 rounded-lg text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:text-slate-900 hover:bg-slate-50 transition-all">
             Dismiss
           </button>
           <button type="submit"
-            className="flex-[2] h-14 bg-slate-900 text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-2xl shadow-slate-200 hover:bg-black active:scale-95 transition-all">
+            className="flex-[2] h-14 bg-slate-900 text-white rounded-lg text-[10px] font-black uppercase tracking-[0.2em] shadow-lg shadow-slate-200 hover:bg-black active:scale-95 transition-all">
             Commit Assembly Structure
           </button>
         </div>
@@ -935,7 +935,7 @@ function ConfigTable({ title, subtitle, color, data, columns, emptyMessage, foot
   const style = headerStyles[color] || headerStyles.indigo;
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+    <div className="bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden">
       <div className={`border-b px-6 py-4 ${style.wrapper}`}>
         <div className="flex items-center gap-2">
           <div className={`w-1 h-6 rounded-full ${style.bar}`} />

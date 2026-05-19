@@ -62,9 +62,9 @@ export default function BOMCreationDialog({ isOpen, onClose, onBOMCreated }) {
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
+      <div className="bg-white rounded-lg shadow-lg max-w-md w-full overflow-hidden">
         {/* Header */}
-        <div className="bg-gradient-to-r from-indigo-600 to-blue-600 p-6 flex items-center gap-3">
+        <div className="bg-indigo-600 p-6 flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center">
             <Layers size={24} className="text-white" />
           </div>

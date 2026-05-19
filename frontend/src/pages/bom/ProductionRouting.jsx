@@ -57,13 +57,13 @@ export default function ProductionRouting() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 p-6">
+    <div className="min-h-screen bg-slate-50 p-6">
       <div className="max-w-7xl mx-auto space-y-6">
         
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center shadow-lg">
+            <div className="w-12 h-12 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg">
               <Factory size={24} className="text-white" />
             </div>
             <div>
@@ -74,7 +74,7 @@ export default function ProductionRouting() {
           {selectedFG && (
             <button
               onClick={() => setShowCreateModal(true)}
-              className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all flex items-center gap-2"
+              className="px-4 py-2 bg-indigo-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-md transition-all flex items-center gap-2"
             >
               <Plus size={16} /> Add Routing Step
             </button>
@@ -82,7 +82,7 @@ export default function ProductionRouting() {
         </div>
 
         {/* Product Selector */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6">
+        <div className="bg-white rounded-lg border border-slate-200 p-6">
           <label className="block text-sm font-semibold text-slate-700 mb-3">
             Select Finished Good
           </label>
@@ -104,12 +104,12 @@ export default function ProductionRouting() {
         {selectedFG && (
           <>
             {loading ? (
-              <div className="bg-white rounded-2xl border border-slate-200 p-16 text-center">
+              <div className="bg-white rounded-lg border border-slate-200 p-16 text-center">
                 <div className="w-10 h-10 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
                 <p className="text-slate-500">Loading routing steps...</p>
               </div>
             ) : routingSteps.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-slate-200 p-16 text-center">
+              <div className="bg-white rounded-lg border border-slate-200 p-16 text-center">
                 <Factory size={48} className="mx-auto text-slate-300 mb-4" />
                 <p className="text-slate-500 mb-4">No routing steps configured</p>
                 <button
@@ -122,7 +122,7 @@ export default function ProductionRouting() {
             ) : (
               <>
                 {/* Routing Steps Table */}
-                <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+                <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
                   <table className="w-full">
                     <thead className="bg-slate-50 border-b border-slate-200">
                       <tr className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
@@ -204,7 +204,7 @@ export default function ProductionRouting() {
                 </div>
 
                 {/* Process Timeline */}
-                <div className="bg-white rounded-2xl border border-slate-200 p-6">
+                <div className="bg-white rounded-lg border border-slate-200 p-6">
                   <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-6">
                     Process Timeline
                   </h3>
@@ -213,7 +213,7 @@ export default function ProductionRouting() {
                       <div key={step.id} className="flex items-center">
                         <div className="flex flex-col items-center gap-2 min-w-[100px]">
                           <div className={`w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm ${
-                            idx === 0 ? 'bg-gradient-to-br from-indigo-600 to-blue-600 text-white shadow-lg' :
+                            idx === 0 ? 'bg-indigo-600 text-white shadow-lg' :
                             idx === routingSteps.length - 1 ? 'bg-gradient-to-br from-emerald-600 to-teal-600 text-white shadow-lg' :
                             'bg-slate-100 text-slate-600'
                           }`}>
@@ -232,23 +232,23 @@ export default function ProductionRouting() {
 
                 {/* Summary Stats */}
                 <div className="grid grid-cols-4 gap-4">
-                  <div className="bg-gradient-to-br from-indigo-600 to-blue-600 rounded-2xl p-6 text-white">
+                  <div className="bg-indigo-600 rounded-lg p-6 text-white">
                     <div className="text-sm font-medium opacity-90 mb-2">Total Steps</div>
                     <div className="text-3xl font-bold">{routingSteps.length}</div>
                   </div>
-                  <div className="bg-gradient-to-br from-emerald-600 to-teal-600 rounded-2xl p-6 text-white">
+                  <div className="bg-gradient-to-br from-emerald-600 to-teal-600 rounded-lg p-6 text-white">
                     <div className="text-sm font-medium opacity-90 mb-2">Total Cycle Time</div>
                     <div className="text-3xl font-bold">
                       {routingSteps.reduce((sum, s) => sum + (s.cycle_time || 0), 0)} min
                     </div>
                   </div>
-                  <div className="bg-gradient-to-br from-amber-600 to-orange-600 rounded-2xl p-6 text-white">
+                  <div className="bg-gradient-to-br from-amber-600 to-orange-600 rounded-lg p-6 text-white">
                     <div className="text-sm font-medium opacity-90 mb-2">Setup Time</div>
                     <div className="text-3xl font-bold">
                       {routingSteps.reduce((sum, s) => sum + (s.setup_time || 0), 0).toFixed(1)} hr
                     </div>
                   </div>
-                  <div className="bg-gradient-to-br from-violet-600 to-purple-600 rounded-2xl p-6 text-white">
+                  <div className="bg-gradient-to-br from-violet-600 to-purple-600 rounded-lg p-6 text-white">
                     <div className="text-sm font-medium opacity-90 mb-2">Labor Required</div>
                     <div className="text-3xl font-bold">
                       {routingSteps.reduce((sum, s) => sum + (s.labor_count || 0), 0)} workers
@@ -434,7 +434,7 @@ function RoutingStepModal({ bomId, workCenters, machines, onClose, onSuccess }) 
           </button>
           <button
             type="submit"
-            className="flex-1 px-4 py-3 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl text-sm font-semibold shadow-lg hover:shadow-xl transition-all"
+            className="flex-1 px-4 py-3 bg-indigo-600 text-white rounded-xl text-sm font-semibold shadow-lg hover:shadow-md transition-all"
           >
             Add Routing Step
           </button>

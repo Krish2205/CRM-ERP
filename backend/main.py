@@ -31,7 +31,8 @@ from app.api.v1.endpoints.api import api_router
 from app.models import (
     Material, BOMHeader, User as ERPUser, BOMSimple,
     CRMUser, CRMCampaign, CRMLead, CRMQuotation, CRMQuotationItem, CRMInvoice,
-    GlobalCharacteristic, MaterialCharacteristicValue
+    GlobalCharacteristic, MaterialCharacteristicValue,
+    SuperBOM, SuperBOMComponent
 )
 
 # ==============================================================================
@@ -354,6 +355,9 @@ def create_quote(data: dict = Body(...), db: Session = Depends(get_crm_db)):
                 elif raw_bom_id.startswith("smp_"): 
                     clean_bom_id = int(raw_bom_id.replace("smp_", ""))
                     bom_type = "hierarchical"
+                elif raw_bom_id.startswith("sup_"):
+                    clean_bom_id = int(raw_bom_id.replace("sup_", ""))
+                    bom_type = "super"
                 else:
                     try: clean_bom_id = int(raw_bom_id)
                     except: pass
@@ -443,6 +447,9 @@ def update_quote(id: int, data: dict = Body(...), db: Session = Depends(get_crm_
                     elif raw_bom_id.startswith("smp_"): 
                         clean_bom_id = int(raw_bom_id.replace("smp_", ""))
                         bom_type = "hierarchical"
+                    elif raw_bom_id.startswith("sup_"):
+                        clean_bom_id = int(raw_bom_id.replace("sup_", ""))
+                        bom_type = "super"
                     else:
                         try: clean_bom_id = int(raw_bom_id)
                         except: pass
@@ -738,12 +745,7 @@ def get_integrated_materials(type: Optional[str] = None, db: Session = Depends(g
 def get_bom_class_characteristics(bom_id: str, db: Session = Depends(get_crm_db)):
     """
     Returns the characteristics (class) linked to the BOM's finished-good material.
-    Works for both BOMHeader (hdr_) and BOMSimple (smp_) BOMs.
-    
-    Returns:
-        is_configurable: bool  – whether the product has characteristics
-        characteristics: list  – [{char_code, char_name, data_type, unit, is_mandatory, values:[{value_code, value_description}]}]
-        components: list       – all BOM components (for non-configurable BOMs)
+    Works for both BOMHeader (hdr_), BOMSimple (smp_), and SuperBOM (sup_) BOMs.
     """
     from app.models import (
         Material, BOMHeader, BOMComponent,
@@ -759,6 +761,9 @@ def get_bom_class_characteristics(bom_id: str, db: Session = Depends(get_crm_db)
     elif str(bom_id).startswith("smp_"):
         real_id = int(str(bom_id).replace("smp_", ""))
         bom_type = "simple"
+    elif str(bom_id).startswith("sup_"):
+        real_id = int(str(bom_id).replace("sup_", ""))
+        bom_type = "super"
     else:
         try:
             real_id = int(bom_id)
@@ -793,7 +798,7 @@ def get_bom_class_characteristics(bom_id: str, db: Session = Depends(get_crm_db)
             }
             for c in raw_components
         ]
-    else:
+    elif bom_type == "simple":
         # BOMSimple – components are stored as BOMItem records
         from app.models import BOMSimple, BOMItem
         bom = db.query(BOMSimple).filter(
@@ -825,6 +830,22 @@ def get_bom_class_characteristics(bom_id: str, db: Session = Depends(get_crm_db)
                 "characteristic_code": c.characteristic_code if hasattr(c, 'characteristic_code') else None,
             }
             for c in raw_items
+        ]
+    elif bom_type == "super":
+        bom = db.query(SuperBOM).filter(SuperBOM.id == real_id).first()
+        if not bom: raise HTTPException(404, "Super BOM not found")
+        material_id = bom.product_id
+        # Components are resolved dynamically, but we can list base ones
+        raw_components = db.query(SuperBOMComponent).filter(SuperBOMComponent.super_bom_id == real_id).all()
+        components = [
+            {
+                "id": c.id, "sequence": 0, "component_id": c.material_id,
+                "name": c.material.name if c.material else (c.assembly_name or "Component"),
+                "code": c.material.code if c.material else "",
+                "quantity": 1, "uom": c.material.base_uom if c.material else "PC",
+                "unit_cost": c.material.standard_cost if c.material else 0,
+                "is_optional": True
+            } for c in raw_components
         ]
     
     # Get the material
@@ -935,13 +956,6 @@ def get_bom_class_characteristics(bom_id: str, db: Session = Depends(get_crm_db)
 def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm_db)):
     """
     Given a BOM ID and characteristic selections, return matching components.
-    
-    Logic:
-    - Identifies if it's a Standard (hdr_) or Hierarchical (smp_) BOM.
-    - Filters components based on:
-        1. Explicit characteristic link (characteristic_id on BOM link).
-        2. Material-level characteristic values (if material has a selected characteristic but non-matching value, it is hidden).
-        3. Variant matching (for Standard BOMs).
     """
     from app.models import (
         BOMHeader, BOMComponent, BOMSelectionVariant,
@@ -955,10 +969,6 @@ def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm
     # Normalize selections to uppercase keys and string values
     selections = {str(k).strip().upper(): str(v).strip().upper() for k, v in selections_raw.items() if v}
     
-    print(f"[resolve-components] BOM ID={bom_id}")
-    print(f"[resolve-components] Selections: {selections}")
-
-    # ... (same logic for real_id and bom_type)
     real_id = None
     bom_type = "standard"
     if str(bom_id).startswith("hdr_"):
@@ -967,6 +977,9 @@ def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm
     elif str(bom_id).startswith("smp_"):
         real_id = int(str(bom_id).replace("smp_", ""))
         bom_type = "simple"
+    elif str(bom_id).startswith("sup_"):
+        real_id = int(str(bom_id).replace("sup_", ""))
+        bom_type = "super"
     else:
         try:
             real_id = int(bom_id)
@@ -974,10 +987,6 @@ def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm
             raise HTTPException(400, "Invalid BOM ID format")
 
     def material_matches_selections(material, selections, db, require_selected_keys_present=False):
-        """
-        Strict characteristic matching:
-        component material is valid only when ALL selected characteristic values match.
-        """
         if not material:
             return False if selections else True
         if not selections:
@@ -985,8 +994,6 @@ def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm
 
         from app.models import GlobalCharacteristic, MaterialCharacteristicValue
 
-        # Build normalized map of material characteristic values:
-        # supports lookups by both characteristic code and name.
         material_map = {}
         mcvs = db.query(MaterialCharacteristicValue).join(GlobalCharacteristic).filter(
             MaterialCharacteristicValue.material_id == material.id
@@ -1005,21 +1012,13 @@ def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm
             if name_key:
                 material_map[name_key] = value_norm
 
-        # For each selected characteristic:
-        # - if material has that characteristic, value must match
-        # - if material doesn't have that characteristic:
-        #     - allow (general compatibility mode)
-        #     - reject (strict slot mode, e.g. explicit characteristic_id binding)
         for selected_key, selected_value in selections.items():
             key_norm = str(selected_key).strip().upper()
             value_norm = str(selected_value).strip().upper()
             if not key_norm or not value_norm:
                 continue
 
-            # Direct key check first
             material_value = material_map.get(key_norm)
-
-            # If key provided as code/name variant not already in map, resolve alias from DB.
             if material_value is None:
                 gc = db.query(GlobalCharacteristic).filter(
                     or_(GlobalCharacteristic.code == selected_key, GlobalCharacteristic.name == selected_key)
@@ -1067,26 +1066,70 @@ def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm
                 continue
                 
             filtered_items.append(item)
-
-        print(f"[resolve-components] Hierarchical: {len(filtered_items)} of {len(all_items)} components kept")
         
         return {
             "components": [
                 {
                     "id": c.id, "sequence": c.sequence, "component_id": c.material_id,
-                    "parent_id": c.parent_id, "item_type": c.item_type,
+                    "parent_id": c.parent_id, "item_type": c.item_type.value if hasattr(c.item_type, "value") else c.item_type,
                     "name": c.material.name if c.material else (c.name or "Unnamed Assembly"),
                     "code": c.material.code if c.material else "",
                     "quantity": c.quantity, "uom": c.uom or "PC",
                     "unit_cost": c.unit_cost or (c.material.standard_cost if c.material else 0) or 0,
                     "notes": c.engineering_notes, "is_optional": c.is_optional,
                     "characteristic_value": c.characteristic_value,
-                    "characteristic_code": c.characteristic
+                    "characteristic_code": c.characteristic_code
                 } for c in filtered_items
             ],
             "matched_variant": None,
             "note": f"Filtered {len(filtered_items)} items"
         }
+
+    # ── SUPER BOM path ───────────────────────────────────────────────────────
+    if bom_type == "super":
+        # Import the generation logic
+        from app.api.v1.endpoints.characteristics import evaluate_condition, evaluate_formula
+        
+        super_bom = db.query(SuperBOM).filter(SuperBOM.id == real_id).first()
+        if not super_bom: raise HTTPException(404, "Super BOM not found")
+        
+        all_components = db.query(SuperBOMComponent).filter(SuperBOMComponent.super_bom_id == real_id).all()
+        
+        resolved_components = []
+        for comp in all_components:
+            # 1. Evaluate Dependency Rule
+            if comp.dependency_rule:
+                if not evaluate_condition(comp.dependency_rule, selections):
+                    continue
+            
+            # 2. Evaluate Quantity Formula
+            qty = 1.0
+            if comp.quantity_formula:
+                qty = evaluate_formula(comp.quantity_formula, selections)
+            else:
+                qty = comp.fixed_quantity
+                
+            resolved_components.append({
+                "id": comp.id,
+                "sequence": 0,
+                "component_id": comp.material_id,
+                "parent_id": comp.parent_id,
+                "item_type": "ASSEMBLY" if comp.is_assembly else "COMPONENT",
+                "name": comp.material.name if comp.material else (comp.assembly_name or "Component"),
+                "code": comp.material.code if comp.material else "",
+                "quantity": qty,
+                "uom": comp.material.base_uom if comp.material else comp.uom or "PC",
+                "unit_cost": comp.material.standard_cost if comp.material else 0,
+                "notes": f"Resolved via Super BOM rules",
+                "is_optional": False
+            })
+            
+        return {
+            "components": resolved_components,
+            "matched_variant": None, # Super BOMs generate variants dynamically
+            "note": f"Dynamically generated {len(resolved_components)} components"
+        }
+
     # ── STANDARD BOM (hdr_) path ──────────────────────────────────────────────
     bom = db.query(BOMHeader).filter(
         BOMHeader.id == real_id, BOMHeader.is_active == True
@@ -1136,8 +1179,6 @@ def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm
 
     res_comps = filtered_comps
     
-    print(f"[resolve-components] Standard: {len(res_comps)} of {len(all_comps)} components kept")
-
     return {
         "components": [
             {
@@ -1159,7 +1200,6 @@ def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm
     }
 
 
-
 @app.get("/api/boms")
 def get_quotation_boms(db: Session = Depends(get_crm_db)):
     # 1. Fetch from BOMHeader (Standard ERP)
@@ -1167,6 +1207,9 @@ def get_quotation_boms(db: Session = Depends(get_crm_db)):
     
     # 2. Fetch from BOMSimple (Hierarchical BOMs)
     boms_simple = db.query(BOMSimple).filter(BOMSimple.is_active == True).all()
+    
+    # 3. Fetch from SuperBOM (Rule-based Hierarchical BOMs)
+    boms_super = db.query(SuperBOM).filter(SuperBOM.status == "Active").all()
     
     res = []
     
@@ -1184,7 +1227,7 @@ def get_quotation_boms(db: Session = Depends(get_crm_db)):
             "standard_cost": b.standard_cost or 0
         })
         
-    # Process Hierarchical BOMs
+    # Process Hierarchical BOMs (Legacy Simple)
     for b in boms_simple:
         res.append({
             "id": f"smp_{b.id}",
@@ -1196,6 +1239,20 @@ def get_quotation_boms(db: Session = Depends(get_crm_db)):
             "material_name": b.finished_good.name if b.finished_good else "Unknown",
             "material_code": b.finished_good.code if b.finished_good else "—",
             "standard_cost": b.standard_cost or 0
+        })
+
+    # Process Super BOMs
+    for b in boms_super:
+        res.append({
+            "id": f"sup_{b.id}",
+            "original_id": b.id,
+            "type": "super",
+            "bom_number": b.super_bom_number,
+            "bom_name": b.description or f"Super BOM {b.super_bom_number}",
+            "material_id": b.product_id,
+            "material_name": b.product.name if b.product else "Unknown",
+            "material_code": b.product.code if b.product else "—",
+            "standard_cost": 0 # Evaluated dynamically
         })
         
     return res

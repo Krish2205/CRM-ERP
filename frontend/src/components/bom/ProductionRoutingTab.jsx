@@ -11,7 +11,7 @@ export default function ProductionRoutingTab({ bomId }) {
   return (
     <div className="space-y-6">
       {/* Header Card */}
-      <div className="bg-gradient-to-r from-slate-800 to-slate-700 rounded-2xl p-6 shadow-xl">
+      <div className="bg-gradient-to-r from-slate-800 to-slate-700 rounded-lg p-6 shadow-md">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-indigo-600 flex items-center justify-center">
@@ -29,7 +29,7 @@ export default function ProductionRoutingTab({ bomId }) {
       </div>
 
       {/* Routing Steps Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-sm">
         <table className="w-full">
           <thead className="bg-slate-50 border-b border-slate-200">
             <tr className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
@@ -92,14 +92,14 @@ export default function ProductionRoutingTab({ bomId }) {
       </div>
 
       {/* Process Timeline */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6">
+      <div className="bg-white rounded-lg border border-slate-200 p-6">
         <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-4">Process Timeline</h3>
         <div className="flex items-center gap-2">
           {routingSteps.map((step, idx) => (
             <React.Fragment key={step.id}>
               <div className="flex flex-col items-center gap-2">
                 <div className={`w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm ${
-                  idx === 0 ? 'bg-gradient-to-br from-indigo-600 to-blue-600 text-white shadow-lg' :
+                  idx === 0 ? 'bg-indigo-600 text-white shadow-lg' :
                   idx === routingSteps.length - 1 ? 'bg-gradient-to-br from-emerald-600 to-teal-600 text-white shadow-lg' :
                   'bg-slate-100 text-slate-600'
                 }`}>

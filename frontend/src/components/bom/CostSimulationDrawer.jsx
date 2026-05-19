@@ -82,7 +82,7 @@ export default function CostSimulationDrawer({ isOpen, onClose, bomData }) {
         <button
           onClick={handleSimulate}
           disabled={simulating}
-          className="w-full py-3 bg-gradient-to-r from-indigo-600 to-blue-600 text-white font-bold rounded-xl hover:shadow-xl transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+          className="w-full py-3 bg-indigo-600 text-white font-bold rounded-xl hover:shadow-md transition-all disabled:opacity-50 flex items-center justify-center gap-2"
         >
           {simulating ? (
             <>
@@ -99,7 +99,7 @@ export default function CostSimulationDrawer({ isOpen, onClose, bomData }) {
 
         {/* Results */}
         {result && (
-          <div className="bg-gradient-to-br from-slate-50 to-indigo-50 rounded-2xl p-6 border-2 border-indigo-200">
+          <div className="bg-gradient-to-br from-slate-50 to-indigo-50 rounded-lg p-6 border-2 border-indigo-200">
             <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-4">
               Simulation Results
             </h3>

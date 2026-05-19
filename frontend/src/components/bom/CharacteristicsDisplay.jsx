@@ -3,7 +3,7 @@ import { X, Plus, Edit2, Save } from 'lucide-react';
 export default function CharacteristicsDisplay({ characteristics = {}, variant = null }) {
   if (!characteristics || Object.keys(characteristics).length === 0) {
     return (
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+      <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
         <h3 className="text-lg font-bold text-slate-900 mb-4">📋 Characteristics</h3>
         <div className="text-center py-8">
           <p className="text-slate-500 text-sm">No characteristics selected for this BOM</p>
@@ -13,7 +13,7 @@ export default function CharacteristicsDisplay({ characteristics = {}, variant =
   }
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+    <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-bold text-slate-900">📋 Characteristics</h3>
         {variant && (

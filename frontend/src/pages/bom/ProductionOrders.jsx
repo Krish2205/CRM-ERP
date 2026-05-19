@@ -46,13 +46,13 @@ export default function ProductionOrders() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 p-6">
+    <div className="min-h-screen bg-slate-50 p-6">
       <div className="max-w-7xl mx-auto space-y-6">
         
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center shadow-lg">
+            <div className="w-12 h-12 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg">
               <ClipboardList size={24} className="text-white" />
             </div>
             <div>
@@ -62,7 +62,7 @@ export default function ProductionOrders() {
           </div>
           <button
             onClick={() => setShowCreateModal(true)}
-            className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all flex items-center gap-2"
+            className="px-4 py-2 bg-indigo-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-md transition-all flex items-center gap-2"
           >
             <Plus size={16} /> Create Order
           </button>
@@ -99,7 +99,7 @@ export default function ProductionOrders() {
         {/* Filters */}
         <div className="flex gap-4">
           {/* Status Filter */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-2 flex gap-2">
+          <div className="bg-white rounded-lg border border-slate-200 p-2 flex gap-2">
             {['ALL', 'Planned', 'Released', 'In-Progress', 'Completed'].map((status) => (
               <button
                 key={status}
@@ -129,7 +129,7 @@ export default function ProductionOrders() {
         </div>
 
         {/* Orders Table */}
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+        <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-sm">
           {loading ? (
             <div className="p-16 text-center">
               <div className="w-10 h-10 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
@@ -264,7 +264,7 @@ function StatCard({ label, value, color, icon: Icon }) {
   };
 
   return (
-    <div className={`bg-gradient-to-br ${colorClasses[color]} rounded-2xl p-6 text-white shadow-lg`}>
+    <div className={`bg-gradient-to-br ${colorClasses[color]} rounded-lg p-6 text-white shadow-lg`}>
       <div className="flex items-center justify-between mb-2">
         <span className="text-sm font-medium opacity-90">{label}</span>
         <Icon size={20} />
@@ -403,7 +403,7 @@ function CreateOrderModal({ onClose, onSuccess }) {
           </button>
           <button
             type="submit"
-            className="flex-1 px-4 py-3 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl text-sm font-semibold shadow-lg hover:shadow-xl transition-all"
+            className="flex-1 px-4 py-3 bg-indigo-600 text-white rounded-xl text-sm font-semibold shadow-lg hover:shadow-md transition-all"
           >
             Create Order
           </button>

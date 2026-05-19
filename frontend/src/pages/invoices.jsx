@@ -124,7 +124,7 @@ export default function Invoices() {
 
   /* ─── Render ─────────────────────────────────────── */
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 p-4">
+    <div className="min-h-screen bg-slate-50 p-4">
       <div className="max-w-7xl mx-auto">
 
         {/* Header */}
@@ -180,7 +180,7 @@ export default function Invoices() {
         </div>
 
         {/* Table */}
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div className="bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden">
           <table className="w-full">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
@@ -224,7 +224,7 @@ export default function Invoices() {
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                        <div className="w-8 h-8 rounded-full bg-emerald-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
                           {(inv.leadName || "?").charAt(0).toUpperCase()}
                         </div>
                         <div>
@@ -294,7 +294,7 @@ function InvoiceModal({ invoice, onClose, onMarkPaid, onMarkOverdue, onPDF, stat
 
   return (
     <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-[110] p-4">
-      <div className="bg-white rounded-3xl w-full max-w-2xl shadow-2xl overflow-hidden max-h-[95vh] flex flex-col scale-in-center"
+      <div className="bg-white rounded-xl w-full max-w-2xl shadow-lg overflow-hidden max-h-[95vh] flex flex-col scale-in-center"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -340,18 +340,18 @@ function InvoiceModal({ invoice, onClose, onMarkPaid, onMarkOverdue, onPDF, stat
                 {/* Action buttons */}
                 <div className="flex flex-wrap gap-2 pb-2">
                   <button onClick={onPDF}
-                    className="flex items-center gap-2 px-6 py-3 bg-white border border-slate-200 hover:bg-slate-50 rounded-2xl text-sm font-bold shadow-sm transition-all hover:scale-[1.02]">
+                    className="flex items-center gap-2 px-6 py-3 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg text-sm font-bold shadow-sm transition-all hover:scale-[1.02]">
                     <Download size={16} /> Download PDF
                   </button>
                   {invoice.status !== "Paid" && (
                     <button onClick={onMarkPaid}
-                      className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-2xl text-sm font-bold shadow-lg shadow-emerald-100 transition-all hover:scale-[1.02]">
+                      className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-lg text-sm font-bold shadow-lg shadow-emerald-100 transition-all hover:scale-[1.02]">
                       <CheckCircle2 size={16} /> Mark as Paid
                     </button>
                   )}
                   {invoice.status === "Pending" && (
                     <button onClick={onMarkOverdue}
-                      className="flex items-center gap-2 px-6 py-3 bg-red-50 text-red-600 hover:bg-red-100 rounded-2xl text-sm font-bold transition-all">
+                      className="flex items-center gap-2 px-6 py-3 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg text-sm font-bold transition-all">
                       <AlertCircle size={16} /> Mark Overdue
                     </button>
                   )}
@@ -360,10 +360,10 @@ function InvoiceModal({ invoice, onClose, onMarkPaid, onMarkOverdue, onPDF, stat
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {/* Client Info */}
                   {lead && (
-                    <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm">
+                    <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
                       <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-6">Client Information</p>
                       <div className="flex items-center gap-4">
-                        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-blue-500 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-indigo-100 flex-shrink-0">
+                        <div className="w-14 h-14 rounded-lg bg-gradient-to-br from-indigo-500 to-blue-500 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-indigo-100 flex-shrink-0">
                           {lead.name?.charAt(0).toUpperCase()}
                         </div>
                         <div>
@@ -377,7 +377,7 @@ function InvoiceModal({ invoice, onClose, onMarkPaid, onMarkOverdue, onPDF, stat
 
                   {/* Quote Reference */}
                   {quote && (
-                    <div className="bg-indigo-50 border border-indigo-100 rounded-3xl p-6 shadow-sm border-dashed">
+                    <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-6 shadow-sm border-dashed">
                       <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-6">Source Quotation</p>
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
@@ -396,7 +396,7 @@ function InvoiceModal({ invoice, onClose, onMarkPaid, onMarkOverdue, onPDF, stat
                 </div>
 
                 {/* Invoice Details Table */}
-                <div className="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm">
+                <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
                   <div className="px-6 py-4 bg-slate-50/50 border-b border-slate-100">
                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Billing Metadata</p>
                   </div>
@@ -422,7 +422,7 @@ function InvoiceModal({ invoice, onClose, onMarkPaid, onMarkOverdue, onPDF, stat
                 </div>
 
                 {/* Final Amount */}
-                <div className="bg-gradient-to-br from-indigo-600 to-blue-700 rounded-3xl p-8 shadow-xl shadow-indigo-100 text-white">
+                <div className="bg-indigo-600 rounded-xl p-8 shadow-md shadow-indigo-100 text-white">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-1">Grand Total</p>
@@ -431,14 +431,14 @@ function InvoiceModal({ invoice, onClose, onMarkPaid, onMarkOverdue, onPDF, stat
                         <span className="text-4xl font-black tracking-tighter">{fmt(invoice.total).replace("₹", "")}</span>
                       </div>
                     </div>
-                    <div className="w-16 h-16 rounded-3xl bg-white/20 backdrop-blur-md flex items-center justify-center">
+                    <div className="w-16 h-16 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center">
                       <IndianRupee size={32} />
                     </div>
                   </div>
                 </div>
 
                 {invoice.status === "Paid" && (
-                  <div className="bg-emerald-50 rounded-2xl p-4 flex items-center gap-3 text-emerald-700 font-bold text-xs uppercase tracking-widest border border-emerald-100">
+                  <div className="bg-emerald-50 rounded-lg p-4 flex items-center gap-3 text-emerald-700 font-bold text-xs uppercase tracking-widest border border-emerald-100">
                     <CheckCircle2 size={18} />
                     Full payment settled on {fmtDate(invoice.updatedAt || invoice.createdAt)}
                   </div>
@@ -446,7 +446,7 @@ function InvoiceModal({ invoice, onClose, onMarkPaid, onMarkOverdue, onPDF, stat
               </div>
             ) : (
               /* Preview tab */
-              <div className="bg-white rounded-3xl p-12 shadow-inner border border-slate-100 min-h-[600px]">
+              <div className="bg-white rounded-xl p-12 shadow-inner border border-slate-100 min-h-[600px]">
                 <div className="max-w-2xl mx-auto space-y-12">
                    <div className="flex justify-between items-start border-b-2 border-slate-900 pb-8">
                       <div>
@@ -524,7 +524,7 @@ function PagBtn({ onClick, disabled, active, children }) {
     <button onClick={onClick} disabled={disabled}
       className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
         active
-          ? "bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-lg"
+          ? "bg-indigo-600 text-white shadow-lg"
           : "border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
       }`}>
       {children}

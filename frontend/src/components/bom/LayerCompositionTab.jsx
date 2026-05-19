@@ -22,7 +22,7 @@ export default function LayerCompositionTab({ bomId }) {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-gradient-to-r from-violet-800 to-purple-700 rounded-2xl p-6 shadow-xl">
+      <div className="bg-gradient-to-r from-violet-800 to-purple-700 rounded-lg p-6 shadow-md">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-xl font-bold text-white mb-1">Multi-Layer Film Composition</h2>
@@ -41,7 +41,7 @@ export default function LayerCompositionTab({ bomId }) {
       {/* Layer Configuration Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {layers.map((layer, idx) => (
-          <div key={layer.layer} className={`bg-white rounded-2xl border-2 p-6 ${
+          <div key={layer.layer} className={`bg-white rounded-lg border-2 p-6 ${
             idx === 0 ? 'border-blue-300' : idx === 1 ? 'border-violet-300' : 'border-amber-300'
           }`}>
             <div className="flex items-center justify-between mb-4">
@@ -114,7 +114,7 @@ export default function LayerCompositionTab({ bomId }) {
       )}
 
       {/* Layer Distribution Visualization */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6">
+      <div className="bg-white rounded-lg border border-slate-200 p-6">
         <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-4">
           Layer Distribution
         </h3>
