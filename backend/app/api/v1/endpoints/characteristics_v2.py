@@ -12,7 +12,8 @@ from app.models.characteristics_v2 import (
     GlobalCharacteristic,
     GlobalCharacteristicValue,
     CharacteristicClass,
-    CharacteristicClassItem
+    CharacteristicClassItem,
+    CharacteristicDependencyRule
 )
 from app.schemas.characteristics_v2 import (
     CharacteristicCreate,
@@ -23,7 +24,10 @@ from app.schemas.characteristics_v2 import (
     CharacteristicClassCreate,
     CharacteristicClassUpdate,
     CharacteristicClassResponse,
-    CharacteristicClassDetailResponse
+    CharacteristicClassDetailResponse,
+    CharacteristicDependencyRuleCreate,
+    CharacteristicDependencyRuleUpdate,
+    CharacteristicDependencyRuleResponse
 )
 
 router = APIRouter(prefix="/config", tags=["Characteristics Management"])
@@ -324,6 +328,7 @@ def list_characteristic_classes(
     for char_class in classes:
         # Force load the relationship
         _ = char_class.class_items
+        _ = char_class.dependency_rules
     
     return classes
 
@@ -343,6 +348,8 @@ def get_characteristic_class(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Class with ID {class_id} not found"
         )
+    _ = char_class.class_items
+    _ = char_class.dependency_rules
     return char_class
 
 
@@ -491,6 +498,142 @@ def remove_characteristic_from_class(
         )
     
     db.delete(db_item)
+    db.commit()
+
+
+def _validate_dependency_rule_payload(
+    class_id: int,
+    payload,
+    db: Session
+):
+    class_item_ids = {
+        row.characteristic_id
+        for row in db.query(CharacteristicClassItem).filter(CharacteristicClassItem.class_id == class_id).all()
+    }
+
+    if payload.source_characteristic_id not in class_item_ids:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Source characteristic must be part of the selected class"
+        )
+    if payload.target_characteristic_id not in class_item_ids:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Target characteristic must be part of the selected class"
+        )
+
+    if payload.rule_type == "VALUE_FILTER":
+        if not payload.allowed_values:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="allowed_values is required for VALUE_FILTER rules"
+            )
+    elif payload.rule_type == "NUMERIC_CONSTRAINT":
+        if not payload.numeric_operator or payload.numeric_value is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="numeric_operator and numeric_value are required for NUMERIC_CONSTRAINT rules"
+            )
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unsupported rule_type '{payload.rule_type}'"
+        )
+
+
+# ============= DEPENDENCY RULES (Class-level) =============
+
+@router.get(
+    "/characteristic-classes/{class_id}/dependency-rules",
+    response_model=List[CharacteristicDependencyRuleResponse]
+)
+def list_dependency_rules(
+    class_id: int,
+    db: Session = Depends(get_db)
+):
+    char_class = db.query(CharacteristicClass).filter(CharacteristicClass.id == class_id).first()
+    if not char_class:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Class with ID {class_id} not found")
+
+    return db.query(CharacteristicDependencyRule).filter(
+        CharacteristicDependencyRule.class_id == class_id
+    ).order_by(CharacteristicDependencyRule.sequence, CharacteristicDependencyRule.id).all()
+
+
+@router.post(
+    "/characteristic-classes/{class_id}/dependency-rules",
+    response_model=CharacteristicDependencyRuleResponse,
+    status_code=status.HTTP_201_CREATED
+)
+def create_dependency_rule(
+    class_id: int,
+    rule: CharacteristicDependencyRuleCreate,
+    db: Session = Depends(get_db)
+):
+    char_class = db.query(CharacteristicClass).filter(CharacteristicClass.id == class_id).first()
+    if not char_class:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Class with ID {class_id} not found")
+
+    _validate_dependency_rule_payload(class_id, rule, db)
+
+    db_rule = CharacteristicDependencyRule(class_id=class_id, **rule.dict())
+    db.add(db_rule)
+    db.commit()
+    db.refresh(db_rule)
+    return db_rule
+
+
+@router.put(
+    "/characteristic-classes/{class_id}/dependency-rules/{rule_id}",
+    response_model=CharacteristicDependencyRuleResponse
+)
+def update_dependency_rule(
+    class_id: int,
+    rule_id: int,
+    rule: CharacteristicDependencyRuleUpdate,
+    db: Session = Depends(get_db)
+):
+    db_rule = db.query(CharacteristicDependencyRule).filter(
+        CharacteristicDependencyRule.id == rule_id,
+        CharacteristicDependencyRule.class_id == class_id
+    ).first()
+    if not db_rule:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dependency rule not found")
+
+    update_data = rule.dict(exclude_unset=True)
+    for key, value in update_data.items():
+        setattr(db_rule, key, value)
+
+    class _RuleProxy:
+        pass
+    proxy = _RuleProxy()
+    proxy.source_characteristic_id = db_rule.source_characteristic_id
+    proxy.target_characteristic_id = db_rule.target_characteristic_id
+    proxy.rule_type = db_rule.rule_type
+    proxy.allowed_values = db_rule.allowed_values
+    proxy.numeric_operator = db_rule.numeric_operator
+    proxy.numeric_value = db_rule.numeric_value
+    _validate_dependency_rule_payload(class_id, proxy, db)
+
+    db.commit()
+    db.refresh(db_rule)
+    return db_rule
+
+
+@router.delete("/characteristic-classes/{class_id}/dependency-rules/{rule_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_dependency_rule(
+    class_id: int,
+    rule_id: int,
+    db: Session = Depends(get_db)
+):
+    db_rule = db.query(CharacteristicDependencyRule).filter(
+        CharacteristicDependencyRule.id == rule_id,
+        CharacteristicDependencyRule.class_id == class_id
+    ).first()
+    if not db_rule:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dependency rule not found")
+
+    db.delete(db_rule)
     db.commit()
 
 

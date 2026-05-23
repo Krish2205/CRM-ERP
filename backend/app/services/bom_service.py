@@ -131,7 +131,7 @@ class BOMService:
         self.db.commit()
         self.db.refresh(bom)
         
-        print(f"✅ BOM created: {bom.bom_number} Rev {bom.revision}")
+        print(f"[BOM] Created {bom.bom_number} Rev {bom.revision}")
         return bom
     
     def _add_component_to_bom(

@@ -1,0 +1,822 @@
+import React, { useState, useEffect } from 'react';
+import { Plus, Edit2, Trash2, X, Check, AlertCircle, ChevronDown } from 'lucide-react';
+import api from '@/shared/api/httpClient.js';
+import { confirmAction } from '@/shared/lib/errors.js';
+
+const CharacteristicClassManager = () => {
+  const [classes, setClasses] = useState([]);
+  const [characteristics, setCharacteristics] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [expandedClass, setExpandedClass] = useState(null);
+  const [addingCharToClass, setAddingCharToClass] = useState(null);
+  const [showRuleFormForClass, setShowRuleFormForClass] = useState(null);
+  const [dependencyRulesByClass, setDependencyRulesByClass] = useState({});
+  const [dependencyRuleForms, setDependencyRuleForms] = useState({});
+
+  const [formData, setFormData] = useState({
+    name: '',
+    code: '',
+    description: '',
+    is_active: true,
+    sequence: 0
+  });
+
+  // Fetch both classes and characteristics
+  const fetchData = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const [classesRes, charsRes] = await Promise.all([
+        api.get('/config/characteristic-classes'),
+        api.get('/config/characteristics')
+      ]);
+      setClasses(classesRes.data);
+      setCharacteristics(charsRes.data);
+    } catch (err) {
+      setError('Failed to load data: ' + (err.response?.data?.detail || err.message));
+      console.error('Fetch error:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const defaultDependencyRule = {
+    name: '',
+    description: '',
+    rule_type: 'VALUE_FILTER',
+    source_characteristic_id: '',
+    source_values: [],
+    target_characteristic_id: '',
+    allowed_values: [],
+    numeric_operator: 'LTE',
+    numeric_value: '',
+    message: '',
+    is_active: true,
+    sequence: 0,
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  // Handle form input change
+  const handleInputChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : value
+    }));
+  };
+
+  // Create or update class
+  const handleSaveClass = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+
+    if (!formData.name.trim() || !formData.code.trim()) {
+      setError('Name and Code are required');
+      return;
+    }
+
+    try {
+      if (editingId) {
+        await api.put(`/config/characteristic-classes/${editingId}`, formData);
+        setSuccess('Class updated successfully');
+      } else {
+        await api.post('/config/characteristic-classes', formData);
+        setSuccess('Class created successfully');
+      }
+
+      setShowForm(false);
+      setEditingId(null);
+      setFormData({
+        name: '',
+        code: '',
+        description: '',
+        is_active: true,
+        sequence: 0
+      });
+      
+      // Refresh after a short delay to ensure data is saved
+      setTimeout(() => fetchData(), 300);
+    } catch (err) {
+      setError('Save failed: ' + (err.response?.data?.detail || err.message));
+      console.error('Save error:', err);
+    }
+  };
+
+  // Delete class
+  const handleDelete = async (id) => {
+    if (!(await confirmAction('Delete this class? This cannot be undone.'))) return;
+
+    try {
+      await api.delete(`/config/characteristic-classes/${id}`);
+      setSuccess('Class deleted successfully');
+      setExpandedClass(null);
+      fetchData();
+    } catch (err) {
+      setError('Delete failed: ' + (err.response?.data?.detail || err.message));
+    }
+  };
+
+  // Add characteristic to class
+  const handleAddCharToClass = async (classId, charId) => {
+    setError('');
+    setSuccess('');
+
+    try {
+      await api.post(
+        `/config/characteristic-classes/${classId}/characteristics/${charId}`,
+        {}
+      );
+      setSuccess('Characteristic added successfully');
+      setAddingCharToClass(null);
+      fetchData();
+    } catch (err) {
+      setError('Failed to add: ' + (err.response?.data?.detail || err.message));
+      console.error('Add char error:', err);
+    }
+  };
+
+  // Remove characteristic from class
+  const handleRemoveCharFromClass = async (classId, charId) => {
+    if (!(await confirmAction('Remove this characteristic from the class?'))) return;
+
+    setError('');
+    setSuccess('');
+
+    try {
+      await api.delete(
+        `/config/characteristic-classes/${classId}/characteristics/${charId}`
+      );
+      setSuccess('Characteristic removed successfully');
+      fetchData();
+    } catch (err) {
+      setError('Failed to remove: ' + (err.response?.data?.detail || err.message));
+    }
+  };
+
+  // Edit class
+  const handleEdit = (classItem) => {
+    setFormData(classItem);
+    setEditingId(classItem.id);
+    setShowForm(true);
+  };
+
+  // Cancel form
+  const handleCancel = () => {
+    setShowForm(false);
+    setEditingId(null);
+    setFormData({
+      name: '',
+      code: '',
+      description: '',
+      is_active: true,
+      sequence: 0
+    });
+    setError('');
+  };
+
+  // Get available characteristics for a class (not already in it)
+  const getAvailableCharacteristics = (classId) => {
+    const classItem = classes.find(c => c.id === classId);
+    const inClassIds = classItem?.class_items?.map(item => item.characteristic_id) || [];
+    return characteristics.filter(c => !inClassIds.includes(c.id) && c.is_active);
+  };
+
+  const getClassCharacteristics = (classItem) => {
+    const ids = (classItem?.class_items || []).map(item => item.characteristic_id);
+    return characteristics.filter(c => ids.includes(c.id));
+  };
+
+  const fetchDependencyRules = async (classId) => {
+    try {
+      const res = await api.get(`/config/characteristic-classes/${classId}/dependency-rules`);
+      setDependencyRulesByClass(prev => ({ ...prev, [classId]: res.data || [] }));
+    } catch (err) {
+      setError('Failed to load dependency rules: ' + (err.response?.data?.detail || err.message));
+    }
+  };
+
+  const handleExpandClass = (classId) => {
+    const next = expandedClass === classId ? null : classId;
+    setExpandedClass(next);
+    if (next) fetchDependencyRules(next);
+  };
+
+  const getRuleForm = (classId) => dependencyRuleForms[classId] || defaultDependencyRule;
+
+  const setRuleFormField = (classId, field, value) => {
+    setDependencyRuleForms(prev => ({
+      ...prev,
+      [classId]: {
+        ...getRuleForm(classId),
+        [field]: value
+      }
+    }));
+  };
+
+  const handleCreateDependencyRule = async (classItem) => {
+    const classId = classItem.id;
+    const form = getRuleForm(classId);
+    setError('');
+    setSuccess('');
+
+    if (!form.name.trim()) {
+      setError('Rule name is required');
+      return;
+    }
+    if (!form.source_characteristic_id || !form.target_characteristic_id) {
+      setError('Source and target characteristics are required');
+      return;
+    }
+
+    const payload = {
+      ...form,
+      source_characteristic_id: Number(form.source_characteristic_id),
+      target_characteristic_id: Number(form.target_characteristic_id),
+      source_values: (form.source_values || []).filter(Boolean),
+      allowed_values: form.rule_type === 'VALUE_FILTER' ? (form.allowed_values || []).filter(Boolean) : null,
+      numeric_operator: form.rule_type === 'NUMERIC_CONSTRAINT' ? form.numeric_operator : null,
+      numeric_value: form.rule_type === 'NUMERIC_CONSTRAINT' ? String(form.numeric_value || '') : null,
+    };
+
+    try {
+      await api.post(`/config/characteristic-classes/${classId}/dependency-rules`, payload);
+      setSuccess('Dependency rule added successfully');
+      setDependencyRuleForms(prev => ({ ...prev, [classId]: { ...defaultDependencyRule } }));
+      setShowRuleFormForClass(null);
+      await fetchDependencyRules(classId);
+      await fetchData();
+    } catch (err) {
+      setError('Failed to add dependency rule: ' + (err.response?.data?.detail || err.message));
+    }
+  };
+
+  const handleDeleteDependencyRule = async (classId, ruleId) => {
+    if (!(await confirmAction('Delete this dependency rule?'))) return;
+    try {
+      await api.delete(`/config/characteristic-classes/${classId}/dependency-rules/${ruleId}`);
+      setSuccess('Dependency rule deleted successfully');
+      await fetchDependencyRules(classId);
+      await fetchData();
+    } catch (err) {
+      setError('Failed to delete dependency rule: ' + (err.response?.data?.detail || err.message));
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 py-8 px-4">
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="flex justify-between items-center mb-8">
+          <div>
+            <h1 className="text-4xl font-bold text-slate-900">Characteristic Classes</h1>
+            <p className="text-slate-600 mt-2">Group characteristics together for product configurations</p>
+          </div>
+          <button
+            onClick={() => {
+              setShowForm(!showForm);
+              if (showForm) handleCancel();
+            }}
+            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white rounded-lg transition-all shadow-lg hover:shadow-md font-semibold"
+          >
+            <Plus size={20} />
+            New Class
+          </button>
+        </div>
+
+        {/* Alert Messages */}
+        {error && (
+          <div className="mb-6 p-4 bg-red-50 border border-red-300 rounded-lg flex items-start gap-3 animate-in">
+            <AlertCircle className="text-red-600 flex-shrink-0 mt-0.5" size={20} />
+            <div>
+              <p className="text-red-700 font-semibold">Error</p>
+              <p className="text-red-600 text-sm">{error}</p>
+            </div>
+          </div>
+        )}
+
+        {success && (
+          <div className="mb-6 p-4 bg-green-50 border border-green-300 rounded-lg flex items-start gap-3 animate-in">
+            <Check className="text-green-600 flex-shrink-0 mt-0.5" size={20} />
+            <p className="text-green-700 font-semibold">{success}</p>
+          </div>
+        )}
+
+        {/* Form */}
+        {showForm && (
+          <div className="mb-8 bg-white rounded-lg shadow-lg p-6 border-l-4 border-green-600">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-bold text-slate-900">
+                {editingId ? 'Edit Characteristic Class' : 'Create New Characteristic Class'}
+              </h2>
+              <button
+                onClick={handleCancel}
+                className="text-slate-400 hover:text-slate-600"
+              >
+                <X size={24} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveClass} className="space-y-6">
+              {/* Basic Info Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                    Class Name *
+                  </label>
+                  <input
+                    type="text"
+                    name="name"
+                    value={formData.name}
+                    onChange={handleInputChange}
+                    placeholder="e.g., Appearance Class"
+                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                    Code *
+                  </label>
+                  <input
+                    type="text"
+                    name="code"
+                    value={formData.code}
+                    onChange={handleInputChange}
+                    placeholder="e.g., APPEARANCE"
+                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                    Sequence
+                  </label>
+                  <input
+                    type="number"
+                    name="sequence"
+                    value={formData.sequence}
+                    onChange={handleInputChange}
+                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
+                  />
+                </div>
+              </div>
+
+              {/* Description */}
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  Description
+                </label>
+                <textarea
+                  name="description"
+                  value={formData.description}
+                  onChange={handleInputChange}
+                  placeholder="Optional description for this class"
+                  rows="3"
+                  className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
+                />
+              </div>
+
+              {/* Active Status */}
+              <div className="flex items-center gap-4">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    name="is_active"
+                    checked={formData.is_active}
+                    onChange={handleInputChange}
+                    className="w-4 h-4 rounded border-slate-300 text-green-600 focus:ring-green-500"
+                  />
+                  <span className="text-sm font-medium text-slate-700">Active</span>
+                </label>
+              </div>
+
+              {/* Form Actions */}
+              <div className="flex gap-3 pt-6 border-t border-slate-200">
+                <button
+                  type="submit"
+                  className="px-6 py-2 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white rounded-lg transition-all font-semibold shadow-md hover:shadow-lg"
+                >
+                  {editingId ? 'Update Class' : 'Create Class'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCancel}
+                  className="px-6 py-2 bg-slate-300 hover:bg-slate-400 text-slate-800 rounded-lg transition-colors font-semibold"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {/* Loading State */}
+        {loading && (
+          <div className="flex justify-center items-center py-20">
+            <div className="text-center">
+              <div className="animate-spin w-12 h-12 border-4 border-green-500 border-t-transparent rounded-full mx-auto mb-4"></div>
+              <p className="text-slate-600">Loading classes...</p>
+            </div>
+          </div>
+        )}
+
+        {/* Classes List */}
+        {!loading && (
+          <div className="space-y-4">
+            {classes.length === 0 ? (
+              <div className="bg-white rounded-lg p-12 text-center shadow-sm border border-slate-200">
+                <div className="text-slate-400 mb-3 flex justify-center">
+                  <ChevronDown size={32} />
+                </div>
+                <p className="text-slate-600 font-medium">No classes defined yet</p>
+                <p className="text-slate-500 text-sm mt-1">Click "New Class" to create your first characteristic class</p>
+              </div>
+            ) : (
+              classes.map(classItem => (
+                <div
+                  key={classItem.id}
+                  className="bg-white rounded-lg shadow-md border border-slate-200 hover:shadow-lg transition-shadow overflow-hidden"
+                >
+                  {/* Class Header (Clickable) */}
+                  <button
+                    onClick={() => handleExpandClass(classItem.id)}
+                    className="w-full p-6 flex justify-between items-start hover:bg-slate-50 transition-colors"
+                  >
+                    <div className="flex-1 text-left">
+                      <div className="flex items-center gap-3 mb-2">
+                        <h3 className="text-xl font-bold text-slate-900">{classItem.name}</h3>
+                        <span className="px-3 py-1 bg-green-100 text-green-800 rounded-full text-xs font-bold uppercase tracking-wide">
+                          {classItem.code}
+                        </span>
+                        {!classItem.is_active && (
+                          <span className="px-3 py-1 bg-slate-100 text-slate-700 rounded-full text-xs font-semibold">
+                            Inactive
+                          </span>
+                        )}
+                      </div>
+                      {classItem.description && (
+                        <p className="text-slate-600 text-sm">{classItem.description}</p>
+                      )}
+                      <p className="text-slate-500 text-xs mt-2">
+                        {classItem.class_items?.length || 0} characteristic{classItem.class_items?.length !== 1 ? 's' : ''}
+                      </p>
+                    </div>
+
+                    <div className="flex gap-2 flex-shrink-0">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleEdit(classItem);
+                        }}
+                        className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                        title="Edit class"
+                      >
+                        <Edit2 size={18} />
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDelete(classItem.id);
+                        }}
+                        className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                        title="Delete class"
+                      >
+                        <Trash2 size={18} />
+                      </button>
+                    </div>
+                  </button>
+
+                  {/* Expanded Content */}
+                  {expandedClass === classItem.id && (
+                    <div className="border-t border-slate-200 bg-slate-50 p-6">
+                      {/* Current Characteristics */}
+                      <div className="mb-6">
+                        <h4 className="font-bold text-slate-900 mb-4 text-lg">Current Characteristics</h4>
+                        {classItem.class_items && classItem.class_items.length > 0 ? (
+                          <div className="space-y-2">
+                            {classItem.class_items.map(item => {
+                              const char = characteristics.find(c => c.id === item.characteristic_id);
+                              return (
+                                <div
+                                  key={item.id}
+                                  className="flex justify-between items-center p-3 bg-white rounded-lg border border-slate-200 hover:border-slate-300 transition"
+                                >
+                                  <div className="flex-1">
+                                    <div className="font-semibold text-slate-900">{char?.name}</div>
+                                    <div className="flex gap-2 mt-1">
+                                      <span className="text-xs bg-slate-200 text-slate-700 px-2 py-1 rounded font-mono">
+                                        {char?.code}
+                                      </span>
+                                      <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
+                                        {char?.data_type}
+                                      </span>
+                                      {item.is_required && (
+                                        <span className="text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded font-semibold">
+                                          Required
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <button
+                                    onClick={() => handleRemoveCharFromClass(classItem.id, item.characteristic_id)}
+                                    className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors flex-shrink-0"
+                                    title="Remove from class"
+                                  >
+                                    <Trash2 size={16} />
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <div className="p-4 bg-white rounded-lg border border-dashed border-slate-300 text-center">
+                            <p className="text-slate-500 text-sm">No characteristics in this class yet</p>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Add Characteristic */}
+                      {getAvailableCharacteristics(classItem.id).length > 0 && (
+                        <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
+                          {addingCharToClass === classItem.id ? (
+                            <div className="space-y-3">
+                              <label className="block text-sm font-semibold text-slate-900">
+                                Select a characteristic to add
+                              </label>
+                              <select
+                                autoFocus
+                                onChange={(e) => {
+                                  if (e.target.value) {
+                                    handleAddCharToClass(classItem.id, parseInt(e.target.value));
+                                  }
+                                }}
+                                className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              >
+                                <option value="">-- Select Characteristic --</option>
+                                {getAvailableCharacteristics(classItem.id).map(char => (
+                                  <option key={char.id} value={char.id}>
+                                    {char.name} ({char.code})
+                                  </option>
+                                ))}
+                              </select>
+                              <button
+                                onClick={() => setAddingCharToClass(null)}
+                                className="w-full px-3 py-2 bg-slate-300 hover:bg-slate-400 text-slate-800 rounded-lg transition-colors text-sm font-medium"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              onClick={() => setAddingCharToClass(classItem.id)}
+                              className="w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors font-semibold flex items-center justify-center gap-2"
+                            >
+                              <Plus size={16} />
+                              Add Characteristic
+                            </button>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Dependency Rules */}
+                      <div className="mt-6">
+                        <div className="flex items-center justify-between mb-3">
+                          <h4 className="font-bold text-slate-900 text-lg">Dependency Rules</h4>
+                          <button
+                            onClick={() => {
+                              setShowRuleFormForClass(showRuleFormForClass === classItem.id ? null : classItem.id);
+                              if (!dependencyRuleForms[classItem.id]) {
+                                setDependencyRuleForms(prev => ({ ...prev, [classItem.id]: { ...defaultDependencyRule } }));
+                              }
+                            }}
+                            className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold flex items-center gap-1.5"
+                          >
+                            <Plus size={14} /> Add Rule
+                          </button>
+                        </div>
+
+                        {(dependencyRulesByClass[classItem.id] || []).length > 0 ? (
+                          <div className="space-y-2 mb-4">
+                            {(dependencyRulesByClass[classItem.id] || []).map(rule => (
+                              <div key={rule.id} className="bg-white border border-slate-200 rounded-lg p-3 flex justify-between items-start gap-3">
+                                <div className="flex-1">
+                                  <div className="flex items-center gap-2 mb-1">
+                                    <span className="font-semibold text-slate-900">{rule.name}</span>
+                                    <span className="text-[11px] px-2 py-0.5 rounded bg-indigo-100 text-indigo-700">
+                                      {rule.rule_type}
+                                    </span>
+                                  </div>
+                                  {rule.description && <p className="text-xs text-slate-600 mb-1">{rule.description}</p>}
+                                  <p className="text-xs text-slate-600">
+                                    If <span className="font-semibold">{rule.source_characteristic_code}</span>
+                                    {rule.source_values?.length ? ` in [${rule.source_values.join(', ')}]` : ' is selected'}
+                                    , then <span className="font-semibold">{rule.target_characteristic_code}</span>
+                                    {rule.rule_type === 'VALUE_FILTER'
+                                      ? ` allowed: ${rule.allowed_values?.join(', ') || '—'}`
+                                      : ` ${rule.numeric_operator || ''} ${rule.numeric_value || ''}`}
+                                  </p>
+                                  {rule.message && <p className="text-[11px] text-amber-700 mt-1">Message: {rule.message}</p>}
+                                </div>
+                                <button
+                                  onClick={() => handleDeleteDependencyRule(classItem.id, rule.id)}
+                                  className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                  title="Delete rule"
+                                >
+                                  <Trash2 size={15} />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="mb-4 p-4 bg-white rounded-lg border border-dashed border-slate-300 text-center">
+                            <p className="text-slate-500 text-sm">No dependency rules defined for this class</p>
+                          </div>
+                        )}
+
+                        {showRuleFormForClass === classItem.id && (
+                          <div className="p-4 bg-indigo-50 border border-indigo-200 rounded-lg space-y-3">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">Rule Name *</label>
+                                <input
+                                  type="text"
+                                  value={getRuleForm(classItem.id).name}
+                                  onChange={(e) => setRuleFormField(classItem.id, 'name', e.target.value)}
+                                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                                  placeholder="e.g., No print side when non-printed"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">Rule Type</label>
+                                <select
+                                  value={getRuleForm(classItem.id).rule_type}
+                                  onChange={(e) => setRuleFormField(classItem.id, 'rule_type', e.target.value)}
+                                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                                >
+                                  <option value="VALUE_FILTER">VALUE_FILTER</option>
+                                  <option value="NUMERIC_CONSTRAINT">NUMERIC_CONSTRAINT</option>
+                                </select>
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">Source Characteristic *</label>
+                                <select
+                                  value={getRuleForm(classItem.id).source_characteristic_id}
+                                  onChange={(e) => {
+                                    const charId = e.target.value;
+                                    setRuleFormField(classItem.id, 'source_characteristic_id', charId);
+                                    setRuleFormField(classItem.id, 'source_values', []);
+                                  }}
+                                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                                >
+                                  <option value="">-- Select Source --</option>
+                                  {getClassCharacteristics(classItem).map(char => (
+                                    <option key={char.id} value={char.id}>{char.name} ({char.code})</option>
+                                  ))}
+                                </select>
+                              </div>
+
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">Target Characteristic *</label>
+                                <select
+                                  value={getRuleForm(classItem.id).target_characteristic_id}
+                                  onChange={(e) => setRuleFormField(classItem.id, 'target_characteristic_id', e.target.value)}
+                                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                                >
+                                  <option value="">-- Select Target --</option>
+                                  {getClassCharacteristics(classItem).map(char => (
+                                    <option key={char.id} value={char.id}>{char.name} ({char.code})</option>
+                                  ))}
+                                </select>
+                              </div>
+                            </div>
+
+                            <div>
+                              <label className="block text-xs font-semibold text-slate-700 mb-1">Source Trigger Values</label>
+                              <select
+                                multiple
+                                value={getRuleForm(classItem.id).source_values}
+                                onChange={(e) => {
+                                  const values = Array.from(e.target.selectedOptions).map(opt => opt.value);
+                                  setRuleFormField(classItem.id, 'source_values', values);
+                                }}
+                                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm min-h-[88px]"
+                              >
+                                {(characteristics.find(c => c.id === Number(getRuleForm(classItem.id).source_characteristic_id))?.values || []).map(val => (
+                                  <option key={val.id} value={val.value}>{val.value}</option>
+                                ))}
+                              </select>
+                              <p className="text-[11px] text-slate-500 mt-1">Leave empty to trigger for any selected source value.</p>
+                            </div>
+
+                            {getRuleForm(classItem.id).rule_type === 'VALUE_FILTER' ? (
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">Allowed Target Values</label>
+                                <select
+                                  multiple
+                                  value={getRuleForm(classItem.id).allowed_values}
+                                  onChange={(e) => {
+                                    const values = Array.from(e.target.selectedOptions).map(opt => opt.value);
+                                    setRuleFormField(classItem.id, 'allowed_values', values);
+                                  }}
+                                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm min-h-[88px]"
+                                >
+                                  {(characteristics.find(c => c.id === Number(getRuleForm(classItem.id).target_characteristic_id))?.values || []).map(val => (
+                                    <option key={val.id} value={val.value}>{val.value}</option>
+                                  ))}
+                                </select>
+                              </div>
+                            ) : (
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">Numeric Operator</label>
+                                  <select
+                                    value={getRuleForm(classItem.id).numeric_operator}
+                                    onChange={(e) => setRuleFormField(classItem.id, 'numeric_operator', e.target.value)}
+                                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                                  >
+                                    <option value="LT">LT (&lt;)</option>
+                                    <option value="LTE">LTE (&le;)</option>
+                                    <option value="GT">GT (&gt;)</option>
+                                    <option value="GTE">GTE (&ge;)</option>
+                                    <option value="EQ">EQ (=)</option>
+                                  </select>
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">Numeric Value</label>
+                                  <input
+                                    type="number"
+                                    value={getRuleForm(classItem.id).numeric_value}
+                                    onChange={(e) => setRuleFormField(classItem.id, 'numeric_value', e.target.value)}
+                                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                                  />
+                                </div>
+                              </div>
+                            )}
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">Validation Message</label>
+                                <input
+                                  type="text"
+                                  value={getRuleForm(classItem.id).message}
+                                  onChange={(e) => setRuleFormField(classItem.id, 'message', e.target.value)}
+                                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                                  placeholder="Shown when dependency fails"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">Sequence</label>
+                                <input
+                                  type="number"
+                                  value={getRuleForm(classItem.id).sequence}
+                                  onChange={(e) => setRuleFormField(classItem.id, 'sequence', Number(e.target.value) || 0)}
+                                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="flex gap-2 pt-1">
+                              <button
+                                onClick={() => handleCreateDependencyRule(classItem)}
+                                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold"
+                              >
+                                Save Rule
+                              </button>
+                              <button
+                                onClick={() => setShowRuleFormForClass(null)}
+                                className="px-4 py-2 bg-slate-300 hover:bg-slate-400 text-slate-800 rounded-lg text-sm font-semibold"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default CharacteristicClassManager;
+
+

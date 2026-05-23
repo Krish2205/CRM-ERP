@@ -130,6 +130,7 @@ class BOMItemService:
             name=data.name,
             description=data.description,
             quantity=data.quantity,
+            is_optional=data.is_optional,
             sequence=max_seq + 1,
             characteristic_id=data.characteristic_id,
             engineering_notes=data.notes
@@ -176,6 +177,7 @@ class BOMItemService:
             item_type=ItemType.COMPONENT,
             material_id=data.material_id,
             quantity=data.quantity,
+            is_optional=data.is_optional,
             sequence=max_seq + 1,
             engineering_notes=data.notes
         )
@@ -198,6 +200,8 @@ class BOMItemService:
         
         if data.quantity is not None:
             item.quantity = data.quantity
+        if data.is_optional is not None:
+            item.is_optional = data.is_optional
         if data.sequence is not None:
             item.sequence = data.sequence
         if data.notes is not None:
@@ -286,6 +290,7 @@ class BOMItemService:
             "item_type": item.item_type.value,
             "sequence": item.sequence,
             "quantity": item.quantity,
+            "is_optional": item.is_optional,
             "notes": item.engineering_notes,
             "created_at": item.created_at,
             "updated_at": item.updated_at

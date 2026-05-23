@@ -10,6 +10,7 @@ class BOMAssemblyCreate(BaseModel):
     assembly_description: Optional[str] = None
     quantity: float = Field(gt=0)
     uom: str
+    is_optional: bool = False
     parent_component_id: Optional[int] = None  # Parent assembly if nested
 
 class BOMAssemblyUpdate(BaseModel):
@@ -18,6 +19,7 @@ class BOMAssemblyUpdate(BaseModel):
     assembly_description: Optional[str] = None
     quantity: Optional[float] = None
     uom: Optional[str] = None
+    is_optional: Optional[bool] = None
 
 class BOMAssemblyResponse(BaseModel):
     """Response for assembly"""
@@ -27,6 +29,7 @@ class BOMAssemblyResponse(BaseModel):
     assembly_description: Optional[str] = None
     quantity: float
     uom: str
+    is_optional: bool = False
     parent_component_id: Optional[int] = None
     is_assembly: bool = True
     sequence: int

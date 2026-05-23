@@ -11,6 +11,7 @@ class BOMItemBase(BaseModel):
     item_type: ItemType
     quantity: float = Field(default=1.0, gt=0)
     sequence: int = Field(default=0, ge=0)
+    is_optional: bool = False
     notes: Optional[str] = None
 
 
@@ -41,6 +42,7 @@ class BOMItemUpdate(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = None
     quantity: Optional[float] = None
+    is_optional: Optional[bool] = None
     notes: Optional[str] = None
     sequence: Optional[int] = None
 

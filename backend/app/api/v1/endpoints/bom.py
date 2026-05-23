@@ -99,7 +99,7 @@ def create_bom(
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         import traceback
-        print(f"❌ BOM creation error: {str(e)}")
+        print(f"[BOM] Creation error: {str(e)}")
         print(traceback.format_exc())
         raise HTTPException(status_code=500, detail=f"BOM creation failed: {str(e)}")
     
@@ -221,11 +221,11 @@ def update_bom_components(
         change_description = update_request.get("change_description", "Component updates")
         variant_id = update_request.get("variant_id")  # ← NEW: Get variant_id
         
-        print(f"📝 Processing {len(new_components)} components for BOM {bom_id}")
+        print(f"[BOM] Processing {len(new_components)} components for BOM {bom_id}")
         if variant_id:
-            print(f"   🏷️  Variant ID: {variant_id} (variant-specific update)")
+            print(f"[BOM] Variant ID: {variant_id} (variant-specific update)")
         else:
-            print(f"   🏷️  No variant specified (main BOM update)")
+            print("[BOM] No variant specified (main BOM update)")
         
         # Get existing components - FILTER BY VARIANT if variant_id provided
         all_components = bom.components if bom.components else []
@@ -236,11 +236,11 @@ def update_bom_components(
                 c.id: c for c in all_components 
                 if getattr(c, 'variant_id', None) == variant_id
             }
-            print(f"   📋 Found {len(old_components)} existing components for this variant")
+            print(f"[BOM] Found {len(old_components)} existing components for this variant")
         else:
             # No variant specified - use all components (backward compatibility)
             old_components = {c.id: c for c in all_components}
-            print(f"   📋 Found {len(old_components)} total components")
+            print(f"[BOM] Found {len(old_components)} total components")
         
         # Track which component IDs are being kept/updated
         kept_component_ids = set()
@@ -307,12 +307,12 @@ def update_bom_components(
                 raise
         
         # Delete components that are no longer in the new list - ONLY FOR THIS VARIANT
-        print(f"📋 Old component IDs in DB: {list(old_components.keys())}")
-        print(f"📋 Kept component IDs: {list(kept_component_ids)}")
+        print(f"[BOM] Old component IDs in DB: {list(old_components.keys())}")
+        print(f"[BOM] Kept component IDs: {list(kept_component_ids)}")
         
         # Only delete components that are for the current variant (if variant_id provided)
         components_to_delete = [c for c in old_components.values() if c.id not in kept_component_ids]
-        print(f"📋 Components to delete: {len(components_to_delete)}")
+        print(f"[BOM] Components to delete: {len(components_to_delete)}")
         
         for comp_to_delete in components_to_delete:
             print(f"  ✓ Deleting component ID {comp_to_delete.id} (material: {comp_to_delete.component_id})")
@@ -347,7 +347,7 @@ def update_bom_components(
         return {
             "id": bom.id,
             "revision": bom.revision,
-            "status": "✅ Components updated and revision created",
+            "status": "Components updated and revision created",
             "new_revision": next_revision,
             "variant_id": variant_id  # ← Return variant_id for confirmation
         }
@@ -355,7 +355,7 @@ def update_bom_components(
     except Exception as e:
         db.rollback()
         import traceback
-        print(f"❌ Component update error: {str(e)}")
+        print(f"[BOM] Component update error: {str(e)}")
         print(traceback.format_exc())
         raise HTTPException(status_code=500, detail=f"Failed to update components: {str(e)}")
 
@@ -504,14 +504,17 @@ def delete_bom(
             print(f"[DELETE] Purging BOM {bom_id} from database...")
             db.delete(bom)
             db.commit()
-            print(f"✅ BOM {bom_id} purged successfully")
+            print(f"[BOM] Purged {bom_id} successfully")
         else:
             print(f"[DELETE] Archiving BOM {bom_id}...")
             bom.is_active = False
             bom.status = "Inactive"
             db.commit()
-            print(f"✅ BOM {bom_id} archived successfully")
+            print(f"[BOM] Archived {bom_id} successfully")
             
+    except HTTPException:
+        db.rollback()
+        raise
     except Exception as e:
         print(f"[DELETE] Exception: {str(e)}")
         db.rollback()
@@ -833,7 +836,7 @@ def create_new_bom_version(
         db.commit()
         
         return {
-            "status": "✅ New version created",
+            "status": "New version created",
             "new_bom_id": new_bom.id,
             "new_revision": next_revision,
             "message": f"BOM {bom.bom_number} version {next_revision} created from {bom.revision}"
@@ -843,7 +846,7 @@ def create_new_bom_version(
         raise e
     except Exception as e:
         import traceback
-        print(f"❌ Version creation error: {str(e)}")
+        print(f"[BOM] Version creation error: {str(e)}")
         print(traceback.format_exc())
         raise HTTPException(status_code=500, detail=f"Failed to create version: {str(e)}")
 
@@ -943,7 +946,7 @@ def modify_bom_components(
         db.commit()
         
         return {
-            "status": "✅ Components modified",
+            "status": "Components modified",
             "bom_id": bom_id,
             "revision": bom.revision,
             "changes_count": len(changes),
@@ -954,7 +957,7 @@ def modify_bom_components(
         raise e
     except Exception as e:
         import traceback
-        print(f"❌ Modification error: {str(e)}")
+        print(f"[BOM] Modification error: {str(e)}")
         print(traceback.format_exc())
         raise HTTPException(status_code=500, detail=f"Failed to modify components: {str(e)}")
 
@@ -1107,7 +1110,7 @@ def rollback_to_revision(
         db.commit()
         
         return {
-            "status": "✅ Rollback successful",
+            "status": "Rollback successful",
             "new_bom_id": new_bom.id,
             "new_revision": new_revision,
             "message": f"Created version {new_revision} from {source_revision}"
@@ -1117,7 +1120,7 @@ def rollback_to_revision(
         raise e
     except Exception as e:
         import traceback
-        print(f"❌ Rollback error: {str(e)}")
+        print(f"[BOM] Rollback error: {str(e)}")
         print(traceback.format_exc())
         raise HTTPException(status_code=500, detail=f"Rollback failed: {str(e)}")
 
@@ -1168,7 +1171,7 @@ def get_bom_characteristics(
         raise e
     except Exception as e:
         import traceback
-        print(f"❌ Get characteristics error: {str(e)}")
+        print(f"[BOM] Get characteristics error: {str(e)}")
         print(traceback.format_exc())
         raise HTTPException(status_code=500, detail=f"Failed to get characteristics: {str(e)}")
 
@@ -1244,7 +1247,7 @@ def update_bom_characteristics(
         db.refresh(variant)
         
         return {
-            "status": "✅ Characteristics updated successfully",
+            "status": "Characteristics updated successfully",
             "bom_id": bom_id,
             "variant_id": variant.id,
             "variant_code": variant.variant_code,
@@ -1257,7 +1260,7 @@ def update_bom_characteristics(
         raise e
     except Exception as e:
         import traceback
-        print(f"❌ Update characteristics error: {str(e)}")
+        print(f"[BOM] Update characteristics error: {str(e)}")
         print(traceback.format_exc())
         raise HTTPException(status_code=500, detail=f"Failed to update characteristics: {str(e)}")
 

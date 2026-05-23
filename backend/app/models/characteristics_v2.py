@@ -3,7 +3,7 @@ Global Characteristics and Class Management Models
 For managing characteristics and grouping them into classes that can be assigned to finished goods
 """
 
-from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, Text, ForeignKey, JSON, Table
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, Text, ForeignKey, JSON
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.db.base import Base
@@ -91,6 +91,12 @@ class CharacteristicClass(Base):
         cascade="all, delete-orphan",
         foreign_keys="CharacteristicClassItem.class_id"
     )
+    dependency_rules = relationship(
+        "CharacteristicDependencyRule",
+        back_populates="characteristic_class",
+        cascade="all, delete-orphan",
+        foreign_keys="CharacteristicDependencyRule.class_id"
+    )
     finished_goods = relationship(
         "Material",
         back_populates="characteristic_class",
@@ -121,3 +127,42 @@ class CharacteristicClassItem(Base):
 
     def __repr__(self):
         return f"<CharacteristicClassItem(class_id={self.class_id}, characteristic_id={self.characteristic_id})>"
+
+
+class CharacteristicDependencyRule(Base):
+    """Class-level dependency rules for dynamic configurator behavior and validation."""
+    __tablename__ = "characteristic_dependency_rules"
+
+    id = Column(Integer, primary_key=True, index=True)
+    class_id = Column(Integer, ForeignKey("characteristic_classes.id", ondelete="CASCADE"), nullable=False, index=True)
+
+    name = Column(String(200), nullable=False)
+    description = Column(Text, nullable=True)
+    rule_type = Column(String(50), nullable=False)  # VALUE_FILTER | NUMERIC_CONSTRAINT
+
+    source_characteristic_id = Column(Integer, ForeignKey("global_characteristics.id", ondelete="CASCADE"), nullable=False)
+    source_values = Column(JSON, nullable=False, default=list)  # e.g. ["NON_PRINTED"]
+
+    target_characteristic_id = Column(Integer, ForeignKey("global_characteristics.id", ondelete="CASCADE"), nullable=False)
+
+    # VALUE_FILTER fields
+    allowed_values = Column(JSON, nullable=True)  # e.g. ["NONE"]
+
+    # NUMERIC_CONSTRAINT fields
+    numeric_operator = Column(String(10), nullable=True)  # LT, LTE, GT, GTE, EQ
+    numeric_value = Column(String(100), nullable=True)
+
+    message = Column(String(500), nullable=True)
+    is_active = Column(Boolean, default=True, nullable=False)
+    sequence = Column(Integer, default=0, nullable=False)
+
+    created_at = Column(DateTime, server_default=func.now(), nullable=False)
+    updated_at = Column(DateTime, onupdate=func.now(), nullable=True)
+    created_by = Column(Integer, nullable=True)
+
+    characteristic_class = relationship("CharacteristicClass", back_populates="dependency_rules", foreign_keys=[class_id])
+    source_characteristic = relationship("GlobalCharacteristic", foreign_keys=[source_characteristic_id])
+    target_characteristic = relationship("GlobalCharacteristic", foreign_keys=[target_characteristic_id])
+
+    def __repr__(self):
+        return f"<CharacteristicDependencyRule(class_id={self.class_id}, rule_type='{self.rule_type}', name='{self.name}')>"

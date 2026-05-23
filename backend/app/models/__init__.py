@@ -27,7 +27,8 @@ from app.models.characteristics_v2 import (
     GlobalCharacteristic,
     GlobalCharacteristicValue,
     CharacteristicClass,
-    CharacteristicClassItem
+    CharacteristicClassItem,
+    CharacteristicDependencyRule
 )
 from app.models.bom_characteristics import (
     BOMCharacteristic,
@@ -38,6 +39,12 @@ from app.models.bom_characteristics import (
     BOMSelectionVariant
 )
 from app.models.user import User
+from app.models.access_control import (
+    Role,
+    Permission,
+    RolePermission,
+    UserRole,
+)
 from app.models.crm import (
     CRMUser, CRMCampaign, CRMLead, CRMQuotation, CRMQuotationItem, CRMInvoice
 )
@@ -70,7 +77,12 @@ __all__ = [
     "GlobalCharacteristicValue",
     "CharacteristicClass",
     "CharacteristicClassItem",
+    "CharacteristicDependencyRule",
     "User",
+    "Role",
+    "Permission",
+    "RolePermission",
+    "UserRole",
     "BOMSimple",
     "BOMItem",
     "ItemType",

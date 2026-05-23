@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+
+jobs:
+  frontend:
+    name: Frontend Lint and Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+  backend:
+    name: Backend Smoke Checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r backend/requirements.txt
+
+      - name: Compile backend modules
+        run: python -m compileall backend/app
+
+      - name: Import backend app
+        run: |
+          python - <<'PY'
+          import sys
+          sys.path.insert(0, "backend")
+          import app.main  # noqa: F401
+          print("Backend import smoke check passed.")
+          PY
+
+      - name: Backend HTTP smoke test
+        run: |
+          python - <<'PY'
+          import sys
+          from fastapi.testclient import TestClient
+
+          sys.path.insert(0, "backend")
+          from app.main import app
+
+          with TestClient(app) as client:
+            root = client.get("/")
+            assert root.status_code == 200, f"Expected 200 for /, got {root.status_code}"
+            payload = root.json()
+            assert payload.get("status") == "online", f"Unexpected root payload: {payload}"
+
+            docs = client.get("/docs")
+            assert docs.status_code == 200, f"Expected 200 for /docs, got {docs.status_code}"
+
+            auth_me = client.get("/api/v1/auth/me")
+            assert auth_me.status_code in (401, 403), (
+              f"Expected auth guard on /api/v1/auth/me, got {auth_me.status_code}"
+            )
+
+          print("Backend HTTP smoke test passed.")
+          PY
+
+      - name: Backend error-handling tests
+        run: python -m unittest -v backend/tests/test_error_handling.py

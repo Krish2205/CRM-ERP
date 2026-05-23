@@ -124,6 +124,7 @@ def add_assembly_to_bom(
             assembly_description=assembly_data.assembly_description,
             quantity=assembly_data.quantity,
             uom=assembly_data.uom,
+            is_optional=assembly_data.is_optional,
             parent_component_id=assembly_data.parent_component_id,
             sequence=max_sequence + 1,
             component_id=None,  # Assemblies don't have a material
@@ -140,6 +141,7 @@ def add_assembly_to_bom(
             "assembly_description": assembly.assembly_description,
             "quantity": assembly.quantity,
             "uom": assembly.uom,
+            "is_optional": assembly.is_optional,
             "is_assembly": True,
             "sequence": assembly.sequence,
             "message": f"Assembly '{assembly_data.assembly_name}' created successfully"
@@ -161,6 +163,7 @@ def add_component_to_bom(
     quantity: float,
     uom: str,
     parent_component_id: Optional[int] = None,
+    is_optional: bool = False,
     find_number: Optional[str] = None,
     notes: Optional[str] = None,
     db: Session = Depends(get_db),
@@ -206,6 +209,7 @@ def add_component_to_bom(
             is_assembly=False,
             quantity=quantity,
             uom=uom,
+            is_optional=is_optional,
             parent_component_id=parent_component_id,
             sequence=max_sequence + 1,
             find_number=find_number,
@@ -223,6 +227,7 @@ def add_component_to_bom(
             "component_name": material.name,
             "quantity": component.quantity,
             "uom": component.uom,
+            "is_optional": component.is_optional,
             "parent_component_id": parent_component_id,
             "is_assembly": False,
             "sequence": component.sequence,
@@ -268,6 +273,7 @@ def get_bom_tree(
                     "sequence": item.sequence,
                     "quantity": item.quantity,
                     "uom": item.uom,
+                    "is_optional": item.is_optional,
                     "is_assembly": item.is_assembly,
                     "notes": item.engineering_notes,
                 }
@@ -339,6 +345,7 @@ def update_assembly(
             "assembly_description": assembly.assembly_description,
             "quantity": assembly.quantity,
             "uom": assembly.uom,
+            "is_optional": assembly.is_optional,
             "message": "Assembly updated successfully"
         }
         

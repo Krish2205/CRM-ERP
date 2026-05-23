@@ -99,6 +99,51 @@ class CharacteristicClassItemResponse(BaseModel):
         from_attributes = True
 
 
+class CharacteristicDependencyRuleBase(BaseModel):
+    name: str
+    description: Optional[str] = None
+    rule_type: str  # VALUE_FILTER | NUMERIC_CONSTRAINT
+    source_characteristic_id: int
+    source_values: List[str] = []
+    target_characteristic_id: int
+    allowed_values: Optional[List[str]] = None
+    numeric_operator: Optional[str] = None  # LT | LTE | GT | GTE | EQ
+    numeric_value: Optional[str] = None
+    message: Optional[str] = None
+    is_active: bool = True
+    sequence: int = 0
+
+
+class CharacteristicDependencyRuleCreate(CharacteristicDependencyRuleBase):
+    pass
+
+
+class CharacteristicDependencyRuleUpdate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    rule_type: Optional[str] = None
+    source_characteristic_id: Optional[int] = None
+    source_values: Optional[List[str]] = None
+    target_characteristic_id: Optional[int] = None
+    allowed_values: Optional[List[str]] = None
+    numeric_operator: Optional[str] = None
+    numeric_value: Optional[str] = None
+    message: Optional[str] = None
+    is_active: Optional[bool] = None
+    sequence: Optional[int] = None
+
+
+class CharacteristicDependencyRuleResponse(CharacteristicDependencyRuleBase):
+    id: int
+    class_id: int
+    created_at: datetime
+    updated_at: Optional[datetime]
+    created_by: Optional[int]
+
+    class Config:
+        from_attributes = True
+
+
 class CharacteristicClassCreate(BaseModel):
     name: str
     code: str
@@ -128,6 +173,7 @@ class CharacteristicClassResponse(BaseModel):
     updated_at: Optional[datetime]
     created_by: Optional[int]
     class_items: List[CharacteristicClassItemResponse] = []
+    dependency_rules: List[CharacteristicDependencyRuleResponse] = []
     
     class Config:
         from_attributes = True
@@ -145,6 +191,7 @@ class CharacteristicClassDetailResponse(BaseModel):
     updated_at: Optional[datetime]
     created_by: Optional[int]
     class_items: List[CharacteristicClassItemResponse] = []
+    dependency_rules: List[CharacteristicDependencyRuleResponse] = []
     
     class Config:
         from_attributes = True

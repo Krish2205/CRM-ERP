@@ -2,6 +2,7 @@
 
 # Keep imports module-level for metadata side effects.
 import app.models.approval  # noqa: F401
+import app.models.access_control  # noqa: F401
 import app.models.bom  # noqa: F401
 import app.models.bom_characteristics  # noqa: F401
 import app.models.bom_item  # noqa: F401
