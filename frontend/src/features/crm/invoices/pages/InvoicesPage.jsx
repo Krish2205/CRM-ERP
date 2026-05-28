@@ -1,12 +1,14 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import api from "@/shared/api/httpClient.js";
 import { formatCurrency, formatDate } from "@/shared/lib/formatters.js";
-import { showError } from "@/shared/lib/errors.js";
+import { showError, showMessage } from "@/shared/lib/errors.js";
+import { downloadElementAsPdf } from "@/shared/lib/downloads.js";
+import Modal from "@/shared/ui/overlay/Modal.jsx";
 import {
   Receipt, CheckCircle2, Clock, XCircle,
   AlertCircle, Eye, Download, TrendingUp,
   Building2, FileText, IndianRupee,
-  X, Hash, Calendar, Info
+  Hash, Calendar, Info, Phone, Mail, Globe
 } from "lucide-react";
 
 const API = "/api";
@@ -15,6 +17,7 @@ export default function InvoicesPage() {
   const [invoices,    setInvoices]    = useState([]);
   const [leads,       setLeads]       = useState([]);
   const [quotes,      setQuotes]      = useState([]);
+  const [companyProfile, setCompanyProfile] = useState(null);
   const [detailOpen,  setDetailOpen]  = useState(false);
   const [selected,    setSelected]    = useState(null);
   const [searchTerm,  setSearchTerm]  = useState("");
@@ -25,14 +28,16 @@ export default function InvoicesPage() {
 
   async function fetchAll() {
     try {
-      const [iv, ld, qt] = await Promise.all([
+      const [iv, ld, qt, cp] = await Promise.all([
         api.get(`${API}/invoices`),
         api.get(`${API}/leads`),
         api.get(`${API}/quotations`),
+        api.get(`${API}/company-profile`),
       ]);
       setInvoices(iv.data);
       setLeads(ld.data);
       setQuotes(qt.data);
+      setCompanyProfile(cp.data || null);
     } catch (e) {
       console.error("Error fetching invoices:", e);
     }
@@ -44,16 +49,18 @@ export default function InvoicesPage() {
 
     (async () => {
       try {
-        const [iv, ld, qt] = await Promise.all([
+        const [iv, ld, qt, cp] = await Promise.all([
           api.get(`${API}/invoices`, { signal: controller.signal }),
           api.get(`${API}/leads`, { signal: controller.signal }),
           api.get(`${API}/quotations`, { signal: controller.signal }),
+          api.get(`${API}/company-profile`, { signal: controller.signal }),
         ]);
 
         if (active) {
           setInvoices(iv.data);
           setLeads(ld.data);
           setQuotes(qt.data);
+          setCompanyProfile(cp.data || null);
         }
       } catch (e) {
         if (e.name !== 'CanceledError') {
@@ -123,13 +130,21 @@ export default function InvoicesPage() {
     }
   };
 
-  const downloadPDF = (id) =>
-    window.open(`${API}/invoices/${id}/pdf`, "_blank");
-
-  const openDetail = (inv) => {
-    const quote = quotes.find(q => q.id === inv.quotationId || q.quoteNumber === inv.quoteNumber);
+  const openDetail = async (inv) => {
+    const fallbackQuote = quotes.find(q => q.id === inv.quotationId || q.quoteNumber === inv.quoteNumber);
     const lead  = leads.find(l => l.id === inv.leadId || l.name === inv.leadName);
-    setSelected({ ...inv, quote, lead });
+    let fullQuote = fallbackQuote || null;
+
+    if (inv.quotationId) {
+      try {
+        const res = await api.get(`${API}/quotations/${inv.quotationId}`);
+        fullQuote = res.data || fullQuote;
+      } catch {
+        // Keep fallback quote data when detail fetch fails.
+      }
+    }
+
+    setSelected({ ...inv, quote: fullQuote, lead });
     setDetailOpen(true);
   };
 
@@ -299,10 +314,10 @@ export default function InvoicesPage() {
       {detailOpen && selected && (
         <InvoiceModal 
           invoice={selected}
+          companyProfile={companyProfile}
           onClose={() => setDetailOpen(false)}
           onMarkPaid={() => markPaid(selected.id)}
           onMarkOverdue={() => markOverdue(selected.id)}
-          onPDF={() => downloadPDF(selected.id)}
           statusColor={statusColor}
           statusIcon={statusIcon}
           fmt={fmt}
@@ -314,225 +329,498 @@ export default function InvoicesPage() {
 }
 
 /* ── Invoice Detail Modal ─────────────────────────────── */
-function InvoiceModal({ invoice, onClose, onMarkPaid, onMarkOverdue, onPDF, statusColor, statusIcon, fmt, fmtDate }) {
+function InvoiceModal({ invoice, companyProfile, onClose, onMarkPaid, onMarkOverdue, statusColor, statusIcon, fmt, fmtDate }) {
   const [tab, setTab] = useState("details");
+  const previewPageRef = useRef(null);
   const lead  = invoice.lead;
   const quote = invoice.quote;
+  const previewMeta = quote?.previewMeta || {};
+
+  const previewColumns = useMemo(() => {
+    const allItems = (quote?.items || []).map((item, idx) => ({ ...item, _sourceIndex: idx }));
+    const bomItems = allItems.filter((item) => item?.bom_id);
+    const cols = bomItems.length > 0 ? bomItems : allItems;
+    if (cols.length > 0) return cols;
+    return [{
+      name: "Standard Option",
+      quantity: 0,
+      price: invoice.total || 0,
+      description: "Configuration details as per finalized technical discussion.",
+      characteristic_selections: {},
+      matched_variant_code: "Custom Config",
+      _sourceIndex: -1,
+    }];
+  }, [quote?.items, invoice.total]);
+
+  const previewCharacteristicKeys = useMemo(() => {
+    const keys = new Set();
+    previewColumns.forEach((item) => {
+      Object.keys(item.characteristic_selections || {}).forEach((key) => keys.add(key));
+    });
+    return [...keys];
+  }, [previewColumns]);
+
+  const formatCharacteristicLabel = (key) => {
+    const base = String(key || "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
+    if (!base) return "Specification";
+    if (base === base.toUpperCase()) return base;
+    return base.replace(/\b\w/g, (ch) => ch.toUpperCase());
+  };
+
+  const headerCompanyName = previewMeta.previewFooterCompany || companyProfile?.name || "BOPP PACKAGING LLP";
+  const headerCompanyAddress = previewMeta.previewFooterAddress || companyProfile?.address || "B-606, 6th Floor, Business Park Road, City, State - 000000";
+  const headerContactValues = String(
+    previewMeta.previewFooterContact
+    || [companyProfile?.phone, companyProfile?.email, companyProfile?.website].filter(Boolean).join(" | ")
+    || "+91 98765 43210 | sales@bopppackaging.com | www.bopppackaging.com"
+  ).split("|").map((v) => v.trim()).filter(Boolean);
+
+  const handleDownloadPreview = async () => {
+    if (tab !== "preview") {
+      setTab("preview");
+      showMessage("Switched to Preview tab. Click download again to export the preview PDF.");
+      return;
+    }
+    try {
+      const filename = `${invoice.invoiceNumber || `Invoice_${invoice.id}`}_Preview.pdf`;
+      await downloadElementAsPdf(previewPageRef.current, filename);
+    } catch (error) {
+      showError(error, "Error downloading preview PDF");
+    }
+  };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-[110] p-4">
-      <div className="bg-white rounded-xl w-full max-w-2xl shadow-lg overflow-hidden max-h-[95vh] flex flex-col scale-in-center"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-50 to-white flex-shrink-0">
-          <div>
-            <div className="flex items-center gap-3 mb-1">
-              <h2 className="text-2xl font-bold text-slate-900">{invoice.invoiceNumber}</h2>
-              <span className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full border ${statusColor(invoice.status)} bg-white shadow-sm`}>
-                {statusIcon(invoice.status)}{invoice.status}
-              </span>
-            </div>
-            <p className="text-sm text-slate-500 font-medium">Billed to {invoice.leadName}</p>
-          </div>
-          <button onClick={onClose}
-            className="h-10 w-10 flex items-center justify-center rounded-full hover:bg-slate-100 text-slate-400 transition-all">
-            <X size={20} />
+    <Modal
+      isOpen={true}
+      onClose={onClose}
+      title={invoice.invoiceNumber}
+      subtitle={`Billed to ${invoice.leadName || "Client"} • Issued ${fmtDate(invoice.createdAt)}`}
+      size="full"
+      maxHeightClass="max-h-[96vh]"
+      contentScrollable={false}
+      contentPaddingClass="p-0"
+      contentClassName="bg-slate-50/70"
+      actions={
+        <div className="flex gap-2">
+          <button
+            onClick={handleDownloadPreview}
+            className="h-12 px-5 bg-white border border-slate-200 rounded-lg text-[10px] font-black uppercase tracking-[0.2em] text-indigo-600 hover:bg-indigo-50 transition-all flex items-center gap-2 shadow-sm"
+          >
+            <Download size={14} strokeWidth={2.5} />
           </button>
-        </div>
-
-        {/* Tabs Bar */}
-        <div className="px-8 border-b border-slate-100 flex gap-8 bg-white flex-shrink-0">
-          {["details", "preview"].map((t) => (
+          {invoice.status !== "Paid" && (
             <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={`py-4 text-xs font-bold uppercase tracking-widest border-b-2 transition-all ${
-                tab === t
-                  ? "border-indigo-600 text-indigo-600"
-                  : "border-transparent text-slate-400 hover:text-slate-600"
-              }`}
+              onClick={onMarkPaid}
+              className="h-12 px-6 bg-emerald-600 text-white rounded-lg text-[10px] font-black uppercase tracking-[0.2em] shadow-md shadow-emerald-200 hover:bg-emerald-700 transition-all flex items-center gap-2"
             >
-              {t}
+              <CheckCircle2 size={14} strokeWidth={3} /> Mark Paid
             </button>
-          ))}
+          )}
+          {invoice.status === "Pending" && (
+            <button
+              onClick={onMarkOverdue}
+              className="h-12 px-6 bg-white border border-red-100 rounded-lg text-[10px] font-black uppercase tracking-[0.2em] text-red-500 hover:bg-red-50 transition-all flex items-center gap-2 shadow-sm"
+            >
+              <AlertCircle size={14} strokeWidth={3} /> Mark Overdue
+            </button>
+          )}
+          <div className={`h-12 px-4 inline-flex items-center gap-1.5 rounded-lg border text-[10px] font-black uppercase tracking-[0.2em] ${statusColor(invoice.status)} bg-white shadow-sm`}>
+            {statusIcon(invoice.status)}
+            {invoice.status}
+          </div>
         </div>
+      }
+    >
+      <div className="flex flex-col h-full min-h-0">
+        <div className="flex-1 min-h-0">
+          <div className="px-8 border-b border-slate-100 flex gap-8 bg-white flex-shrink-0">
+            {[
+              { id: "details", label: "Invoice Details" },
+              { id: "preview", label: "Document Preview" },
+            ].map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setTab(t.id)}
+                className={`py-4 text-[10px] font-bold uppercase tracking-widest border-b-2 transition-all ${tab === t.id
+                  ? "border-slate-900 text-slate-900"
+                  : "border-transparent text-slate-400 hover:text-slate-500"
+                  }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto p-6 bg-slate-50/30">
-          <div className="max-w-3xl mx-auto space-y-6">
+          <div className="flex-1 min-h-0 overflow-y-auto bg-slate-50/40">
+            <div className={tab === "preview" ? "h-full p-4 lg:p-5" : "h-full p-4 lg:p-8"}>
             
             {tab === "details" ? (
-              <div className="space-y-6">
-                {/* Action buttons */}
-                <div className="flex flex-wrap gap-2 pb-2">
-                  <button onClick={onPDF}
-                    className="flex items-center gap-2 px-6 py-3 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg text-sm font-bold shadow-sm transition-all hover:scale-[1.02]">
-                    <Download size={16} /> Download PDF
-                  </button>
-                  {invoice.status !== "Paid" && (
-                    <button onClick={onMarkPaid}
-                      className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-lg text-sm font-bold shadow-lg shadow-emerald-100 transition-all hover:scale-[1.02]">
-                      <CheckCircle2 size={16} /> Mark as Paid
-                    </button>
-                  )}
-                  {invoice.status === "Pending" && (
-                    <button onClick={onMarkOverdue}
-                      className="flex items-center gap-2 px-6 py-3 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg text-sm font-bold transition-all">
-                      <AlertCircle size={16} /> Mark Overdue
-                    </button>
-                  )}
-                </div>
+              <div className="max-w-6xl mx-auto p-4 lg:p-8">
+                <div className="flex flex-col lg:flex-row gap-10 items-start relative">
+                  <div className="flex-1 min-w-0 overflow-hidden space-y-6">
+                    <div className="bg-white rounded-lg border border-slate-200 p-8 shadow-sm">
+                      <div className="flex items-center justify-between mb-8">
+                        <h3 className="text-sm font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2">
+                          <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
+                          Invoice Context
+                        </h3>
+                        <span className={`inline-flex items-center gap-1.5 px-3 py-1 text-[10px] font-black uppercase tracking-wider rounded-full border ${statusColor(invoice.status)} bg-white`}>
+                          {statusIcon(invoice.status)}{invoice.status}
+                        </span>
+                      </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* Client Info */}
-                  {lead && (
-                    <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
-                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-6">Client Information</p>
-                      <div className="flex items-center gap-4">
-                        <div className="w-14 h-14 rounded-lg bg-gradient-to-br from-indigo-500 to-blue-500 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-indigo-100 flex-shrink-0">
-                          {lead.name?.charAt(0).toUpperCase()}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
+                        <div>
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Invoice ID</p>
+                          <p className="text-xl font-bold text-slate-900">{invoice.invoiceNumber}</p>
                         </div>
                         <div>
-                          <p className="font-bold text-slate-900 text-lg leading-tight">{lead.name}</p>
-                          {lead.company && <p className="text-sm text-slate-500 flex items-center gap-1 mt-1 font-medium"><Building2 size={14} />{lead.company}</p>}
-                          {lead.email && <p className="text-xs text-slate-400 mt-1 font-medium">{lead.email}</p>}
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Billing Date</p>
+                          <p className="text-lg font-bold text-slate-900">{fmtDate(invoice.createdAt)}</p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Linked Quotation</p>
+                          <p className="text-base font-bold text-indigo-700">{quote?.quoteNumber || "—"}</p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Grand Total</p>
+                          <p className="text-xl font-black text-emerald-700">{fmt(invoice.total)}</p>
                         </div>
                       </div>
                     </div>
-                  )}
 
-                  {/* Quote Reference */}
-                  {quote && (
-                    <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-6 shadow-sm border-dashed">
-                      <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-6">Source Quotation</p>
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="p-2 bg-indigo-100 rounded-xl text-indigo-600">
-                            <FileText size={20} />
+                    {lead && (
+                      <div className="bg-white rounded-lg border border-slate-200 p-8 shadow-sm">
+                        <h3 className="text-sm font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2 mb-8">
+                          <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
+                          Billing Party
+                        </h3>
+                        <div className="flex items-center gap-4 mb-6">
+                          <div className="w-14 h-14 rounded-lg bg-indigo-600 flex items-center justify-center text-white text-2xl font-bold shadow-lg shadow-indigo-100">
+                            {lead.name?.charAt(0).toUpperCase() || "?"}
                           </div>
                           <div>
-                            <p className="font-bold text-indigo-700">{quote.quoteNumber}</p>
-                            <p className="text-[10px] text-indigo-400 font-bold uppercase">Linked Doc</p>
+                            <p className="text-lg font-bold text-slate-900 leading-none mb-1">{lead.name || invoice.leadName || "Client"}</p>
+                            <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider flex items-center gap-1.5">
+                              <Building2 size={12} className="text-slate-400" />
+                              {lead.company || "Direct Customer"}
+                            </p>
                           </div>
                         </div>
-                        <span className="text-sm font-black text-indigo-700 font-mono tracking-tighter">{fmt(quote.total)}</span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Invoice Details Table */}
-                <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-                  <div className="px-6 py-4 bg-slate-50/50 border-b border-slate-100">
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Billing Metadata</p>
-                  </div>
-                  <div className="divide-y divide-slate-100">
-                    {[
-                      { label: "Invoice ID", value: invoice.invoiceNumber, icon: <Hash size={14} /> },
-                      { label: "Billing Date",   value: fmtDate(invoice.createdAt), icon: <Calendar size={14} /> },
-                      { label: "Current Status", value: (
-                        <span className={`inline-flex items-center gap-1.5 px-3 py-1 text-[10px] font-black uppercase tracking-wider rounded-full border ${statusColor(invoice.status)} bg-white`}>
-                          {invoice.status}
-                        </span>
-                      ), icon: <Info size={14} /> },
-                    ].map(({ label, value, icon }) => (
-                      <div key={label} className="flex items-center justify-between px-6 py-4 hover:bg-slate-50/30 transition-colors">
-                        <div className="flex items-center gap-2 text-slate-500 font-medium text-sm">
-                          {icon}
-                          <span>{label}</span>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                          <div className="bg-slate-50 border border-slate-100 rounded-lg px-4 py-3">
+                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Email</p>
+                            <p className="font-semibold text-slate-700">{lead.email || "—"}</p>
+                          </div>
+                          <div className="bg-slate-50 border border-slate-100 rounded-lg px-4 py-3">
+                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Phone</p>
+                            <p className="font-semibold text-slate-700">{lead.phone || "—"}</p>
+                          </div>
+                          <div className="md:col-span-2 bg-slate-50 border border-slate-100 rounded-lg px-4 py-3">
+                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Address</p>
+                            <p className="font-semibold text-slate-700">{quote?.shippingAddress || lead.companyAddress || "Not specified"}</p>
+                          </div>
                         </div>
-                        <div className="text-sm font-bold text-slate-900">{value}</div>
                       </div>
-                    ))}
-                  </div>
-                </div>
+                    )}
 
-                {/* Final Amount */}
-                <div className="bg-indigo-600 rounded-xl p-8 shadow-md shadow-indigo-100 text-white">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-1">Grand Total</p>
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold opacity-80">INR</span>
-                        <span className="text-4xl font-black tracking-tighter">{fmt(invoice.total).replace("₹", "")}</span>
+                    {quote && (
+                      <div className="bg-white rounded-lg border border-slate-200 p-8 shadow-sm">
+                        <h3 className="text-sm font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2 mb-6">
+                          <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
+                          Commercial Snapshot
+                        </h3>
+                        <div className="overflow-hidden rounded-lg border border-slate-200">
+                          <table className="w-full text-sm">
+                            <tbody className="divide-y divide-slate-100">
+                              <tr className="bg-white">
+                                <td className="px-4 py-3 font-medium text-slate-600">Quotation Subtotal</td>
+                                <td className="px-4 py-3 text-right font-bold text-slate-900">{fmt(quote.subtotal || 0)}</td>
+                              </tr>
+                              <tr className="bg-slate-50/40">
+                                <td className="px-4 py-3 font-medium text-slate-600">Tax ({quote.tax || 0}%)</td>
+                                <td className="px-4 py-3 text-right font-bold text-slate-900">{fmt(((quote.subtotal || 0) * (quote.tax || 0)) / 100)}</td>
+                              </tr>
+                              <tr className="bg-white">
+                                <td className="px-4 py-3 font-medium text-slate-600">Discount</td>
+                                <td className="px-4 py-3 text-right font-bold text-slate-900">-{fmt(quote.discount || 0)}</td>
+                              </tr>
+                              <tr className="bg-emerald-50">
+                                <td className="px-4 py-3 font-bold text-emerald-700">Invoice Total</td>
+                                <td className="px-4 py-3 text-right font-black text-emerald-700">{fmt(invoice.total)}</td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="w-full lg:w-[320px] flex-shrink-0 space-y-6 lg:sticky lg:top-6 z-20">
+                    <div className="bg-white rounded-lg border border-slate-200 p-6 shadow-sm">
+                      <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-5">Actions</h3>
+                      <div className="space-y-3">
+                        <button
+                          onClick={handleDownloadPreview}
+                          className="w-full h-12 border border-slate-200 bg-white text-slate-700 rounded-lg text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-slate-50 transition-all"
+                        >
+                          <Download size={14} /> Download PDF
+                        </button>
+                        {invoice.status !== "Paid" && (
+                          <button
+                            onClick={onMarkPaid}
+                            className="w-full h-12 bg-emerald-600 text-white rounded-lg text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-emerald-700 transition-all shadow-md shadow-emerald-100"
+                          >
+                            <CheckCircle2 size={14} /> Mark as Paid
+                          </button>
+                        )}
+                        {invoice.status === "Pending" && (
+                          <button
+                            onClick={onMarkOverdue}
+                            className="w-full h-12 border border-red-100 bg-white text-red-500 rounded-lg text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-red-50 transition-all"
+                          >
+                            <AlertCircle size={14} /> Mark Overdue
+                          </button>
+                        )}
                       </div>
                     </div>
-                    <div className="w-16 h-16 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center">
-                      <IndianRupee size={32} />
+
+                    <div className="bg-slate-900 rounded-lg p-6 text-white shadow-lg">
+                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Payable Amount</p>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <IndianRupee size={18} className="text-emerald-400" />
+                          <p className="text-3xl font-black tracking-tight">{fmt(invoice.total).replace("₹", "")}</p>
+                        </div>
+                      </div>
+                      {invoice.status === "Paid" ? (
+                        <p className="mt-3 text-xs font-bold text-emerald-400 uppercase tracking-wider">
+                          Settled on {fmtDate(invoice.updatedAt || invoice.createdAt)}
+                        </p>
+                      ) : (
+                        <p className="mt-3 text-xs font-semibold text-slate-300">
+                          Pending settlement. Keep status updated for finance visibility.
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
-
-                {invoice.status === "Paid" && (
-                  <div className="bg-emerald-50 rounded-lg p-4 flex items-center gap-3 text-emerald-700 font-bold text-xs uppercase tracking-widest border border-emerald-100">
-                    <CheckCircle2 size={18} />
-                    Full payment settled on {fmtDate(invoice.updatedAt || invoice.createdAt)}
-                  </div>
-                )}
               </div>
             ) : (
               /* Preview tab */
-              <div className="bg-white rounded-xl p-12 shadow-inner border border-slate-100 min-h-[600px]">
-                <div className="max-w-2xl mx-auto space-y-12">
-                   <div className="flex justify-between items-start border-b-2 border-slate-900 pb-8">
-                      <div>
-                        <h1 className="text-4xl font-black text-slate-900 tracking-tighter uppercase mb-1">Tax Invoice</h1>
-                        <p className="text-slate-400 font-bold text-sm tracking-widest">{invoice.invoiceNumber}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-2xl font-black text-indigo-600">BOPP CRM</p>
-                        <p className="text-xs text-slate-500 font-bold uppercase tracking-tighter">Premium Enterprise Solution</p>
-                      </div>
-                   </div>
+              <div className="bg-slate-100/70 h-[calc(100vh-260px)] min-h-[520px] max-h-[calc(92vh-190px)] rounded-xl border border-slate-200 overflow-y-scroll overflow-x-auto p-3">
+                <div className="w-full flex items-start justify-center">
+                  <div ref={previewPageRef} className="relative bg-white w-[794px] min-h-[1123px] shadow-[0_24px_56px_rgba(0,0,0,0.08)] ring-1 ring-slate-200/60 overflow-hidden">
+                    <div className="absolute top-0 left-0 h-[110px] w-[74%] bg-emerald-700 rounded-br-[72px]" />
+                    <div className="absolute top-[110px] left-0 h-[8px] w-[calc(74%-72px)] bg-orange-500 rounded-r-full" />
+                    <div className="absolute bottom-[46px] left-0 h-[7px] w-full bg-orange-500" />
+                    <div className="absolute bottom-0 left-0 right-0 h-[46px] bg-emerald-700" />
 
-                   <div className="grid grid-cols-2 gap-12">
-                      <div>
-                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Customer Details</p>
-                        <p className="text-xl font-bold text-slate-900">{invoice.leadName}</p>
-                        {lead?.company && <p className="text-sm text-slate-500 mt-1">{lead.company}</p>}
-                        {lead?.email && <p className="text-sm text-slate-500">{lead.email}</p>}
+                    <div className="relative z-10 px-10 pt-4 pb-3">
+                      <div className="flex items-start justify-between">
+                        <div className="text-white text-[11px] leading-[18px] font-semibold tracking-wide pt-0">
+                          <p className="uppercase font-bold tracking-wider">Manufacturers & Exporters</p>
+                          <p className="mt-1">• PP/HDPE Woven Sack Fabric & Bags</p>
+                          <p>• Multi Color Printed BOPP Laminated Woven Bags</p>
+                          <p>• FIBC / Jumbo Bag</p>
+                        </div>
+                        <div className="w-[170px] text-center pt-2">
+                          <div className="w-20 h-20 rounded-full bg-emerald-800 border-4 border-emerald-100 text-white flex items-center justify-center text-3xl font-black tracking-tight mx-auto overflow-hidden">
+                            {companyProfile?.logoUrl ? (
+                              <img src={companyProfile.logoUrl} alt={companyProfile.name || "Company Logo"} className="w-full h-full object-cover" />
+                            ) : (
+                              <span>{(companyProfile?.name || "B").trim().charAt(0).toUpperCase()}</span>
+                            )}
+                          </div>
+                          <p className="mt-2 text-emerald-700 text-[10px] tracking-[0.28em] font-bold uppercase leading-4 break-words">
+                            {companyProfile?.name || "BOPP PACKAGING LLP"}
+                          </p>
+                        </div>
                       </div>
-                      <div className="text-right">
-                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Invoice Dates</p>
-                        <p className="text-sm font-bold text-slate-900">Issued: {fmtDate(invoice.createdAt)}</p>
-                        <p className="text-sm text-slate-500">Terms: Due on Receipt</p>
-                      </div>
-                   </div>
+                    </div>
 
-                   <div className="pt-12">
-                      <div className="flex justify-between items-center py-6 border-b-2 border-slate-900 mb-8">
-                        <p className="text-sm font-black text-slate-900 uppercase">Description of Services</p>
-                        <p className="text-sm font-black text-slate-900 uppercase">Amount (INR)</p>
+                    <div className="relative z-10 px-10 pb-8 text-[13px] text-slate-800">
+                      <div className="mt-4 space-y-0.5 leading-5">
+                        <p className="text-[12px]">{fmtDate(invoice.createdAt) || "Date"}</p>
+                        <p>Invoice No: <span className="font-bold">{invoice.invoiceNumber}</span></p>
+                        <p>To,</p>
+                        <p className="font-bold uppercase">{previewMeta.previewClientName || lead?.company || lead?.name || invoice.leadName || "Client Company Name"}</p>
+                        <p className="font-semibold">{quote?.shippingAddress || lead?.companyAddress || "Office Address Line 1, City, State - ZIP"}</p>
+                        <p className="text-[12px]">Phone: {previewMeta.previewClientPhone || lead?.phone || "Contact Number"}</p>
+                        <p className="text-[12px]">Kind Attn.: {quote?.contactPerson || lead?.name || "Contact Person"}</p>
                       </div>
-                      <div className="flex justify-between items-center py-4">
-                        <p className="font-bold text-slate-900">Total Contract Value as per {quote?.quoteNumber || "Quotation"}</p>
-                        <p className="font-black text-slate-900 text-xl">{fmt(invoice.total)}</p>
-                      </div>
-                   </div>
 
-                   <div className="pt-24 flex justify-between items-end border-t border-slate-100">
-                      <div>
-                        <p className="text-xs font-bold text-slate-400 italic">This is a computer generated document.</p>
-                        <p className="text-xs font-bold text-slate-400 italic">No signature is required.</p>
+                      <p className="mt-6 leading-5 text-[13px]">
+                        This is with reference to our discussion regarding your requirement, we are pleased to submit our best offer for your approval.
+                      </p>
+
+                      <div className="mt-5 border border-slate-700" data-pdf-fit-table>
+                        <table className="w-full border-collapse text-[12px]">
+                          <thead>
+                            <tr className="bg-slate-50">
+                              <th className="border border-slate-700 px-2 py-1.5 text-center font-medium w-[30%]">DESCRIPTION</th>
+                              {previewColumns.map((_, idx) => (
+                                <th key={`col-head-${idx}`} className="border border-slate-700 px-2 py-1.5 text-center font-medium whitespace-nowrap">
+                                  OPTION {idx + 1}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr className="bg-slate-200">
+                              <td colSpan={previewColumns.length + 1} className="border border-slate-700 px-2 py-1.5 font-bold uppercase tracking-wide">
+                                Product Details
+                              </td>
+                            </tr>
+                            <tr>
+                              <td className="border border-slate-700 px-2 py-1 font-semibold bg-slate-50">Product Name</td>
+                              {previewColumns.map((item, idx) => (
+                                <td key={`name-${idx}`} className="border border-slate-700 px-2 py-1 text-center font-semibold uppercase">
+                                  {item.name || `Option ${idx + 1}`}
+                                </td>
+                              ))}
+                            </tr>
+                            <tr>
+                              <td className="border border-slate-700 px-2 py-1 font-semibold bg-slate-50">Quantity</td>
+                              {previewColumns.map((item, idx) => (
+                                <td key={`qty-${idx}`} className="border border-slate-700 px-2 py-1 text-center">
+                                  {item.quantity || 0}
+                                </td>
+                              ))}
+                            </tr>
+                            <tr>
+                              <td className="border border-slate-700 px-2 py-1 font-semibold bg-slate-50">Rate (INR)</td>
+                              {previewColumns.map((item, idx) => (
+                                <td key={`rate-${idx}`} className="border border-slate-700 px-2 py-1 text-center">
+                                  {fmt(item.price || 0)}
+                                </td>
+                              ))}
+                            </tr>
+                            <tr>
+                              <td className="border border-slate-700 px-2 py-1 font-semibold bg-slate-50">Amount</td>
+                              {previewColumns.map((item, idx) => (
+                                <td key={`amt-${idx}`} className="border border-slate-700 px-2 py-1 text-center font-semibold">
+                                  {fmt((item.quantity || 0) * (item.price || 0))}
+                                </td>
+                              ))}
+                            </tr>
+
+                            <tr className="bg-slate-200">
+                              <td colSpan={previewColumns.length + 1} className="border border-slate-700 px-2 py-1.5 font-bold uppercase tracking-wide">
+                                Technical Specifications
+                              </td>
+                            </tr>
+                            <tr>
+                              <td className="border border-slate-700 px-2 py-1 font-semibold bg-slate-50">Configuration / Variant</td>
+                              {previewColumns.map((item, idx) => (
+                                <td key={`spec-${idx}`} className="border border-slate-700 px-2 py-1 text-center">
+                                  {item.matched_variant_code || "Custom Config"}
+                                </td>
+                              ))}
+                            </tr>
+                            {previewCharacteristicKeys.length > 0 ? (
+                              previewCharacteristicKeys.map((key) => (
+                                <tr key={`char-${key}`}>
+                                  <td className="border border-slate-700 px-2 py-1 font-semibold bg-slate-50">{formatCharacteristicLabel(key)}</td>
+                                  {previewColumns.map((item, idx) => (
+                                    <td key={`char-${key}-${idx}`} className="border border-slate-700 px-2 py-1 text-center">
+                                      {item.characteristic_selections?.[key] || "—"}
+                                    </td>
+                                  ))}
+                                </tr>
+                              ))
+                            ) : (
+                              <tr>
+                                <td className="border border-slate-700 px-2 py-1 font-semibold bg-slate-50">General Note</td>
+                                {previewColumns.map((item, idx) => (
+                                  <td key={`desc-${idx}`} className="border border-slate-700 px-2 py-1 text-center">
+                                    <span className="whitespace-pre-line">{item.description || "As per approved artwork and technical parameters."}</span>
+                                  </td>
+                                ))}
+                              </tr>
+                            )}
+                          </tbody>
+                        </table>
                       </div>
-                      <div className="text-right">
-                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Grand Total Paid</p>
-                        <p className="text-3xl font-black text-indigo-600">{fmt(invoice.total)}</p>
+
+                      <div className="mt-5" data-pdf-fit-table>
+                        <p className="text-[13px] font-medium">TERMS & CONDITIONS:</p>
+                        <table className="w-full border-collapse text-[12px] border border-slate-700 mt-1">
+                          <tbody>
+                            <tr>
+                              <td className="border border-slate-700 px-2 py-1.5 w-[34%]">GST</td>
+                              <td className="border border-slate-700 px-2 py-1.5">{(quote?.tax || 0)}% {previewMeta.previewGstTerm || "will be levied extra on the above price."}</td>
+                            </tr>
+                            <tr>
+                              <td className="border border-slate-700 px-2 py-1.5">Shipping</td>
+                              <td className="border border-slate-700 px-2 py-1.5">{previewMeta.previewShippingTerm || "Transport cost included."}</td>
+                            </tr>
+                            <tr>
+                              <td className="border border-slate-700 px-2 py-1.5">Payment</td>
+                              <td className="border border-slate-700 px-2 py-1.5">{previewMeta.previewPaymentTerm || "100% advance payment against confirmed order."}</td>
+                            </tr>
+                            <tr>
+                              <td className="border border-slate-700 px-2 py-1.5">Delivery Schedule</td>
+                              <td className="border border-slate-700 px-2 py-1.5">{previewMeta.previewDeliveryTerm || ((quote?.validTo ?? quote?.valid_to) ? `On or before ${fmtDate(quote.validTo ?? quote.valid_to)}` : "30-35 days after artwork confirmation.")}</td>
+                            </tr>
+                          </tbody>
+                        </table>
                       </div>
-                   </div>
+
+                      <p className="mt-6 text-[13px] leading-5">
+                        {previewMeta.previewClosingNote || "We hope the above is in line with your requirement and request your confirmation to proceed further."}
+                      </p>
+
+                      <div className="mt-7 space-y-1 leading-6 text-[13px]">
+                        <p>Thanks & Regards,</p>
+                        <p>{previewMeta.previewForCompany || `For, ${headerCompanyName}`}</p>
+                        <p className="font-semibold">{quote?.contactPerson || "Authorized Signatory"}</p>
+                      </div>
+                    </div>
+
+                    <div className="relative z-10 text-center px-10 pb-20 pt-3 mt-auto">
+                      <p className="text-emerald-700 font-extrabold text-[30px] leading-none tracking-tight">
+                        {headerCompanyName}
+                      </p>
+                      <p className="text-[13px] text-slate-600 mt-2 leading-tight">
+                        {headerCompanyAddress}
+                      </p>
+                      <div className="mt-2 flex items-center justify-center gap-5 text-[12px] text-emerald-700 font-medium flex-wrap">
+                        {headerContactValues[0] && (
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full border border-orange-300 text-orange-500">
+                              <Phone size={12} />
+                            </span>
+                            <span>{headerContactValues[0]}</span>
+                          </span>
+                        )}
+                        {headerContactValues[1] && (
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full border border-orange-300 text-orange-500">
+                              <Mail size={12} />
+                            </span>
+                            <span>{headerContactValues[1]}</span>
+                          </span>
+                        )}
+                        {headerContactValues[2] && (
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full border border-orange-300 text-orange-500">
+                              <Globe size={12} />
+                            </span>
+                            <span>{headerContactValues[2]}</span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
           </div>
         </div>
       </div>
-      
-      <style dangerouslySetInnerHTML={{ __html: `
-        @keyframes scaleIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-        .scale-in-center { animation: scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
-      `}} />
-    </div>
+      </div>
+    </Modal>
   );
 }
 
@@ -558,3 +846,7 @@ function PagBtn({ onClick, disabled, active, children }) {
     </button>
   );
 }
+
+
+
+

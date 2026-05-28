@@ -591,14 +591,6 @@ function CampaignModal({
               <Trash2 size={14} strokeWidth={3} /> Archive Strategy
             </button>
           )}
-          {!selectedCampaign && (
-            <button
-              onClick={saveCampaign}
-              className="h-12 px-8 bg-indigo-600 text-white rounded-lg text-[10px] font-black uppercase tracking-[0.2em] shadow-md shadow-indigo-100 hover:bg-indigo-700 transition-all"
-            >
-              Launch Baseline
-            </button>
-          )}
         </div>
       }
     >

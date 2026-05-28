@@ -36,12 +36,27 @@ class CRMLead(Base):
     phone = Column(String(20))
     lead_status = Column(String(50))
     lead_source = Column(String(50))
+    campaign_id = Column(Integer, ForeignKey("campaigns.id"), nullable=True)
     type = Column(String(50))
     assigned_to = Column(String(100))
     description = Column(Text)
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
     is_active = Column(Boolean, default=True)
+
+class CRMCompanyProfile(Base):
+    __tablename__ = "company_profiles"
+    id = Column(Integer, primary_key=True)
+    name = Column(String(150), nullable=False)
+    address = Column(Text, nullable=True)
+    phone = Column(String(50), nullable=True)
+    email = Column(String(150), nullable=True)
+    website = Column(String(200), nullable=True)
+    logo_url = Column(Text, nullable=True)
+    is_active = Column(Boolean, default=True)
+    is_default = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
 
 class CRMQuotationItem(Base):
     __tablename__ = "quotation_items"
@@ -82,6 +97,8 @@ class CRMQuotation(Base):
     valid_from = Column(String(20), nullable=True)
     valid_to = Column(String(20), nullable=True)
     notes = Column(Text)
+    # Stores quotation preview customization fields as JSON text.
+    preview_meta = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
     is_active = Column(Boolean, default=True)

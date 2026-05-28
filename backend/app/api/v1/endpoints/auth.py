@@ -1065,7 +1065,13 @@ def delete_role(
 
     assigned_count = db.query(UserRole).filter(UserRole.role_id == role_id).count()
     if assigned_count > 0:
-        raise HTTPException(status_code=400, detail="Role is assigned to users. Reassign users before deleting.")
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                f"Delete blocked: this role is assigned to {assigned_count} user(s). "
+                "Reassign those users before deleting."
+            ),
+        )
 
     db.query(RolePermission).filter(RolePermission.role_id == role_id).delete()
     db.delete(role)

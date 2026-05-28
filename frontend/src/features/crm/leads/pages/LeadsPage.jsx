@@ -31,6 +31,7 @@ const ITEMS_PER_PAGE = 10;
 
 export default function LeadsPage() {
   const [leads, setLeads] = useState([]);
+  const [campaigns, setCampaigns] = useState([]);
   const [selectedLead, setSelectedLead] = useState(null);
   const [editLead, setEditLead] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
@@ -55,6 +56,7 @@ export default function LeadsPage() {
     companyAddress: "",
     pincode: "",
     leadSource: "",
+    campaignId: "",
     leadStatus: "New",
     assignedTo: "",
     type: "",
@@ -81,9 +83,13 @@ export default function LeadsPage() {
 
     (async () => {
       try {
-        const res = await api.get(API_URL, { signal: controller.signal });
+        const [leadsRes, campaignsRes] = await Promise.all([
+          api.get(API_URL, { signal: controller.signal }),
+          api.get("/api/campaigns", { signal: controller.signal })
+        ]);
         if (active) {
-          setLeads(res.data);
+          setLeads(leadsRes.data || []);
+          setCampaigns(campaignsRes.data || []);
         }
       } catch (err) {
         if (err.name !== 'CanceledError') {
@@ -227,6 +233,7 @@ export default function LeadsPage() {
         companyAddress: "",
         pincode: "",
         leadSource: "",
+        campaignId: "",
         leadStatus: "New",
         assignedTo: "",
         type: "",
@@ -327,9 +334,9 @@ export default function LeadsPage() {
                 setErrors({});
                 setShowAddModal(true);
               }}
-              className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-4 py-2 rounded-xl text-xs font-semibold shadow-lg shadow-purple-200 hover:shadow-md hover:scale-105 transition-all duration-200 flex items-center gap-2"
+              className="btn-primary inline-flex items-center gap-2"
             >
-              <Plus size={18} />
+              <Plus size={15} />
               Add Lead
             </button>
           </div>
@@ -609,6 +616,7 @@ export default function LeadsPage() {
         <AddLeadModal
           newLead={newLead}
           setNewLead={setNewLead}
+          campaigns={campaigns}
           addLead={addLead}
           setShowAddModal={setShowAddModal}
           errors={errors}
@@ -648,6 +656,7 @@ export default function LeadsPage() {
 function AddLeadModal({
   newLead,
   setNewLead,
+  campaigns,
   addLead,
   setShowAddModal,
   errors,
@@ -661,7 +670,7 @@ function AddLeadModal({
     <Modal
       isOpen={true}
       onClose={() => setShowAddModal(false)}
-      title="Create Lead Registry"
+      title="Create Lead"
       subtitle="Operational Sales Pipeline"
       size="lg"
     >
@@ -678,6 +687,23 @@ function AddLeadModal({
             <textarea rows={2} value={newLead.companyAddress || ""} onChange={(e) => setNewLead({ ...newLead, companyAddress: e.target.value })} className="w-full border border-slate-200 rounded-lg px-5 py-4 text-sm transition-all outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-slate-50/30" />
           </div>
           <SelectField label="Lead Source" field="leadSource" value={newLead.leadSource} onChange={(f, v) => setNewLead({ ...newLead, [f]: v })} options={leadSources} error={errors.leadSource} required />
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider">
+              Campaign
+            </label>
+            <select
+              value={newLead.campaignId || ""}
+              onChange={(e) => setNewLead({ ...newLead, campaignId: e.target.value })}
+              className="w-full border rounded-lg px-4 py-2.5 text-sm transition-all outline-none border-slate-200 focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+            >
+              <option value="">No Campaign</option>
+              {(campaigns || []).filter(c => c.is_active !== false).map(c => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
           <SelectField label="Lead Status" field="leadStatus" value={newLead.leadStatus} onChange={(f, v) => setNewLead({ ...newLead, [f]: v })} options={stages} error={errors.leadStatus} required />
           <SelectField label="Assigned To" field="assignedTo" value={newLead.assignedTo} onChange={(f, v) => setNewLead({ ...newLead, [f]: v })} options={teamMembers} error={errors.assignedTo} required />
           <SelectField label="Lead Type" field="type" value={newLead.type} onChange={(f, v) => setNewLead({ ...newLead, [f]: v })} options={leadTypes} error={errors.type} required />
@@ -730,7 +756,7 @@ function LeadDetailModal({
                 onClick={() => setIsEditing(true)}
                 className="btn-primary flex items-center gap-3 bg-slate-900 shadow-slate-200 hover:bg-slate-800"
               >
-                <Pencil size={14} strokeWidth={3} /> Modify Registry
+                <Pencil size={14} strokeWidth={3} /> Modify Lead
               </button>
               <button
                 onClick={() => deleteLead(selectedLead.id)}
@@ -773,7 +799,7 @@ function LeadDetailModal({
                   Primary Contact
                 </h3>
                 <div className="grid grid-cols-1 gap-6">
-                  <InfoItem icon={<Mail size={16} className="text-indigo-500" />} label="Email Registry" value={selectedLead.email} />
+                  <InfoItem icon={<Mail size={16} className="text-indigo-500" />} label="Email" value={selectedLead.email} />
                   <InfoItem icon={<Phone size={16} className="text-indigo-500" />} label="Voice Channel" value={selectedLead.phone} />
                   <InfoItem icon={<Briefcase size={16} className="text-indigo-500" />} label="Professional Role" value={selectedLead.jobTitle} />
                 </div>
@@ -810,9 +836,9 @@ function LeadDetailModal({
             <div className="bg-white border border-slate-200 rounded-xl p-8 shadow-sm max-w-2xl mx-auto">
               <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-6 border-b border-slate-100 pb-4">Activity Stream</h3>
               <div className="space-y-8">
-                <TimelineItem icon={<Plus size={16} />} text="Registry Entry Initialized" date={selectedLead.createdAt} />
+                <TimelineItem icon={<Plus size={16} />} text="Lead Created" date={selectedLead.createdAt} />
                 {selectedLead.updatedAt && (
-                  <TimelineItem icon={<Pencil size={16} />} text="Registry Parameters Modified" date={selectedLead.updatedAt} />
+                  <TimelineItem icon={<Pencil size={16} />} text="Lead Updated" date={selectedLead.updatedAt} />
                 )}
               </div>
             </div>
@@ -847,7 +873,7 @@ function LeadDetailModal({
     {isEditing && (
       <div className="pt-8 border-t border-slate-100 flex justify-end gap-3 mt-8">
         <button onClick={() => { setIsEditing(false); setEditLead({ ...selectedLead }); }} className="btn-secondary">Discard Changes</button>
-        <button onClick={updateLead} className="btn-primary">Commit Registry</button>
+        <button onClick={updateLead} className="btn-primary">Commit</button>
       </div>
     )}
   </div>

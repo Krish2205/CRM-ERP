@@ -46,7 +46,7 @@ from app.models.access_control import (
     UserRole,
 )
 from app.models.crm import (
-    CRMUser, CRMCampaign, CRMLead, CRMQuotation, CRMQuotationItem, CRMInvoice
+    CRMUser, CRMCampaign, CRMLead, CRMCompanyProfile, CRMQuotation, CRMQuotationItem, CRMInvoice
 )
 
 __all__ = [
@@ -89,6 +89,7 @@ __all__ = [
     "CRMUser",
     "CRMCampaign",
     "CRMLead",
+    "CRMCompanyProfile",
     "CRMQuotation",
     "CRMQuotationItem",
     "CRMInvoice"

@@ -5,7 +5,7 @@ API endpoints for managing global Characteristics and Characteristic Classes
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
-from sqlalchemy import and_
+from sqlalchemy import and_, or_
 
 from app.db.session import get_db
 from app.models.characteristics_v2 import (
@@ -15,6 +15,8 @@ from app.models.characteristics_v2 import (
     CharacteristicClassItem,
     CharacteristicDependencyRule
 )
+from app.models.material import Material, MaterialCharacteristicValue
+from app.models.bom_item import BOMItem
 from app.schemas.characteristics_v2 import (
     CharacteristicCreate,
     CharacteristicUpdate,
@@ -25,12 +27,20 @@ from app.schemas.characteristics_v2 import (
     CharacteristicClassUpdate,
     CharacteristicClassResponse,
     CharacteristicClassDetailResponse,
+    CharacteristicClassItemUpdate,
     CharacteristicDependencyRuleCreate,
     CharacteristicDependencyRuleUpdate,
     CharacteristicDependencyRuleResponse
 )
 
 router = APIRouter(prefix="/config", tags=["Characteristics Management"])
+
+
+def _build_linked_delete_message(entity_label: str, links: List[str]) -> str:
+    return (
+        f"Delete blocked: this {entity_label} is linked to {', '.join(links)}. "
+        "Remove or reassign those dependencies before deleting."
+    )
 
 
 # ============= CHARACTERISTICS CRUD =============
@@ -173,7 +183,47 @@ def delete_characteristic(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Characteristic with ID {characteristic_id} not found"
         )
-    
+
+    links: List[str] = []
+    value_count = db.query(GlobalCharacteristicValue).filter(
+        GlobalCharacteristicValue.characteristic_id == characteristic_id
+    ).count()
+    if value_count > 0:
+        links.append(f"{value_count} characteristic value(s)")
+
+    class_item_count = db.query(CharacteristicClassItem).filter(
+        CharacteristicClassItem.characteristic_id == characteristic_id
+    ).count()
+    if class_item_count > 0:
+        links.append(f"{class_item_count} class mapping(s)")
+
+    dependency_rule_count = db.query(CharacteristicDependencyRule).filter(
+        or_(
+            CharacteristicDependencyRule.source_characteristic_id == characteristic_id,
+            CharacteristicDependencyRule.target_characteristic_id == characteristic_id,
+        )
+    ).count()
+    if dependency_rule_count > 0:
+        links.append(f"{dependency_rule_count} dependency rule(s)")
+
+    material_assignment_count = db.query(MaterialCharacteristicValue).filter(
+        MaterialCharacteristicValue.characteristic_id == characteristic_id
+    ).count()
+    if material_assignment_count > 0:
+        links.append(f"{material_assignment_count} material assignment(s)")
+
+    bom_item_count = db.query(BOMItem).filter(
+        BOMItem.characteristic_id == characteristic_id
+    ).count()
+    if bom_item_count > 0:
+        links.append(f"{bom_item_count} BOM item rule(s)")
+
+    if links:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=_build_linked_delete_message("characteristic", links),
+        )
+
     db.delete(db_characteristic)
     db.commit()
 
@@ -268,7 +318,19 @@ def delete_characteristic_value(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Value with ID {value_id} not found"
         )
-    
+
+    material_assignment_count = db.query(MaterialCharacteristicValue).filter(
+        MaterialCharacteristicValue.value_id == value_id
+    ).count()
+    if material_assignment_count > 0:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=_build_linked_delete_message(
+                "characteristic value",
+                [f"{material_assignment_count} material assignment(s)"],
+            ),
+        )
+
     db.delete(db_value)
     db.commit()
 
@@ -405,7 +467,33 @@ def delete_characteristic_class(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Class with ID {class_id} not found"
         )
-    
+
+    links: List[str] = []
+
+    class_item_count = db.query(CharacteristicClassItem).filter(
+        CharacteristicClassItem.class_id == class_id
+    ).count()
+    if class_item_count > 0:
+        links.append(f"{class_item_count} characteristic mapping(s)")
+
+    dependency_rule_count = db.query(CharacteristicDependencyRule).filter(
+        CharacteristicDependencyRule.class_id == class_id
+    ).count()
+    if dependency_rule_count > 0:
+        links.append(f"{dependency_rule_count} dependency rule(s)")
+
+    linked_materials = db.query(Material).filter(
+        Material.characteristic_class_id == class_id
+    ).count()
+    if linked_materials > 0:
+        links.append(f"{linked_materials} material record(s)")
+
+    if links:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=_build_linked_delete_message("characteristic class", links),
+        )
+
     db.delete(db_class)
     db.commit()
 
@@ -496,9 +584,78 @@ def remove_characteristic_from_class(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Association not found"
         )
-    
+
+    links: List[str] = []
+    dependency_rule_count = db.query(CharacteristicDependencyRule).filter(
+        CharacteristicDependencyRule.class_id == class_id,
+        or_(
+            CharacteristicDependencyRule.source_characteristic_id == characteristic_id,
+            CharacteristicDependencyRule.target_characteristic_id == characteristic_id,
+        ),
+    ).count()
+    if dependency_rule_count > 0:
+        links.append(f"{dependency_rule_count} dependency rule(s)")
+
+    class_material_assignments = db.query(MaterialCharacteristicValue).join(
+        Material, Material.id == MaterialCharacteristicValue.material_id
+    ).filter(
+        Material.characteristic_class_id == class_id,
+        MaterialCharacteristicValue.characteristic_id == characteristic_id,
+    ).count()
+    if class_material_assignments > 0:
+        links.append(f"{class_material_assignments} material assignment(s)")
+
+    if links:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=_build_linked_delete_message("class-characteristic mapping", links),
+        )
+
     db.delete(db_item)
     db.commit()
+
+
+@router.put("/characteristic-classes/{class_id}/characteristics/{characteristic_id}", response_model=dict)
+def update_characteristic_in_class(
+    class_id: int,
+    characteristic_id: int,
+    payload: CharacteristicClassItemUpdate,
+    db: Session = Depends(get_db)
+):
+    """Update class-level characteristic settings (required/optional, sequence)."""
+    db_item = db.query(CharacteristicClassItem).filter(
+        and_(
+            CharacteristicClassItem.class_id == class_id,
+            CharacteristicClassItem.characteristic_id == characteristic_id
+        )
+    ).first()
+
+    if not db_item:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Association not found"
+        )
+
+    update_data = payload.dict(exclude_unset=True)
+    if not update_data:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No fields provided for update"
+        )
+
+    for key, value in update_data.items():
+        setattr(db_item, key, value)
+
+    db.commit()
+    db.refresh(db_item)
+
+    return {
+        "id": db_item.id,
+        "class_id": db_item.class_id,
+        "characteristic_id": db_item.characteristic_id,
+        "is_required": db_item.is_required,
+        "sequence": db_item.sequence
+    }
 
 
 def _validate_dependency_rule_payload(

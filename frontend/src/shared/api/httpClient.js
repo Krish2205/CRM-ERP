@@ -43,6 +43,11 @@ api.interceptors.response.use(
     return response;
   },
   (error) => {
+    // Ignore expected request cancellations (AbortController/route changes/tab switches).
+    if (error?.code === 'ERR_CANCELED' || error?.name === 'CanceledError') {
+      return Promise.reject(error);
+    }
+
     const normalized = parseError(error);
     error.normalized = normalized;
     error.message = normalized.message;

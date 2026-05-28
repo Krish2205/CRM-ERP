@@ -6,22 +6,28 @@ from io import BytesIO
 import json
 import traceback
 from uuid import uuid4
+from xml.sax.saxutils import escape as xml_escape
+import base64
+from pathlib import Path
+from urllib.parse import urlparse
 
 
-from fastapi import FastAPI, Request, Depends, HTTPException, status, Query, Body
+from fastapi import FastAPI, Request, Depends, HTTPException, status, Query, Body, UploadFile, File
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, FileResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from sqlalchemy import create_engine, Column, Integer, String, Float, Boolean, DateTime, Text, ForeignKey, event, func, or_, and_, inspect, text
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, Session, relationship
+from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash, check_password_hash
 
 # ReportLab for PDF generation
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import inch
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Image
 from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.enums import TA_RIGHT, TA_CENTER
@@ -41,7 +47,7 @@ from app.db.base import Base as ERPBase
 from app.api.v1.endpoints.api import api_router
 from app.models import (
     Material, BOMHeader, User as ERPUser, BOMSimple,
-    CRMUser, CRMCampaign, CRMLead, CRMQuotation, CRMQuotationItem, CRMInvoice,
+    CRMUser, CRMCampaign, CRMLead, CRMCompanyProfile, CRMQuotation, CRMQuotationItem, CRMInvoice,
     GlobalCharacteristic, MaterialCharacteristicValue,
     SuperBOM, SuperBOMComponent
 )
@@ -169,6 +175,20 @@ app = FastAPI(
     description="Unified Backend for Manufacturing ERP and CRM",
     version="3.0.0"
 )
+
+BACKEND_ROOT = Path(__file__).resolve().parent.parent
+UPLOADS_ROOT = BACKEND_ROOT / "uploads"
+COMPANY_LOGO_DIR = UPLOADS_ROOT / "company-logos"
+MAX_LOGO_SIZE_BYTES = 2 * 1024 * 1024
+ALLOWED_LOGO_MIME_TYPES = {
+    "image/png": ".png",
+    "image/jpeg": ".jpg",
+    "image/jpg": ".jpg",
+}
+
+UPLOADS_ROOT.mkdir(parents=True, exist_ok=True)
+COMPANY_LOGO_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=str(UPLOADS_ROOT)), name="uploads")
 
 # CORS configuration
 # Merge origins from appp.py and settings.ALLOWED_ORIGINS
@@ -328,6 +348,16 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     )
 
 
+@app.exception_handler(IntegrityError)
+async def integrity_error_handler(request: Request, exc: IntegrityError):
+    return _error_response(
+        request=request,
+        status_code=status.HTTP_409_CONFLICT,
+        message="Operation blocked: this record is linked to other data. Remove or reassign dependencies, then try again.",
+        code="conflict",
+    )
+
+
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception):
     try:
@@ -378,13 +408,65 @@ def generate_crm_quote_number(db: Session):
 
 def generate_crm_invoice_number(db: Session):
     year = datetime.datetime.utcnow().year
-    count = db.query(CRMInvoice).count() + 1
-    return f"INV-{year}-{str(count).zfill(4)}"
+    prefix = f"INV-{year}-"
+    rows = db.query(CRMInvoice.invoice_number).filter(
+        CRMInvoice.invoice_number.like(f"{prefix}%")
+    ).all()
+
+    max_seq = 0
+    for (invoice_number,) in rows:
+        if not invoice_number or not str(invoice_number).startswith(prefix):
+            continue
+        suffix = str(invoice_number)[len(prefix):]
+        if suffix.isdigit():
+            max_seq = max(max_seq, int(suffix))
+
+    return f"{prefix}{str(max_seq + 1).zfill(4)}"
 
 def generate_crm_bom_number(db: Session):
     year = datetime.datetime.utcnow().year
     count = db.query(BOMHeader).count() + 1
     return f"BOM-{year}-{str(count).zfill(4)}"
+
+PREVIEW_META_KEYS = [
+    "previewClientName",
+    "previewClientPhone",
+    "previewGstTerm",
+    "previewShippingTerm",
+    "previewPaymentTerm",
+    "previewDeliveryTerm",
+    "previewClosingNote",
+    "previewForCompany",
+    "previewFooterCompany",
+    "previewFooterAddress",
+    "previewFooterContact",
+]
+
+def _parse_preview_meta(raw_meta) -> dict:
+    if not raw_meta:
+        return {}
+    if isinstance(raw_meta, dict):
+        return raw_meta
+    if isinstance(raw_meta, str):
+        try:
+            parsed = json.loads(raw_meta)
+            return parsed if isinstance(parsed, dict) else {}
+        except Exception:
+            return {}
+    return {}
+
+def _extract_preview_meta_from_payload(payload: dict, existing_meta: Optional[dict] = None) -> dict:
+    merged = dict(existing_meta or {})
+
+    preview_meta = payload.get("previewMeta")
+    if isinstance(preview_meta, dict):
+        merged.update(preview_meta)
+
+    for key in PREVIEW_META_KEYS:
+        if key in payload:
+            merged[key] = payload.get(key)
+
+    return merged
 
 
 def ensure_user_security_columns():
@@ -410,6 +492,169 @@ def ensure_user_security_columns():
     with erp_engine.begin() as conn:
         for statement in migration_statements:
             conn.execute(text(statement))
+
+def ensure_lead_campaign_column():
+    inspector = inspect(erp_engine)
+    try:
+        lead_columns = {column["name"] for column in inspector.get_columns("leads")}
+    except Exception:
+        return
+
+    if "campaign_id" in lead_columns:
+        return
+
+    with erp_engine.begin() as conn:
+        conn.execute(text("ALTER TABLE leads ADD COLUMN campaign_id INTEGER"))
+
+
+def ensure_bom_item_characteristic_optional_column():
+    inspector = inspect(erp_engine)
+    try:
+        bom_item_columns = {column["name"] for column in inspector.get_columns("bom_items")}
+    except Exception:
+        return
+
+    if "characteristic_is_optional" in bom_item_columns:
+        return
+
+    with erp_engine.begin() as conn:
+        conn.execute(
+            text(
+                "ALTER TABLE bom_items ADD COLUMN characteristic_is_optional BOOLEAN NOT NULL DEFAULT 0"
+            )
+        )
+
+def ensure_quotation_preview_meta_column():
+    inspector = inspect(erp_engine)
+    try:
+        quotation_columns = {column["name"] for column in inspector.get_columns("quotations")}
+    except Exception:
+        return
+
+    if "preview_meta" in quotation_columns:
+        return
+
+    with erp_engine.begin() as conn:
+        conn.execute(text("ALTER TABLE quotations ADD COLUMN preview_meta TEXT"))
+
+def ensure_default_company_profile(db: Session):
+    profiles = db.query(CRMCompanyProfile).order_by(CRMCompanyProfile.id.asc()).all()
+    if not profiles:
+        db.add(CRMCompanyProfile(
+            name="Default Company",
+            address="Set your company address from Admin > Configuration > Company Profiles",
+            phone="",
+            email="",
+            website="",
+            logo_url="",
+            is_active=True,
+            is_default=True,
+        ))
+        db.commit()
+        return
+
+    default_profiles = [p for p in profiles if p.is_default]
+    if default_profiles:
+        return
+
+    profiles[0].is_default = True
+    db.commit()
+
+def get_global_company_profile(db: Session) -> Optional[CRMCompanyProfile]:
+    profile = db.query(CRMCompanyProfile).filter(CRMCompanyProfile.is_default == True).first()  # noqa: E712
+    if profile:
+        return profile
+    return db.query(CRMCompanyProfile).order_by(CRMCompanyProfile.id.asc()).first()
+
+def _is_http_url(value: str) -> bool:
+    lower = value.lower()
+    return lower.startswith("http://") or lower.startswith("https://")
+
+def _normalize_logo_storage_url(logo_url: Optional[str]) -> str:
+    if not logo_url or not isinstance(logo_url, str):
+        return ""
+
+    raw = logo_url.strip()
+    if not raw:
+        return ""
+    if raw.startswith("data:image"):
+        return raw
+    if _is_http_url(raw):
+        parsed_path = urlparse(raw).path
+        if parsed_path.startswith("/uploads/company-logos/"):
+            return parsed_path
+        return raw
+    return raw
+
+def _resolve_logo_file_path(logo_url: Optional[str]) -> Optional[Path]:
+    raw = _normalize_logo_storage_url(logo_url)
+    if not raw:
+        return None
+
+    if raw.startswith("data:image"):
+        return None
+
+    path_part = urlparse(raw).path if _is_http_url(raw) else raw
+    normalized = path_part.replace("\\", "/")
+    if not normalized.startswith("/uploads/company-logos/"):
+        return None
+
+    filename = os.path.basename(normalized)
+    if not filename:
+        return None
+
+    file_path = (COMPANY_LOGO_DIR / filename).resolve()
+    try:
+        file_path.relative_to(COMPANY_LOGO_DIR.resolve())
+    except ValueError:
+        return None
+
+    return file_path
+
+def _delete_logo_file_if_local(logo_url: Optional[str]):
+    file_path = _resolve_logo_file_path(logo_url)
+    if not file_path:
+        return
+    try:
+        if file_path.exists():
+            file_path.unlink()
+    except Exception:
+        # Never fail profile updates because cleanup could not complete.
+        pass
+
+def _to_public_asset_url(request: Request, asset_url: Optional[str]) -> Optional[str]:
+    if not asset_url or not isinstance(asset_url, str):
+        return asset_url
+
+    raw = asset_url.strip()
+    if not raw:
+        return ""
+    if _is_http_url(raw) or raw.startswith("data:image"):
+        return raw
+    if raw.startswith("/"):
+        return f"{str(request.base_url).rstrip('/')}{raw}"
+    return raw
+
+def build_logo_image(logo_url: Optional[str], max_size: float = 0.85 * inch):
+    if not logo_url or not isinstance(logo_url, str):
+        return None
+
+    try:
+        raw = logo_url.strip()
+        if raw.startswith("data:image"):
+            _, b64 = raw.split(",", 1)
+            image_bytes = base64.b64decode(b64)
+            image = Image(BytesIO(image_bytes))
+        else:
+            file_path = _resolve_logo_file_path(raw)
+            if not file_path or not file_path.exists():
+                return None
+            image = Image(str(file_path))
+        image._restrictSize(max_size, max_size)
+        image.hAlign = "RIGHT"
+        return image
+    except Exception:
+        return None
 
 # ==============================================================================
 # 5. CRM ENDPOINTS (FastAPI Conversion)
@@ -480,9 +725,21 @@ def update_campaign(id: int, data: dict = Body(...), db: Session = Depends(get_c
 def delete_campaign(id: int, permanent: bool = False, db: Session = Depends(get_crm_db)):
     c = db.query(CRMCampaign).get(id)
     if not c: raise HTTPException(404, "Campaign not found")
+
+    linked_quotes = db.query(CRMQuotation).filter(CRMQuotation.campaign_id == id).count()
+    linked_leads = db.query(CRMLead).filter(CRMLead.campaign_id == id).count()
+    if linked_quotes > 0 or linked_leads > 0:
+        links = []
+        if linked_quotes > 0:
+            links.append(f"{linked_quotes} quotation(s)")
+        if linked_leads > 0:
+            links.append(f"{linked_leads} lead(s)")
+        raise HTTPException(
+            409,
+            f"Delete blocked: this campaign is linked to {', '.join(links)}. Reassign or remove those links before deleting."
+        )
+
     if permanent:
-        # Unlink from quotations instead of deleting them (campaign is just a tag)
-        db.query(CRMQuotation).filter(CRMQuotation.campaign_id == id).update({"campaign_id": None})
         db.delete(c)
     else:
         c.is_active = False
@@ -497,6 +754,105 @@ def restore_campaign(id: int, db: Session = Depends(get_crm_db)):
     db.commit()
     return {"message": "Campaign restored"}
 
+# Global Company Profile
+@app.get("/api/company-profile")
+def get_company_profile(request: Request, db: Session = Depends(get_crm_db)):
+    profile = get_global_company_profile(db)
+    if not profile:
+        raise HTTPException(404, "Company profile not found")
+    return {
+        "id": profile.id,
+        "name": profile.name,
+        "address": profile.address,
+        "phone": profile.phone,
+        "email": profile.email,
+        "website": profile.website,
+        "logoUrl": _to_public_asset_url(request, profile.logo_url),
+        "createdAt": profile.created_at.isoformat() if profile.created_at else None,
+        "updatedAt": profile.updated_at.isoformat() if profile.updated_at else None,
+    }
+
+@app.post("/api/company-profile/logo")
+async def upload_company_logo(
+    request: Request,
+    logo: UploadFile = File(...),
+    db: Session = Depends(get_crm_db),
+):
+    content_type = (logo.content_type or "").lower().strip()
+    ext = ALLOWED_LOGO_MIME_TYPES.get(content_type)
+    if not ext:
+        raise HTTPException(400, "Only PNG or JPEG logo files are supported.")
+
+    file_bytes = await logo.read(MAX_LOGO_SIZE_BYTES + 1)
+    if not file_bytes:
+        raise HTTPException(400, "Uploaded logo file is empty.")
+    if len(file_bytes) > MAX_LOGO_SIZE_BYTES:
+        raise HTTPException(400, "Logo file is too large. Keep it under 2 MB.")
+
+    profile = get_global_company_profile(db)
+    if not profile:
+        profile = CRMCompanyProfile(
+            name="Default Company",
+            is_active=True,
+            is_default=True,
+        )
+        db.add(profile)
+        db.flush()
+
+    filename = f"company-logo-{uuid4().hex}{ext}"
+    file_path = COMPANY_LOGO_DIR / filename
+    with open(file_path, "wb") as f:
+        f.write(file_bytes)
+
+    _delete_logo_file_if_local(profile.logo_url)
+
+    stored_path = f"/uploads/company-logos/{filename}"
+    profile.logo_url = stored_path
+    profile.is_active = True
+    profile.is_default = True
+    db.query(CRMCompanyProfile).filter(CRMCompanyProfile.id != profile.id).update({"is_default": False})
+    db.commit()
+
+    return {
+        "message": "Logo uploaded successfully",
+        "logoUrl": _to_public_asset_url(request, stored_path),
+    }
+
+@app.put("/api/company-profile")
+def update_company_profile(data: dict = Body(...), db: Session = Depends(get_crm_db)):
+    profile = get_global_company_profile(db)
+    if not profile:
+        profile = CRMCompanyProfile(
+            name="Default Company",
+            is_active=True,
+            is_default=True,
+        )
+        db.add(profile)
+        db.flush()
+
+    if "name" in data:
+        name = str(data.get("name") or "").strip()
+        if not name:
+            raise HTTPException(400, "Company name is required")
+        profile.name = name
+
+    if "address" in data: profile.address = data.get("address")
+    if "phone" in data: profile.phone = data.get("phone")
+    if "email" in data: profile.email = data.get("email")
+    if "website" in data: profile.website = data.get("website")
+    if "logoUrl" in data:
+        new_logo_url = _normalize_logo_storage_url(data.get("logoUrl"))
+        existing_logo_url = _normalize_logo_storage_url(profile.logo_url)
+        if new_logo_url != existing_logo_url:
+            _delete_logo_file_if_local(profile.logo_url)
+        profile.logo_url = new_logo_url
+
+    profile.is_active = True
+    profile.is_default = True
+    db.query(CRMCompanyProfile).filter(CRMCompanyProfile.id != profile.id).update({"is_default": False})
+    db.commit()
+    return {"message": "Company profile updated", "id": profile.id}
+
 # Leads
 @app.get("/api/leads")
 def get_leads(db: Session = Depends(get_crm_db)):
@@ -505,18 +861,29 @@ def get_leads(db: Session = Depends(get_crm_db)):
         "id": l.id, "name": l.name, "jobTitle": l.job_title, "company": l.company,
         "companyAddress": l.company_address, "pincode": l.pincode,
         "email": l.email, "phone": l.phone, "leadStatus": l.lead_status,
-        "leadSource": l.lead_source, "type": l.type, "assignedTo": l.assigned_to,
+        "leadSource": l.lead_source, "campaignId": l.campaign_id,
+        "campaignName": (db.query(CRMCampaign).get(l.campaign_id).name if l.campaign_id else None),
+        "type": l.type, "assignedTo": l.assigned_to,
         "description": l.description, "createdAt": l.created_at.isoformat(),
         "updatedAt": l.updated_at.isoformat(), "is_active": l.is_active
     } for l in leads]
 
 @app.post("/api/leads")
 def add_lead(data: dict = Body(...), db: Session = Depends(get_crm_db)):
+    campaign_id = None
+    campaign_raw = data.get("campaignId")
+    if campaign_raw not in (None, ""):
+        try:
+            campaign_id = int(campaign_raw)
+        except Exception:
+            campaign_id = None
+
     l = CRMLead(
         name=data["name"], job_title=data.get("jobTitle"), company=data.get("company"),
         company_address=data.get("companyAddress"), pincode=data.get("pincode"),
         email=data.get("email"), phone=data.get("phone"), lead_status=data.get("leadStatus", "New"),
-        lead_source=data.get("leadSource"), type=data.get("type"), assigned_to=data.get("assignedTo"),
+        lead_source=data.get("leadSource"), campaign_id=campaign_id,
+        type=data.get("type"), assigned_to=data.get("assignedTo"),
         description=data.get("description")
     )
     db.add(l)
@@ -532,6 +899,15 @@ def update_lead(id: int, data: dict = Body(...), db: Session = Depends(get_crm_d
         if k == "jobTitle": key = "job_title"
         elif k == "leadStatus": key = "lead_status"
         elif k == "leadSource": key = "lead_source"
+        elif k == "campaignId":
+            key = "campaign_id"
+            if v in (None, ""):
+                v = None
+            else:
+                try:
+                    v = int(v)
+                except Exception:
+                    v = None
         elif k == "assignedTo": key = "assigned_to"
         elif k == "companyAddress": key = "company_address"
         if hasattr(l, key): setattr(l, key, v)
@@ -544,13 +920,14 @@ def delete_lead(id: int, permanent: bool = False, db: Session = Depends(get_crm_
     if not l:
         raise HTTPException(404, "Lead not found")
 
+    linked_quotes = db.query(CRMQuotation).filter(CRMQuotation.lead_id == id).count()
+    if linked_quotes > 0:
+        raise HTTPException(
+            409,
+            f"Delete blocked: this lead is linked to {linked_quotes} quotation(s). Remove or reassign those quotations before deleting."
+        )
+
     if permanent:
-        # Delete dependent quotation items, invoices, and quotations before deleting the lead
-        quotation_ids = [q.id for q in db.query(CRMQuotation.id).filter(CRMQuotation.lead_id == id).all()]
-        if quotation_ids:
-            db.query(CRMQuotationItem).filter(CRMQuotationItem.quotation_id.in_(quotation_ids)).delete(synchronize_session=False)
-            db.query(CRMInvoice).filter(CRMInvoice.quotation_id.in_(quotation_ids)).delete(synchronize_session=False)
-            db.query(CRMQuotation).filter(CRMQuotation.id.in_(quotation_ids)).delete(synchronize_session=False)
         db.delete(l)
     else:
         l.is_active = False
@@ -574,19 +951,33 @@ def get_quotations(db: Session = Depends(get_crm_db)):
     return res
 
 @app.get("/api/quotations/{id}")
-def get_single_quote(id: int, db: Session = Depends(get_crm_db)):
+def get_single_quote(id: int, request: Request, db: Session = Depends(get_crm_db)):
     q = db.query(CRMQuotation).get(id)
     if not q: raise HTTPException(404, "Quote not found")
     lead = db.query(CRMLead).get(q.lead_id)
     camp = db.query(CRMCampaign).get(q.campaign_id) if q.campaign_id else None
+    company_profile = get_global_company_profile(db)
+    preview_meta = _parse_preview_meta(q.preview_meta)
     return {
         "id": q.id, "quoteNumber": q.quote_number, "leadId": q.lead_id,
         "leadName": lead.name if lead else None, "campaignId": q.campaign_id,
+        "companyProfile": {
+            "id": company_profile.id,
+            "name": company_profile.name,
+            "address": company_profile.address,
+            "phone": company_profile.phone,
+            "email": company_profile.email,
+            "website": company_profile.website,
+            "logoUrl": _to_public_asset_url(request, company_profile.logo_url),
+            "is_default": company_profile.is_default,
+        } if company_profile else None,
         "campaignName": camp.name if camp else None, "status": q.status,
         "subtotal": q.subtotal, "tax": q.tax, "discount": q.discount, "total": q.total,
         "validFrom": q.valid_from, "validTo": q.valid_to, "notes": q.notes, "createdAt": q.created_at.isoformat(),
         "referenceNumber": q.reference_number,
         "shippingAddress": q.shipping_address, "contactPerson": q.contact_person,
+        "previewMeta": preview_meta,
+        **{key: preview_meta.get(key) for key in PREVIEW_META_KEYS},
         "items": [{
             "id": i.id, "name": i.name, "description": i.description,
             "quantity": i.quantity, "price": i.price, "total": i.total,
@@ -628,8 +1019,12 @@ def create_quote(data: dict = Body(...), db: Session = Depends(get_crm_db)):
         notes=data.get("notes") if data.get("notes") else None,
         reference_number=data.get("referenceNumber"),
         shipping_address=data.get("shippingAddress"),
-        contact_person=data.get("contactPerson")
+        contact_person=data.get("contactPerson"),
+        preview_meta=None
     )
+    preview_meta = _extract_preview_meta_from_payload(data)
+    if preview_meta:
+        q.preview_meta = json.dumps(preview_meta)
     subtotal = 0
     for item in data.get("items", []):
         qty = float(item.get("quantity", 0))
@@ -714,6 +1109,10 @@ def update_quote(id: int, data: dict = Body(...), db: Session = Depends(get_crm_
     if "referenceNumber" in data: q.reference_number = data["referenceNumber"]
     if "shippingAddress" in data: q.shipping_address = data["shippingAddress"]
     if "contactPerson" in data: q.contact_person = data["contactPerson"]
+
+    incoming_preview_meta = _extract_preview_meta_from_payload(data, _parse_preview_meta(q.preview_meta))
+    if "previewMeta" in data or any(key in data for key in PREVIEW_META_KEYS):
+        q.preview_meta = json.dumps(incoming_preview_meta) if incoming_preview_meta else None
     
     if "status" in data: q.status = data["status"]
     if "tax" in data: q.tax = float(data["tax"])
@@ -774,13 +1173,15 @@ def update_quote(id: int, data: dict = Body(...), db: Session = Depends(get_crm_
 def delete_quotation(id: int, permanent: bool = False, db: Session = Depends(get_crm_db)):
     q = db.query(CRMQuotation).get(id)
     if not q: raise HTTPException(404, "Quotation not found")
+
+    linked_invoice = db.query(CRMInvoice).filter(CRMInvoice.quotation_id == q.id).first()
+    if linked_invoice:
+        raise HTTPException(
+            409,
+            f"Delete blocked: this quotation is linked to invoice '{linked_invoice.invoice_number}'. Remove the linked invoice first."
+        )
+
     if permanent:
-        linked_invoice = db.query(CRMInvoice).filter(CRMInvoice.quotation_id == q.id).first()
-        if linked_invoice:
-            raise HTTPException(
-                400,
-                f"Quotation cannot be permanently deleted because it is linked to invoice '{linked_invoice.invoice_number}'. Archive it instead."
-            )
         db.delete(q)
     else:
         q.is_active = False
@@ -810,6 +1211,8 @@ def get_quote_pdf(id: int, db: Session = Depends(get_crm_db)):
     q = db.query(CRMQuotation).get(id)
     if not q: raise HTTPException(404, "Quote not found")
     lead = db.query(CRMLead).get(q.lead_id)
+    preview_meta = _parse_preview_meta(q.preview_meta)
+    company_profile = get_global_company_profile(db)
     
     buffer = BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=A4, topMargin=0.5*inch, bottomMargin=0.5*inch, leftMargin=0.75*inch, rightMargin=0.75*inch)
@@ -820,8 +1223,46 @@ def get_quote_pdf(id: int, db: Session = Depends(get_crm_db)):
     header_style = ParagraphStyle('Header', parent=styles['Heading2'], fontSize=14, textColor=colors.HexColor('#334155'), spaceAfter=12)
     
     # Main Document Header
-    elements.append(Paragraph("YOUR COMPANY NAME", title_style))
-    elements.append(Paragraph("123 Business Street, City, State 12345", styles['Normal']))
+    preview_for_company = str(preview_meta.get("previewForCompany") or "").replace("For,", "").strip()
+    header_company_name = (
+        preview_meta.get("previewFooterCompany")
+        or preview_for_company
+        or (company_profile.name if company_profile else None)
+        or "YOUR COMPANY NAME"
+    )
+    header_company_address = (
+        preview_meta.get("previewFooterAddress")
+        or (company_profile.address if company_profile else None)
+        or "Set company address in Admin > Configuration > Company Profiles"
+    )
+    header_contact_line = (
+        preview_meta.get("previewFooterContact")
+        or " | ".join([v for v in [
+            company_profile.phone if company_profile else None,
+            company_profile.email if company_profile else None,
+            company_profile.website if company_profile else None
+        ] if v]) 
+        or ""
+    )
+    logo_img = build_logo_image(company_profile.logo_url if company_profile else None)
+    header_text = [
+        Paragraph(xml_escape(str(header_company_name)), title_style),
+        Paragraph(xml_escape(str(header_company_address)), styles['Normal']),
+    ]
+    if header_contact_line:
+        header_text.append(Paragraph(xml_escape(str(header_contact_line)), styles['Normal']))
+
+    if logo_img:
+        header_table = Table([[header_text, logo_img]], colWidths=[(A4[0] - 1.5 * inch) - 1.2 * inch, 1.2 * inch])
+        header_table.setStyle(TableStyle([
+            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+            ('LEFTPADDING', (0, 0), (-1, -1), 0),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+            ('ALIGN', (1, 0), (1, 0), 'RIGHT'),
+        ]))
+        elements.append(header_table)
+    else:
+        elements.extend(header_text)
     elements.append(Spacer(1, 0.4*inch))
     
     # Grid for Top Section (Client Info and Commercial Terms)
@@ -829,12 +1270,19 @@ def get_quote_pdf(id: int, db: Session = Depends(get_crm_db)):
     
     # Left Column: Client Data
     client_paras = [Paragraph("CLIENT INFORMATION", header_style)]
+    preview_client_name = preview_meta.get("previewClientName")
+    preview_client_phone = preview_meta.get("previewClientPhone")
+    client_name = preview_client_name or (lead.company if lead and lead.company else (lead.name if lead else ""))
+    client_phone = preview_client_phone or (lead.phone if lead else None)
+    client_address = q.shipping_address or (lead.company_address if lead else None)
+
     if lead:
-        client_paras.append(Paragraph(f"<b>To:</b> {lead.name}", styles['Normal']))
-        if lead.company: client_paras.append(Paragraph(f"<b>Company:</b> {lead.company}", styles['Normal']))
-        if q.contact_person: client_paras.append(Paragraph(f"<b>Attn:</b> {q.contact_person}", styles['Normal']))
-        if lead.email: client_paras.append(Paragraph(f"<b>Email:</b> {lead.email}", styles['Normal']))
-        if lead.company_address: client_paras.append(Paragraph(f"<b>Address:</b> {lead.company_address}", styles['Normal']))
+        client_paras.append(Paragraph(f"<b>To:</b> {xml_escape(str(lead.name))}", styles['Normal']))
+        if client_name: client_paras.append(Paragraph(f"<b>Company:</b> {xml_escape(str(client_name))}", styles['Normal']))
+        if q.contact_person: client_paras.append(Paragraph(f"<b>Attn:</b> {xml_escape(str(q.contact_person))}", styles['Normal']))
+        if lead.email: client_paras.append(Paragraph(f"<b>Email:</b> {xml_escape(str(lead.email))}", styles['Normal']))
+        if client_phone: client_paras.append(Paragraph(f"<b>Phone:</b> {xml_escape(str(client_phone))}", styles['Normal']))
+        if client_address: client_paras.append(Paragraph(f"<b>Address:</b> {xml_escape(str(client_address))}", styles['Normal']))
     
     # Right Column: Quote Meta & Terms
     terms_paras = [Paragraph("QUOTATION DETAILS", header_style)]
@@ -843,6 +1291,10 @@ def get_quote_pdf(id: int, db: Session = Depends(get_crm_db)):
     if q.reference_number: terms_paras.append(Paragraph(f"<b>Ref:</b> {q.reference_number}", styles['Normal']))
     if q.valid_from: terms_paras.append(Paragraph(f"<b>Valid From:</b> {q.valid_from}", styles['Normal']))
     if q.valid_to: terms_paras.append(Paragraph(f"<b>Valid To:</b> {q.valid_to}", styles['Normal']))
+    terms_paras.append(Paragraph(f"<b>GST:</b> {q.tax}% {xml_escape(str(preview_meta.get('previewGstTerm') or 'will be levied extra on the above price.'))}", styles['Normal']))
+    terms_paras.append(Paragraph(f"<b>Shipping:</b> {xml_escape(str(preview_meta.get('previewShippingTerm') or 'Transport cost included.'))}", styles['Normal']))
+    terms_paras.append(Paragraph(f"<b>Payment:</b> {xml_escape(str(preview_meta.get('previewPaymentTerm') or '100% advance payment against confirmed order.'))}", styles['Normal']))
+    terms_paras.append(Paragraph(f"<b>Delivery:</b> {xml_escape(str(preview_meta.get('previewDeliveryTerm') or ((f'On or before {q.valid_to}') if q.valid_to else '30-35 days after artwork confirmation.')))}", styles['Normal']))
 
     # Layout Top Section as a Table
     top_table = Table([[client_paras, terms_paras]], colWidths=[col_width, col_width])
@@ -894,7 +1346,12 @@ def get_quote_pdf(id: int, db: Session = Depends(get_crm_db)):
     if q.notes:
         elements.append(Spacer(1, 0.4*inch))
         elements.append(Paragraph("TERMS & SPECIAL NOTES", header_style))
-        elements.append(Paragraph(q.notes, styles['Normal']))
+        elements.append(Paragraph(xml_escape(str(q.notes)), styles['Normal']))
+
+    preview_closing_note = preview_meta.get("previewClosingNote")
+    if preview_closing_note:
+        elements.append(Spacer(1, 0.2*inch))
+        elements.append(Paragraph(xml_escape(str(preview_closing_note)), styles['Normal']))
 
     doc.build(elements)
     pdf_out = buffer.getvalue()
@@ -904,11 +1361,47 @@ def get_quote_pdf(id: int, db: Session = Depends(get_crm_db)):
 @app.post("/api/quotations/{id}/convert")
 def convert_to_invoice(id: int, db: Session = Depends(get_crm_db)):
     q = db.query(CRMQuotation).get(id)
-    if not q or q.status != "Accepted": raise HTTPException(400, "Only accepted quotes can be converted")
-    inv = CRMInvoice(invoice_number=generate_crm_invoice_number(db), quotation_id=q.id, total=q.total)
-    db.add(inv)
-    db.commit()
-    return {"message": "Converted to invoice", "invoiceNumber": inv.invoice_number}
+    if not q:
+        raise HTTPException(404, "Quote not found")
+
+    quote_status = str(q.status or "").strip().lower()
+    if quote_status not in {"accepted", "approved"}:
+        raise HTTPException(400, "Only accepted quotes can be converted")
+
+    # Idempotent behavior: if already converted, return existing invoice instead of failing.
+    existing_invoice = db.query(CRMInvoice).filter(
+        CRMInvoice.quotation_id == q.id
+    ).order_by(CRMInvoice.created_at.desc()).first()
+    if existing_invoice:
+        return {
+            "message": "Invoice already exists for this quotation",
+            "invoiceNumber": existing_invoice.invoice_number,
+            "invoiceId": existing_invoice.id,
+            "alreadyExists": True
+        }
+
+    # Create invoice with retry-safe number generation.
+    for _ in range(3):
+        inv = CRMInvoice(
+            invoice_number=generate_crm_invoice_number(db),
+            quotation_id=q.id,
+            total=q.total
+        )
+        db.add(inv)
+        try:
+            db.commit()
+            db.refresh(inv)
+            return {
+                "message": "Converted to invoice",
+                "invoiceNumber": inv.invoice_number,
+                "invoiceId": inv.id,
+                "alreadyExists": False
+            }
+        except IntegrityError:
+            db.rollback()
+            continue
+
+    raise HTTPException(500, "Could not generate a unique invoice number. Please retry.")
 
 # Invoices
 @app.get("/api/invoices")
@@ -942,6 +1435,7 @@ def get_invoice_pdf(id: int, db: Session = Depends(get_crm_db)):
     q = db.query(CRMQuotation).get(inv.quotation_id)
     if not q: raise HTTPException(404, "Source quote not found")
     lead = db.query(CRMLead).get(q.lead_id)
+    company_profile = get_global_company_profile(db)
     
     buffer = BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=A4, topMargin=0.5*inch, bottomMargin=0.5*inch, leftMargin=0.75*inch, rightMargin=0.75*inch)
@@ -951,9 +1445,34 @@ def get_invoice_pdf(id: int, db: Session = Depends(get_crm_db)):
     title_style = ParagraphStyle('Title', parent=styles['Heading1'], fontSize=24, textColor=colors.HexColor('#10b981'), spaceAfter=30)
     header_style = ParagraphStyle('Header', parent=styles['Heading2'], fontSize=14, textColor=colors.HexColor('#334155'), spaceAfter=12)
     
+    invoice_company_name = company_profile.name if company_profile else "YOUR COMPANY NAME"
+    invoice_company_address = company_profile.address if company_profile and company_profile.address else "123 Business Street, City, State 12345"
+    invoice_company_contact = " | ".join([v for v in [
+        company_profile.phone if company_profile else None,
+        company_profile.email if company_profile else None,
+        company_profile.website if company_profile else None
+    ] if v])
+
     elements.append(Paragraph("TAX INVOICE", title_style))
-    elements.append(Paragraph("YOUR COMPANY NAME", styles['Heading3']))
-    elements.append(Paragraph("123 Business Street, City, State 12345", styles['Normal']))
+    logo_img = build_logo_image(company_profile.logo_url if company_profile else None)
+    invoice_header_text = [
+        Paragraph(xml_escape(str(invoice_company_name)), styles['Heading3']),
+        Paragraph(xml_escape(str(invoice_company_address)), styles['Normal']),
+    ]
+    if invoice_company_contact:
+        invoice_header_text.append(Paragraph(xml_escape(str(invoice_company_contact)), styles['Normal']))
+
+    if logo_img:
+        header_table = Table([[invoice_header_text, logo_img]], colWidths=[(A4[0] - 1.5 * inch) - 1.2 * inch, 1.2 * inch])
+        header_table.setStyle(TableStyle([
+            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+            ('LEFTPADDING', (0, 0), (-1, -1), 0),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+            ('ALIGN', (1, 0), (1, 0), 'RIGHT'),
+        ]))
+        elements.append(header_table)
+    else:
+        elements.extend(invoice_header_text)
     elements.append(Spacer(1, 0.4*inch))
     
     col_width = (A4[0] - 1.5*inch) / 2
@@ -1430,9 +1949,9 @@ def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm
             code_key = str(mcv.characteristic.code or "").strip().upper()
             name_key = str(mcv.characteristic.name or "").strip().upper()
             if code_key:
-                material_map[code_key] = value_norm
+                material_map.setdefault(code_key, set()).add(value_norm)
             if name_key:
-                material_map[name_key] = value_norm
+                material_map.setdefault(name_key, set()).add(value_norm)
 
         for selected_key, selected_value in selections.items():
             key_norm = str(selected_key).strip().upper()
@@ -1440,22 +1959,22 @@ def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm
             if not key_norm or not value_norm:
                 continue
 
-            material_value = material_map.get(key_norm)
-            if material_value is None:
+            material_values = material_map.get(key_norm)
+            if material_values is None:
                 gc = db.query(GlobalCharacteristic).filter(
                     or_(GlobalCharacteristic.code == selected_key, GlobalCharacteristic.name == selected_key)
                 ).first()
                 if gc:
                     code_alias = str(gc.code or "").strip().upper()
                     name_alias = str(gc.name or "").strip().upper()
-                    material_value = material_map.get(code_alias) or material_map.get(name_alias)
+                    material_values = material_map.get(code_alias) or material_map.get(name_alias)
 
-            if material_value is None:
+            if material_values is None:
                 if require_selected_keys_present:
                     return False
                 continue
 
-            if material_value != value_norm:
+            if value_norm not in material_values:
                 return False
 
         return True
@@ -1536,10 +2055,7 @@ def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm
         filtered_items = []
         for item in all_items:
             is_component = _is_component_item(item)
-            is_required_component = is_component and (not bool(getattr(item, "is_optional", False)))
-
-            # Required components must always be present irrespective of user selections.
-            if is_required_component:
+            if not is_component:
                 filtered_items.append(item)
                 continue
 
@@ -1551,18 +2067,19 @@ def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm
                     if gc_code in selections:
                         target_val = selections[gc_code]
                         if item.material:
+                            characteristic_rule_optional = bool(getattr(item, "characteristic_is_optional", False))
                             if not material_matches_selections(
                                 item.material,
                                 {gc_code: target_val},
                                 db,
                                 require_selected_keys_present=True
-                            ):
+                            ) and not characteristic_rule_optional:
                                 continue 
             
             # 2. General compatibility
             if item.material and not material_matches_selections(item.material, selections, db):
                 continue
-                
+                 
             filtered_items.append(item)
 
         _validate_required_assemblies_have_selected_components(
@@ -1585,7 +2102,8 @@ def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm
                     "unit_cost": c.unit_cost or (c.material.standard_cost if c.material else 0) or 0,
                     "notes": c.engineering_notes, "is_optional": c.is_optional,
                     "characteristic_value": c.characteristic_value,
-                    "characteristic_code": c.characteristic_code
+                    "characteristic_code": c.characteristic_code,
+                    "characteristic_is_optional": bool(getattr(c, "characteristic_is_optional", False))
                 } for c in filtered_items
             ],
             "matched_variant": None,
@@ -1730,26 +2248,17 @@ def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm
     
     all_comps = query.order_by(BOMComponent.sequence).all()
     
-    # If a variant is identified, trust variant-specific component mapping and
-    # don't over-filter by material characteristic equality (optional selections
-    # like mesh/thickness can otherwise remove valid components).
-    if matched_variant:
-        res_comps = all_comps
-    else:
-        filtered_comps = []
-        for c in all_comps:
-            if c.is_assembly:
-                filtered_comps.append(c)
-                continue
-
-            if not c.is_optional:
-                filtered_comps.append(c)
-                continue
-
-            if not material_matches_selections(c.component, selections, db):
-                continue
+    # Always honor user selections for components when provided, even if items are marked required.
+    filtered_comps = []
+    for c in all_comps:
+        if c.is_assembly:
             filtered_comps.append(c)
-        res_comps = filtered_comps
+            continue
+
+        if selections and not material_matches_selections(c.component, selections, db):
+            continue
+        filtered_comps.append(c)
+    res_comps = filtered_comps
 
     _validate_required_assemblies_have_selected_components(
         all_items=all_comps,
@@ -1786,13 +2295,13 @@ def get_quotation_boms(db: Session = Depends(get_crm_db)):
     # 1. Fetch from BOMHeader (Standard ERP)
     boms_header = db.query(BOMHeader).filter(
         BOMHeader.is_active == True,
-        BOMHeader.status != "Inactive"
+        BOMHeader.status == "Active"
     ).all()
     
     # 2. Fetch from BOMSimple (Hierarchical BOMs)
     boms_simple = db.query(BOMSimple).filter(
         BOMSimple.is_active == True,
-        BOMSimple.status != "Inactive"
+        BOMSimple.status == "Active"
     ).all()
     
     # 3. Fetch from SuperBOM (Rule-based Hierarchical BOMs)
@@ -1874,6 +2383,9 @@ def startup():
     
     ERPBase.metadata.create_all(bind=erp_engine)
     ensure_user_security_columns()
+    ensure_lead_campaign_column()
+    ensure_bom_item_characteristic_optional_column()
+    ensure_quotation_preview_meta_column()
     print("[SUCCESS] Integrated database tables ready!")
     
     # 2. Setup Default Users (ERP)
@@ -1912,6 +2424,7 @@ def startup():
     # 3. Setup Default Users (CRM)
     db_crm = ERPSessionLocal()
     try:
+        ensure_default_company_profile(db_crm)
         if not db_crm.query(CRMUser).filter(CRMUser.email == "admin@test.com").first():
             print("[AUTH] Creating default CRM admin...")
             user = CRMUser(email="admin@test.com", password=generate_password_hash("admin123"))

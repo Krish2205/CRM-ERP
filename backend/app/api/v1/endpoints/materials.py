@@ -58,11 +58,15 @@ def create_material(
         
         # Handle characteristic assignments
         if material.characteristic_assignments:
-            unique_assignments = {}
+            seen_pairs = set()
             for assignment in material.characteristic_assignments:
-                unique_assignments[assignment.characteristic_id] = assignment.value_id
+                characteristic_id = assignment.characteristic_id
+                value_id = assignment.value_id
+                pair = (characteristic_id, value_id)
+                if pair in seen_pairs:
+                    continue
+                seen_pairs.add(pair)
 
-            for characteristic_id, value_id in unique_assignments.items():
                 characteristic = db.query(GlobalCharacteristic).filter(
                     GlobalCharacteristic.id == characteristic_id,
                     GlobalCharacteristic.is_active == True
@@ -137,12 +141,16 @@ def update_material(
         db.query(MaterialCharacteristicValue).filter(
             MaterialCharacteristicValue.material_id == material_id
         ).delete()
-        
-        unique_assignments = {}
-        for assignment in material_update.characteristic_assignments:
-            unique_assignments[assignment.characteristic_id] = assignment.value_id
 
-        for characteristic_id, value_id in unique_assignments.items():
+        seen_pairs = set()
+        for assignment in material_update.characteristic_assignments:
+            characteristic_id = assignment.characteristic_id
+            value_id = assignment.value_id
+            pair = (characteristic_id, value_id)
+            if pair in seen_pairs:
+                continue
+            seen_pairs.add(pair)
+
             characteristic = db.query(GlobalCharacteristic).filter(
                 GlobalCharacteristic.id == characteristic_id,
                 GlobalCharacteristic.is_active == True
@@ -189,82 +197,77 @@ def delete_material(
     db_material = db.query(Material).filter(Material.id == material_id).first()
     if not db_material:
         raise HTTPException(status_code=404, detail="Material not found")
-    
+
+    # Check dependencies for both archive and permanent delete operations.
+    dependencies = []
+    try:
+        # Standard BOMs
+        active_boms = db.query(BOMHeader).filter(BOMHeader.material_id == material_id, BOMHeader.is_active == True).count()
+        archived_boms = db.query(BOMHeader).filter(BOMHeader.material_id == material_id, BOMHeader.is_active == False).count()
+        if active_boms > 0: dependencies.append(f"{active_boms} active BOM(s)")
+        if archived_boms > 0: dependencies.append(f"{archived_boms} archived BOM(s)")
+    except Exception:
+        pass
+
+    try:
+        # Simple/Hierarchical BOMs
+        active_simple_boms = db.query(BOMSimple).filter(BOMSimple.finished_good_id == material_id, BOMSimple.is_active == True).count()
+        archived_simple_boms = db.query(BOMSimple).filter(BOMSimple.finished_good_id == material_id, BOMSimple.is_active == False).count()
+        if active_simple_boms > 0: dependencies.append(f"{active_simple_boms} active hierarchical BOM(s)")
+        if archived_simple_boms > 0: dependencies.append(f"{archived_simple_boms} archived hierarchical BOM(s)")
+    except Exception:
+        pass
+
+    try:
+        # BOM Components (where used as a part)
+        bom_usage = db.query(BOMComponent).filter(BOMComponent.component_id == material_id).count()
+        simple_bom_usage = db.query(BOMItem).filter(BOMItem.material_id == material_id).count()
+        if bom_usage > 0 or simple_bom_usage > 0:
+            dependencies.append(f"usage in {bom_usage + simple_bom_usage} BOM component(s)")
+    except Exception:
+        pass
+
+    try:
+        # CRM Quotations
+        quotation_usage = db.query(CRMQuotationItem).filter(CRMQuotationItem.material_id == material_id).count()
+        if quotation_usage > 0:
+            dependencies.append(f"link in {quotation_usage} quotation item(s)")
+    except Exception:
+        pass
+
+    try:
+        # BOM Substitutes and Alternates
+        sub_usage = db.query(BOMSubstitute).filter(BOMSubstitute.substitute_material_id == material_id).count()
+        alt_usage = db.query(BOMAlternate).filter(BOMAlternate.alternate_material_id == material_id).count()
+        if sub_usage > 0: dependencies.append(f"usage as {sub_usage} BOM substitute(s)")
+        if alt_usage > 0: dependencies.append(f"link in {alt_usage} alternate BOM(s)")
+    except Exception:
+        pass
+
+    try:
+        # Production
+        prod_orders = db.query(ProductionOrder).filter(ProductionOrder.material_id == material_id).count()
+        wip_entries = db.query(WIPInventory).filter(WIPInventory.material_id == material_id).count()
+        if prod_orders > 0: dependencies.append(f"{prod_orders} production order(s)")
+        if wip_entries > 0: dependencies.append(f"{wip_entries} WIP inventory record(s)")
+    except Exception:
+        pass
+
+    if dependencies:
+        dep_str = ", ".join(dependencies)
+        raise HTTPException(
+            status_code=409,
+            detail=f"Delete blocked: this material is linked to {dep_str}. Remove or reassign those dependencies before deleting."
+        )
+
     if permanent:
-        # Check for dependencies to provide a better error message
-        dependencies = []
-        try:
-            # Standard BOMs
-            active_boms = db.query(BOMHeader).filter(BOMHeader.material_id == material_id, BOMHeader.is_active == True).count()
-            archived_boms = db.query(BOMHeader).filter(BOMHeader.material_id == material_id, BOMHeader.is_active == False).count()
-            if active_boms > 0: dependencies.append(f"{active_boms} active BOM(s)")
-            if archived_boms > 0: dependencies.append(f"{archived_boms} archived BOM(s)")
-        except Exception:
-            pass # Table might not exist
-            
-        try:
-            # Simple/Hierarchical BOMs
-            active_simple_boms = db.query(BOMSimple).filter(BOMSimple.finished_good_id == material_id, BOMSimple.is_active == True).count()
-            archived_simple_boms = db.query(BOMSimple).filter(BOMSimple.finished_good_id == material_id, BOMSimple.is_active == False).count()
-            if active_simple_boms > 0: dependencies.append(f"{active_simple_boms} active Hierarchical BOM(s)")
-            if archived_simple_boms > 0: dependencies.append(f"{archived_simple_boms} archived Hierarchical BOM(s)")
-        except Exception:
-            pass
-
-        try:
-            # BOM Components (where used as a part)
-            bom_usage = db.query(BOMComponent).filter(BOMComponent.component_id == material_id).count()
-            simple_bom_usage = db.query(BOMItem).filter(BOMItem.material_id == material_id).count()
-            if bom_usage > 0 or simple_bom_usage > 0: dependencies.append(f"usage in {bom_usage + simple_bom_usage} BOM component(s)")
-        except Exception:
-            pass
-
-        try:
-            # CRM Quotations
-            quotation_usage = db.query(CRMQuotationItem).filter(CRMQuotationItem.material_id == material_id).count()
-            if quotation_usage > 0: dependencies.append(f"link in {quotation_usage} Quotation item(s)")
-        except Exception:
-            pass
-            
-        try:
-            # BOM Substitutes and Alternates
-            sub_usage = db.query(BOMSubstitute).filter(BOMSubstitute.substitute_id == material_id).count()
-            alt_usage = db.query(BOMAlternate).filter(BOMAlternate.material_id == material_id).count()
-            if sub_usage > 0: dependencies.append(f"usage as {sub_usage} BOM substitute(s)")
-            if alt_usage > 0: dependencies.append(f"link in {alt_usage} Alternate BOM(s)")
-        except Exception:
-            pass
-
-        try:
-            # Production
-            prod_orders = db.query(ProductionOrder).filter(ProductionOrder.material_id == material_id).count()
-            wip_entries = db.query(WIPInventory).filter(WIPInventory.material_id == material_id).count()
-            if prod_orders > 0: dependencies.append(f"{prod_orders} Production Order(s)")
-            if wip_entries > 0: dependencies.append(f"{wip_entries} WIP Inventory record(s)")
-        except Exception:
-            pass # Tables likely don't exist yet
-
-        if dependencies:
-            dep_str = ", ".join(dependencies)
-            raise HTTPException(
-                status_code=400, 
-                detail=f"System Integrity Constraint: This SKU cannot be purged because it is linked to: {dep_str}. Even 'archived' records block permanent deletion to preserve history. Please permanently delete these records first or use 'Archive' for this material."
-            )
-
-        try:
-            db.delete(db_material)
-            db.commit()
-            return {"message": "Material purged from registry"}
-        except Exception as e:
-            db.rollback()
-            raise HTTPException(
-                status_code=400, 
-                detail=f"System Integrity Constraint: The database rejected the deletion. There may be hidden technical links or production logs preventing removal. Error: {str(e)}"
-            )
-    else:
-        db_material.is_active = False
+        db.delete(db_material)
         db.commit()
-        return {"message": "Material archived successfully"}
+        return {"message": "Material deleted permanently"}
+
+    db_material.is_active = False
+    db.commit()
+    return {"message": "Material archived successfully"}
 
 @router.patch("/{material_id}/restore")
 def restore_material(
@@ -323,17 +326,15 @@ def add_material_characteristic_value(
     if not value:
         raise HTTPException(status_code=404, detail="Characteristic value not found")
     
-    # Check if this characteristic already exists for the material
+    # Check if this characteristic-value pair already exists for the material
     existing = db.query(MaterialCharacteristicValue).filter(
         MaterialCharacteristicValue.material_id == material_id,
-        MaterialCharacteristicValue.characteristic_id == char_value.characteristic_id
+        MaterialCharacteristicValue.characteristic_id == char_value.characteristic_id,
+        MaterialCharacteristicValue.value_id == char_value.value_id
     ).first()
     
     if existing:
-        # Update the existing value
-        existing.value_id = char_value.value_id
-        db.commit()
-        db.refresh(existing)
+        # Idempotent request, just return the existing assignment.
         return existing
     else:
         # Create new characteristic value assignment
@@ -361,16 +362,15 @@ def remove_material_characteristic(
     if not material:
         raise HTTPException(status_code=404, detail="Material not found")
     
-    # Find and delete the characteristic value assignment
-    char_value = db.query(MaterialCharacteristicValue).filter(
+    # Remove all assigned values for this characteristic
+    deleted_count = db.query(MaterialCharacteristicValue).filter(
         MaterialCharacteristicValue.material_id == material_id,
         MaterialCharacteristicValue.characteristic_id == characteristic_id
-    ).first()
-    
-    if not char_value:
+    ).delete(synchronize_session=False)
+
+    if deleted_count == 0:
         raise HTTPException(status_code=404, detail="Characteristic not assigned to this material")
-    
-    db.delete(char_value)
+
     db.commit()
     
-    return {"message": "Characteristic removed from material"}
+    return {"message": f"Removed {deleted_count} value assignment(s) from characteristic"}

@@ -87,6 +87,11 @@ class CharacteristicClassItemBase(BaseModel):
     is_required: bool = False
 
 
+class CharacteristicClassItemUpdate(BaseModel):
+    sequence: Optional[int] = None
+    is_required: Optional[bool] = None
+
+
 class CharacteristicClassItemResponse(BaseModel):
     id: int
     class_id: int

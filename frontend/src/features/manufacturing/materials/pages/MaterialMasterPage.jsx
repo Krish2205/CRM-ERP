@@ -65,7 +65,7 @@ export default function MaterialMasterPage() {
 
   const handleDelete = async (materialId, permanent = false) => {
     const msg = permanent 
-      ? "Permanently purge this SKU? This will remove all associated registry data and is irreversible."
+      ? "Permanently purge this material? This will remove all associated registry data and is irreversible."
       : "Archive this material? It will be hidden from configuration flows but preserved in history.";
     if (!(await confirmAction(msg))) return;
     try {
@@ -103,7 +103,7 @@ export default function MaterialMasterPage() {
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
               <input
                 type="text"
-                placeholder="SKU, Name, Category..."
+                placeholder="Material, Name, Category..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-9 pr-4 h-10 bg-white border border-slate-200 rounded-xl text-xs font-medium focus:ring-4 focus:ring-indigo-50 focus:border-indigo-200 outline-none w-72 transition-all shadow-sm"
@@ -114,7 +114,7 @@ export default function MaterialMasterPage() {
               className="h-10 px-5 bg-indigo-600 text-white rounded-xl text-[11px] font-bold uppercase tracking-wider hover:bg-indigo-700 active:scale-95 transition-all flex items-center gap-2 shadow-lg shadow-indigo-100"
             >
               <Plus size={16} strokeWidth={3} />
-              Register SKU
+              Register Material
             </button>
           </div>
         </div>
@@ -159,7 +159,7 @@ export default function MaterialMasterPage() {
             <table className="w-full text-left border-collapse table-fixed">
               <thead className="sticky top-0 bg-white shadow-[0_1px_0_rgba(0,0,0,0.03)] z-10">
                 <tr>
-                  <th className="w-[12%] px-8 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">SKU Node</th>
+                  <th className="w-[12%] px-8 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Material Code</th>
                   <th className="w-[30%] px-8 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Nomenclature</th>
                   <th className="w-[10%] px-8 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] text-center">Type</th>
                   <th className="w-[12%] px-8 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] text-right">Standard Value</th>
@@ -232,7 +232,7 @@ export default function MaterialMasterPage() {
                             onClick={() => { setSelectedMaterial(material); setShowEditModal(true); }} 
                             disabled={!material.is_active}
                             className="w-8 h-8 flex items-center justify-center bg-indigo-50/50 text-indigo-500 hover:bg-indigo-600 hover:text-white rounded-lg transition-all duration-300 shadow-sm shadow-indigo-100 hover:shadow-indigo-200 group/btn disabled:opacity-30" 
-                            title="Edit SKU"
+                            title="Edit Material"
                           >
                             <Edit2 size={12} strokeWidth={2.5} className="transition-transform group-hover/btn:scale-110" />
                           </button>
@@ -241,7 +241,7 @@ export default function MaterialMasterPage() {
                             <button 
                               onClick={() => handleDelete(material.id, false)} 
                               className="w-8 h-8 flex items-center justify-center bg-slate-50 text-slate-500 hover:bg-slate-900 hover:text-white rounded-lg transition-all duration-300 shadow-sm group/arc" 
-                              title="Archive SKU"
+                              title="Archive Material"
                             >
                               <Archive size={12} strokeWidth={2.5} className="transition-transform group-hover/arc:scale-110" />
                             </button>
@@ -249,7 +249,7 @@ export default function MaterialMasterPage() {
                             <button 
                               onClick={() => handleRestore(material.id)} 
                               className="w-8 h-8 flex items-center justify-center bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white rounded-lg transition-all duration-300 shadow-sm group/res" 
-                              title="Recover SKU"
+                              title="Recover Material"
                             >
                               <RotateCcw size={12} strokeWidth={2.5} className="transition-transform group-hover/res:scale-110" />
                             </button>
@@ -351,14 +351,15 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
         onSubmit={(e) => { 
           e.preventDefault(); 
           const cleanAssignments = [];
-          const seen = new Set();
+          const seenPairs = new Set();
 
           for (const assignment of formData.characteristic_assignments || []) {
             const characteristicId = Number(assignment.characteristic_id);
             const valueId = Number(assignment.value_id);
             if (!characteristicId || !valueId) continue;
-            if (seen.has(characteristicId)) continue;
-            seen.add(characteristicId);
+            const pairKey = `${characteristicId}:${valueId}`;
+            if (seenPairs.has(pairKey)) continue;
+            seenPairs.add(pairKey);
             cleanAssignments.push({
               characteristic_id: characteristicId,
               value_id: valueId
@@ -383,7 +384,7 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
               onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
               className="input-field font-black"
               required
-              placeholder="SKU-XXXXX"
+              placeholder="MAT-XXXXX"
               disabled={!!initialData}
             />
           </div>
@@ -415,14 +416,6 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
             
             <div className="space-y-4">
               {formData.characteristic_assignments.map((assignment, index) => {
-                const selectedIds = new Set(
-                  formData.characteristic_assignments
-                    .map((a, i) => (i === index ? null : Number(a.characteristic_id)))
-                    .filter(Boolean)
-                );
-                const characteristicOptions = availableCharacteristics.filter(
-                  char => !selectedIds.has(char.id) || char.id === Number(assignment.characteristic_id)
-                );
                 const selectedCharacteristic = availableCharacteristics.find(
                   c => c.id === Number(assignment.characteristic_id)
                 );
@@ -439,7 +432,7 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
                         className="input-field bg-white shadow-sm"
                       >
                         <option value="">SELECT CHARACTERISTIC...</option>
-                        {characteristicOptions.map(char => (
+                        {availableCharacteristics.map(char => (
                           <option key={char.id} value={char.id}>
                             {char.code} - {char.name}
                           </option>
@@ -555,7 +548,7 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
         <div className="flex gap-4 pt-6">
           <button type="button" onClick={onClose} className="btn-secondary flex-1">Dismiss</button>
           <button type="submit" className="btn-primary flex-1">
-            {initialData ? 'Sync changes' : 'Initialize SKU'}
+            {initialData ? 'Sync changes' : 'Initialize Material'}
           </button>
         </div>
       </form>

@@ -4,6 +4,8 @@ from typing import List, Optional
 from app.db.session import get_db
 from app.core.security import get_current_user
 from app.services.bom_item_service import BOMItemService
+from app.models import CRMQuotationItem, BOMItem
+from app.models.bom_item import BOMItemAlternate, BOMItemSubstitute
 from app.schemas.bom_item import (
     BOMSimpleCreate, BOMSimpleUpdate, BOMSimpleResponse, BOMSimpleDetailResponse,
     BOMItemAssemblyCreate, BOMItemComponentCreate, BOMItemUpdate,
@@ -94,6 +96,20 @@ def delete_bom(
 ):
     """Delete a BOM (soft or permanent)"""
     service = BOMItemService(db)
+    bom = service.get_bom(bom_id)
+    if not bom:
+        raise HTTPException(status_code=404, detail="BOM not found")
+
+    linked_quotes = db.query(CRMQuotationItem).filter(
+        CRMQuotationItem.bom_id == bom_id,
+        CRMQuotationItem.bom_type == "hierarchical"
+    ).count()
+    if linked_quotes > 0:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Delete blocked: this hierarchical BOM is linked to {linked_quotes} quotation item(s). Remove or reassign those links before deleting."
+        )
+
     service.delete_bom(bom_id, permanent=permanent)
     return None
 
@@ -146,6 +162,32 @@ def delete_item(
     current_user: int = Depends(get_current_user)
 ):
     """Delete a BOM item (and all children)"""
+    item = db.query(BOMItem).filter(BOMItem.id == item_id).first()
+    if not item:
+        raise HTTPException(status_code=404, detail="Item not found")
+
+    links = []
+    child_count = db.query(BOMItem).filter(BOMItem.parent_id == item_id).count()
+    if child_count > 0:
+        links.append(f"{child_count} child item(s)")
+
+    alternate_count = db.query(BOMItemAlternate).filter(BOMItemAlternate.item_id == item_id).count()
+    if alternate_count > 0:
+        links.append(f"{alternate_count} alternate option(s)")
+
+    substitute_count = db.query(BOMItemSubstitute).filter(BOMItemSubstitute.item_id == item_id).count()
+    if substitute_count > 0:
+        links.append(f"{substitute_count} substitute option(s)")
+
+    if links:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                f"Delete blocked: this BOM item is linked to {', '.join(links)}. "
+                "Remove those dependencies before deleting."
+            ),
+        )
+
     service = BOMItemService(db)
     service.delete_item(item_id)
     return None

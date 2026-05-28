@@ -377,10 +377,22 @@ def delete_component(
         
         if not component:
             raise HTTPException(status_code=404, detail="Component not found")
+
+        child_count = db.query(BOMComponent).filter(
+            BOMComponent.parent_component_id == component_id
+        ).count()
+        if child_count > 0:
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    f"Delete blocked: this component is linked to {child_count} child item(s). "
+                    "Remove those child items before deleting."
+                ),
+            )
         
         component_name = component.assembly_name if component.is_assembly else (component.component.name if component.component else "Unknown")
         
-        # Delete component (cascade will handle sub-components)
+        # Delete component
         db.delete(component)
         db.commit()
         

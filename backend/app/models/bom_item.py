@@ -150,6 +150,7 @@ class BOMItem(Base):
     yield_percent = Column(Float, default=100)
     lead_time_days = Column(Integer, nullable=True)
     characteristic_id = Column(Integer, ForeignKey("global_characteristics.id"), nullable=True)
+    characteristic_is_optional = Column(Boolean, default=False, nullable=False)
     
     # Sequencing
     sequence = Column(Integer, default=0)

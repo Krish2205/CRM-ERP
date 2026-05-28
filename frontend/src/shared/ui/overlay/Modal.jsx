@@ -1,7 +1,20 @@
 import { X } from 'lucide-react';
 import { useEffect } from 'react';
 
-export default function Modal({ isOpen, onClose, title, subtitle, children, size = 'md', showCloseButton = true, actions = null }) {
+export default function Modal({
+  isOpen,
+  onClose,
+  title,
+  subtitle,
+  children,
+  size = 'md',
+  showCloseButton = true,
+  actions = null,
+  maxHeightClass = 'max-h-[92vh]',
+  contentScrollable = true,
+  contentPaddingClass = 'p-6',
+  contentClassName = '',
+}) {
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
@@ -35,7 +48,7 @@ export default function Modal({ isOpen, onClose, title, subtitle, children, size
       {/* Modal */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`relative z-[1000] pointer-events-auto bg-white rounded-lg shadow-lg w-full ${sizeClasses[size]} max-h-[92vh] flex flex-col border border-slate-200 overflow-hidden`}>
+        className={`relative z-[1000] pointer-events-auto bg-white rounded-lg shadow-lg w-full ${sizeClasses[size]} ${maxHeightClass} flex flex-col border border-slate-200 overflow-hidden`}>
         
         {/* Header */}
         {title && (
@@ -63,7 +76,7 @@ export default function Modal({ isOpen, onClose, title, subtitle, children, size
         )}
 
         {/* Content */}
-        <div className="p-6 overflow-y-auto flex-1">
+        <div className={`${contentPaddingClass} ${contentScrollable ? 'overflow-y-auto' : 'overflow-hidden'} flex-1 min-h-0 ${contentClassName}`}>
           {children}
         </div>
       </div>

@@ -21,11 +21,10 @@ export default function Sidebar() {
 
   const navItems = [
     { to: "/", label: "Dashboard", icon: LayoutDashboard, permission: "dashboard:read" },
-    { to: "/leads", label: "Leads", icon: Users, permission: "leads:read" },
     { to: "/campaigns", label: "Campaigns", icon: Megaphone, permission: "campaigns:read" },
+    { to: "/leads", label: "Leads", icon: Users, permission: "leads:read" },
     { to: "/quotations", label: "Quotations", icon: FileText, permission: "quotations:read" },
     { to: "/invoices", label: "Invoices", icon: Receipt, permission: "invoices:read" },
-    { to: "/security", label: "Security", icon: Shield, permission: "dashboard:read" },
     
     // BOM/ERP Section
     { separator: true, label: "Manufacturing ERP" },
@@ -35,6 +34,7 @@ export default function Sidebar() {
     // Admin Section
     { separator: true, label: "Administration" },
     { to: "/admin/config", label: "Dynamic Config", icon: Sliders, permission: "config:read" },
+    { to: "/security", label: "Security", icon: Shield, permission: "dashboard:read" },
   ];
 
   const visibleNavItems = navItems.filter((item) => {

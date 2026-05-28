@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useState, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "@/shared/api/httpClient.js";
 import { formatCurrency, formatDate } from "@/shared/lib/formatters.js";
 import { confirmAction, showError, showMessage } from "@/shared/lib/errors.js";
+import { downloadElementAsPdf } from "@/shared/lib/downloads.js";
 import {
   Plus, X, Pencil, Eye, Trash2, Download,
   Send, Copy, Receipt, Building2,
   CheckCircle2, Clock, XCircle, AlertCircle, TrendingUp,
   ArrowUpRight, FileText, Layers, Package,
-  ChevronRight, ChevronDown, RotateCcw, Archive
+  ChevronRight, ChevronDown, RotateCcw, Archive, Phone, Mail, Globe
 } from "lucide-react";
 
 import Modal from "@/shared/ui/overlay/Modal.jsx";
@@ -23,6 +24,7 @@ export default function QuotationsPage() {
   const [leads, setLeads] = useState([]);
   const [campaigns, setCampaigns] = useState([]);
   const [boms, setBoms] = useState([]);
+  const [companyProfile, setCompanyProfile] = useState(null);
   const [modal, setModal] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
   const [selectedQuote, setSelectedQuote] = useState(null);
@@ -54,11 +56,12 @@ export default function QuotationsPage() {
 
     (async () => {
       try {
-        const [quotesRes, leadsRes, campaignsRes, bomsRes] = await Promise.allSettled([
+        const [quotesRes, leadsRes, campaignsRes, bomsRes, companyProfileRes] = await Promise.allSettled([
           api.get(`${API}/quotations`, { signal: controller.signal }),
           api.get(`${API}/leads`, { signal: controller.signal }),
           api.get(`${API}/campaigns`, { signal: controller.signal }),
           api.get(`${API}/boms`, { signal: controller.signal }),
+          api.get(`${API}/company-profile`, { signal: controller.signal }),
         ]);
 
         if (active) {
@@ -66,6 +69,7 @@ export default function QuotationsPage() {
           setLeads(leadsRes.status === "fulfilled" ? (leadsRes.value.data || []) : []);
           setCampaigns(campaignsRes.status === "fulfilled" ? (campaignsRes.value.data || []) : []);
           setBoms(bomsRes.status === "fulfilled" ? (bomsRes.value.data || []) : []);
+          setCompanyProfile(companyProfileRes.status === "fulfilled" ? (companyProfileRes.value.data || null) : null);
         }
       } catch (e) {
         if (e.name !== 'CanceledError') {
@@ -165,7 +169,15 @@ export default function QuotationsPage() {
       await api.put(`${API}/quotations/${selectedQuote.id}`, {
         ...selectedQuote, subtotal, total,
       });
-      fetchQuotes(); setDetailOpen(false);
+      const refreshed = await api.get(`${API}/quotations/${selectedQuote.id}`);
+      const data = refreshed.data;
+      setSelectedQuote({
+        ...data,
+        validFrom: data.validFrom ?? data.valid_from,
+        validTo: data.validTo ?? data.valid_to,
+      });
+      fetchQuotes();
+      showMessage("Quotation updated successfully.");
     } catch (e) { showError(e, "Error updating quote"); }
   };
 
@@ -212,14 +224,17 @@ export default function QuotationsPage() {
   };
 
   const convertToInvoice = async (id) => {
+    const quoteId = Number(id);
+    if (!Number.isInteger(quoteId) || quoteId <= 0) {
+      showMessage("Please open a valid quotation before converting to invoice.");
+      return;
+    }
     if (!(await confirmAction("Convert this accepted quote to an invoice?"))) return;
     try {
-      const r = await api.post(`${API}/quotations/${id}/convert`);
+      const r = await api.post(`${API}/quotations/${quoteId}/convert`);
       showMessage(`Invoice created: ${r.data.invoiceNumber}`); fetchQuotes();
     } catch (e) { showError(e, "Error converting to invoice"); }
   };
-
-  const downloadPDF = (id) => window.open(`${API}/quotations/${id}/pdf`, "_blank");
 
   /* ─── BULK ───────────────────────────────────────────────── */
   const toggleSelectQuote = (id) =>
@@ -324,7 +339,7 @@ export default function QuotationsPage() {
                 onClick={() => setModal(true)}
                 className="btn-primary inline-flex items-center gap-2"
               >
-                <Plus size={15} /> New Quotation
+                <Plus size={15} /> Create Quotation
               </button>
             </div>
           </div>
@@ -406,7 +421,7 @@ export default function QuotationsPage() {
                       className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 transition-all cursor-pointer"
                     />
                   </th>
-                  <th className="px-6 py-4 w-40">Invoice Identity</th>
+                  <th className="px-6 py-4 w-40">Quotation ID</th>
                   <th className="px-6 py-4 w-64">Commercial Lead</th>
                   <th className="px-6 py-4 w-48">Campaign / Ref</th>
                   <th className="px-6 py-4 w-32">Date Issue</th>
@@ -551,11 +566,10 @@ export default function QuotationsPage() {
       {detailOpen && selectedQuote && (
         <DetailModal
           quote={selectedQuote} setQuote={setSelectedQuote}
-          leads={leads} campaigns={campaigns} boms={boms}
+          leads={leads} campaigns={campaigns} boms={boms} companyProfile={companyProfile}
           updateItem={updateItem} addItem={addItem} removeItem={removeItem}
           onUpdate={updateQuote} onDelete={deleteQuote}
           onDuplicate={duplicateQuote} onConvert={convertToInvoice}
-          onPDF={downloadPDF}
           onClose={() => setDetailOpen(false)}
           fmt={fmt} fmtDate={fmtDate}
         />
@@ -575,7 +589,7 @@ function CreateModal({ form, setForm, leads, campaigns, boms, subtotal, taxAmoun
     <Modal 
       isOpen={true} 
       onClose={onClose} 
-      title="Create New Quotation" 
+      title="Create Quotation" 
       subtitle="Commercial Projection & Configuration"
       size="lg"
     >
@@ -768,13 +782,19 @@ const buildTree = (items) => {
    DETAIL MODAL
 ═══════════════════════════════════════════════════════════ */
 function DetailModal({
-  quote, setQuote, leads, campaigns,
+  quote, setQuote, leads, campaigns, companyProfile,
   updateItem, addItem, removeItem,
-  onUpdate, onDelete, onDuplicate, onConvert, onPDF, onClose,
+  onUpdate, onDelete, onDuplicate, onConvert, onClose,
   fmt, fmtDate, boms
 }) {
+  const PREVIEW_PAGE_WIDTH = 794;
+  const PREVIEW_MIN_PAGE_HEIGHT = 1123;
   const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState("details");
+  const [previewScale, setPreviewScale] = useState(1);
+  const previewViewportRef = useRef(null);
+  const previewPageRef = useRef(null);
+  const isPreviewTab = tab === "preview";
 
   const handleSave = async () => {
     try {
@@ -786,8 +806,26 @@ function DetailModal({
     }
   };
 
+  const handleDownloadPreview = async () => {
+    if (tab !== "preview") {
+      setTab("preview");
+      showMessage("Switched to Preview tab. Click download again to export the preview PDF.");
+      return;
+    }
+    try {
+      const baseName = String(quote.quoteNumber || `Quote_${quote.id}`)
+        .trim()
+        .replace(/[\\/:*?"<>|]/g, "_");
+      const filename = `${baseName}.pdf`;
+      await downloadElementAsPdf(previewPageRef.current, filename);
+    } catch (e) {
+      showError(e, "Error downloading preview PDF");
+    }
+  };
+
   const lead = leads?.find(l => String(l.id) === String(quote.leadId) || l.name === quote.lead);
   const campaign = campaigns?.find(c => c.name === quote.campaign);
+  const resolvedCompanyProfile = quote.companyProfile || companyProfile;
 
   const localSubtotal = useMemo(() => {
     return (quote.items || []).reduce((s, i) => s + (i.quantity || 0) * (i.price || 0), 0);
@@ -800,6 +838,83 @@ function DetailModal({
   const localTotal = useMemo(() => {
     return localSubtotal + localTaxAmount - (quote.discount || 0);
   }, [localSubtotal, localTaxAmount, quote.discount]);
+
+  const footerContactValues = useMemo(() => {
+    const defaults = [
+      resolvedCompanyProfile?.phone || "",
+      resolvedCompanyProfile?.email || "",
+      resolvedCompanyProfile?.website || "",
+    ].map((v) => String(v || "").trim()).filter(Boolean);
+
+    const raw = String(
+      quote.previewFooterContact
+      || defaults.join(" | ")
+      || "+91 98765 43210 | sales@bopppackaging.com | www.bopppackaging.com"
+    );
+    const parsed = raw.split("|").map((v) => v.trim()).filter(Boolean);
+    return {
+      phone: parsed[0] || defaults[0] || "",
+      email: parsed[1] || defaults[1] || "",
+      website: parsed[2] || defaults[2] || "",
+      combined: raw,
+    };
+  }, [quote.previewFooterContact, resolvedCompanyProfile?.phone, resolvedCompanyProfile?.email, resolvedCompanyProfile?.website]);
+
+  const previewColumns = useMemo(() => {
+    const allItems = (quote.items || []).map((item, idx) => ({ ...item, _sourceIndex: idx }));
+    const bomItems = allItems.filter((item) => item?.bom_id);
+    const cols = bomItems.length > 0 ? bomItems : allItems;
+    if (cols.length > 0) return cols;
+    return [{
+      name: "Standard Option",
+      quantity: 0,
+      price: 0,
+      description: "Configuration details as per finalized technical discussion.",
+      characteristic_selections: {},
+      _sourceIndex: -1,
+    }];
+  }, [quote.items]);
+
+  const previewCharacteristicKeys = useMemo(() => {
+    const keys = new Set();
+    previewColumns.forEach((item) => {
+      Object.keys(item.characteristic_selections || {}).forEach((key) => keys.add(key));
+    });
+    return [...keys];
+  }, [previewColumns]);
+
+  const formatCharacteristicLabel = (key) => {
+    const base = String(key || "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
+    if (!base) return "Specification";
+    if (base === base.toUpperCase()) return base;
+    return base.replace(/\b\w/g, (ch) => ch.toUpperCase());
+  };
+
+  const updatePreviewItemField = (sourceIndex, field, value) => {
+    if (!Number.isInteger(sourceIndex) || sourceIndex < 0) return;
+    setQuote((prev) => {
+      const items = [...(prev.items || [])];
+      const current = items[sourceIndex] || {};
+      items[sourceIndex] = { ...current, [field]: value };
+      return { ...prev, items };
+    });
+  };
+
+  const updatePreviewCharacteristic = (sourceIndex, key, value) => {
+    if (!Number.isInteger(sourceIndex) || sourceIndex < 0 || !key) return;
+    setQuote((prev) => {
+      const items = [...(prev.items || [])];
+      const current = items[sourceIndex] || {};
+      items[sourceIndex] = {
+        ...current,
+        characteristic_selections: {
+          ...(current.characteristic_selections || {}),
+          [key]: value,
+        },
+      };
+      return { ...prev, items };
+    });
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -849,13 +964,45 @@ function DetailModal({
     };
   }, [quote.id, quote.items, setQuote, tab]);
 
+  useEffect(() => {
+    if (tab !== "preview") return;
+
+    const viewport = previewViewportRef.current;
+    const page = previewPageRef.current;
+    if (!viewport || !page) return;
+
+    const updateScale = () => {
+      const horizontalPadding = 32;
+      const availableWidth = Math.max(viewport.clientWidth - horizontalPadding, 360);
+      const widthScale = availableWidth / PREVIEW_PAGE_WIDTH;
+      const next = Math.min(widthScale, 1);
+      setPreviewScale(Number.isFinite(next) && next > 0 ? next : 1);
+    };
+
+    requestAnimationFrame(updateScale);
+
+    const observer = new ResizeObserver(() => requestAnimationFrame(updateScale));
+    observer.observe(viewport);
+    observer.observe(page);
+    window.addEventListener("resize", updateScale);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", updateScale);
+    };
+  }, [tab, editing, PREVIEW_PAGE_WIDTH, previewColumns.length, previewCharacteristicKeys.length, quote.items, quote.tax, quote.discount]);
+
   return (
     <Modal 
       isOpen={true} 
       onClose={onClose} 
       title={quote.quoteNumber || "Commercial Proposal"} 
       subtitle={`Operational ID: ${quote.id} • Issued ${fmtDate(quote.createdAt)}`}
-      size="xl"
+      size="full"
+      maxHeightClass="max-h-[96vh]"
+      contentScrollable={true}
+      contentPaddingClass={isPreviewTab ? "p-4 lg:p-5" : "p-6"}
+      contentClassName={isPreviewTab ? "bg-slate-50/70" : ""}
       actions={
         <div className="flex gap-2">
           {!editing && (
@@ -867,7 +1014,7 @@ function DetailModal({
             </button>
           )}
           <button
-            onClick={() => onPDF(quote.id)}
+            onClick={handleDownloadPreview}
             className="h-12 px-5 bg-white border border-slate-200 rounded-lg text-[10px] font-black uppercase tracking-[0.2em] text-indigo-600 hover:bg-indigo-50 transition-all flex items-center gap-2 shadow-sm"
           >
             <Download size={14} strokeWidth={2.5} />
@@ -893,13 +1040,12 @@ function DetailModal({
         </div>
       }
     >
-      <div className="flex flex-col">
+      <div className={`flex flex-col ${isPreviewTab ? "h-full min-h-0" : ""}`}>
 
-        <div className="flex-1">
+        <div className={`flex-1 ${isPreviewTab ? "min-h-0" : ""}`}>
 
         {/* Tab Navigation */}
-        {!editing && (
-          <div className="px-8 border-b border-slate-100 flex gap-8 bg-white flex-shrink-0">
+        <div className="px-8 border-b border-slate-100 flex gap-8 bg-white flex-shrink-0">
             {[
               { id: "details", label: "Overview & Configuration", icon: <Layers size={14} /> },
               { id: "bom", label: "Technical BOM Breakdown", icon: <Package size={14} /> },
@@ -917,11 +1063,10 @@ function DetailModal({
               </button>
             ))}
           </div>
-        )}
 
         {/* Modal Body */}
-        <div className="flex-1 bg-slate-50/40">
-          <div className="max-w-6xl mx-auto p-4 lg:p-8">
+        <div className={`flex-1 bg-slate-50/40 ${isPreviewTab ? "min-h-0" : ""}`}>
+          <div className={isPreviewTab ? "h-full" : "max-w-6xl mx-auto p-4 lg:p-8"}>
             {tab === "details" ? (
               <div className="flex flex-col lg:flex-row gap-12 items-start relative">
                 {/* Left Side: General Info & Items */}
@@ -1135,7 +1280,7 @@ function DetailModal({
                     {!editing && (
                       <div className="mt-8 space-y-3">
                         {quote.status === "Accepted" && (
-                          <button onClick={onConvert} className="w-full py-4 bg-emerald-600 text-white rounded-lg font-bold flex items-center justify-center gap-3 hover:bg-emerald-700 transition-all shadow-md shadow-emerald-100 group">
+                          <button onClick={() => onConvert(quote.id)} className="w-full py-4 bg-emerald-600 text-white rounded-lg font-bold flex items-center justify-center gap-3 hover:bg-emerald-700 transition-all shadow-md shadow-emerald-100 group">
                             <CheckCircle2 size={18} /> Generate Final Invoice
                           </button>
                         )}
@@ -1229,108 +1374,405 @@ function DetailModal({
               </div>
             ) : (
               /* Preview tab */
-              <div className="bg-slate-100/50 min-h-[1000px] flex justify-center p-4 lg:p-12 rounded-xl border border-slate-200 overflow-x-auto">
-                <div className="bg-white w-[210mm] min-h-[297mm] shadow-[0_30px_70px_rgba(0,0,0,0.08)] p-20 flex flex-col origin-top ring-1 ring-slate-200/50">
-                  <div className="flex justify-between items-start border-b-[6px] border-slate-900 pb-12 mb-12">
-                    <div>
-                      <h1 className="text-5xl font-display font-bold text-slate-900 tracking-tightest uppercase mb-2">Quotation</h1>
-                      <p className="text-slate-400 font-bold text-xl tracking-tight font-sans">{quote.quoteNumber}</p>
-                    </div>
-                    <div className="text-right">
-                      <div className="w-20 h-20 bg-indigo-600 rounded-xl ml-auto mb-6 flex items-center justify-center text-white text-4xl font-display font-bold shadow-md shadow-indigo-100">B</div>
-                      <p className="text-2xl font-display font-bold text-slate-900 tracking-tight">BOPP Enterprise</p>
-                      <p className="text-xs text-slate-500 font-bold uppercase tracking-[0.2em]">Engineering Solutions</p>
-                    </div>
-                  </div>
+              <div
+                ref={previewViewportRef}
+                className="bg-slate-100/70 h-full min-h-0 rounded-xl border border-slate-200 overflow-auto p-3"
+              >
+                <div className="w-full min-h-full flex items-start justify-center">
+                  <div
+                    ref={previewPageRef}
+                    className="relative bg-white shadow-[0_30px_70px_rgba(0,0,0,0.08)] flex flex-col origin-top ring-1 ring-slate-200/50 overflow-hidden"
+                    style={{
+                      width: `${PREVIEW_PAGE_WIDTH}px`,
+                      minHeight: `${PREVIEW_MIN_PAGE_HEIGHT}px`,
+                      transform: `scale(${previewScale})`,
+                      transformOrigin: "top center",
+                    }}
+                  >
+                  <div className="absolute top-0 left-0 h-[110px] w-[74%] bg-emerald-700 rounded-br-[72px]" />
+                  <div className="absolute top-[110px] left-0 h-[8px] w-[calc(74%-72px)] bg-orange-500 rounded-r-full" />
+                  <div className="absolute bottom-[46px] left-0 h-[7px] w-full bg-orange-500" />
+                  <div className="absolute bottom-0 left-0 right-0 h-[46px] bg-emerald-700" />
 
-                  <div className="grid grid-cols-2 gap-20 mb-16">
-                    <div className="space-y-8">
-                      <div className="space-y-4">
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100 pb-2">Client Information</p>
-                        <p className="text-3xl font-display font-bold text-slate-900 tracking-tight">{lead?.name || "Valued Prospect"}</p>
-                        <p className="text-lg font-semibold text-indigo-600 tracking-tight">{lead?.company}</p>
+                  <div className="relative z-10 px-10 pt-4 pb-3">
+                    <div className="flex items-start justify-between">
+                      <div className="text-white text-[11px] leading-[18px] font-semibold tracking-wide pt-0">
+                        <p className="uppercase font-bold tracking-wider">Manufacturers & Exporters</p>
+                        <p className="mt-1">• PP/HDPE Woven Sack Fabric & Bags</p>
+                        <p>• Multi Color Printed BOPP Laminated Woven Bags</p>
+                        <p>• FIBC / Jumbo Bag</p>
                       </div>
-                      <div className="space-y-1.5 text-sm text-slate-500 font-medium leading-relaxed">
-                        <p className="flex items-center gap-2"> {lead?.email}</p>
-                        <p className="flex items-center gap-2"> {lead?.phone}</p>
-                        <div className="pt-6 mt-6 border-t border-slate-50 text-[11px] font-semibold text-slate-400 uppercase leading-relaxed tracking-tight">
-                          {lead?.companyAddress}
+                      <div className="w-[170px] text-center pt-2">
+                        <div className="w-20 h-20 rounded-full bg-emerald-800 border-4 border-emerald-100 text-white flex items-center justify-center text-3xl font-black tracking-tight mx-auto overflow-hidden">
+                          {resolvedCompanyProfile?.logoUrl ? (
+                            <img src={resolvedCompanyProfile.logoUrl} alt={resolvedCompanyProfile.name || "Company Logo"} className="w-full h-full object-cover" />
+                          ) : (
+                            <span>{(resolvedCompanyProfile?.name || "B").trim().charAt(0).toUpperCase()}</span>
+                          )}
                         </div>
-                      </div>
-                    </div>
-                    <div className="text-right space-y-12">
-                      <div className="space-y-6">
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100 pb-2">Logistical References</p>
-                        <div className="grid grid-cols-1 gap-6">
-                          <div>
-                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Issue Date</p>
-                            <p className="text-lg font-display font-bold text-slate-900">{fmtDate(quote.createdAt)}</p>
-                          </div>
-                          <div>
-                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Validity Period</p>
-                            <p className="text-lg font-display font-bold text-indigo-600">{(quote.validTo ?? quote.valid_to) ? fmtDate(quote.validTo ?? quote.valid_to) : "30 Days from Issue"}</p>
-                          </div>
-                        </div>
+                        <p className="mt-2 text-emerald-700 text-[10px] tracking-[0.28em] font-bold uppercase leading-4 break-words">
+                          {resolvedCompanyProfile?.name || "BOPP PACKAGING LLP"}
+                        </p>
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex-1">
-                    <table className="w-full text-left">
-                      <thead>
-                        <tr className="border-b-2 border-slate-900">
-                          <th className="py-6 font-bold uppercase tracking-[0.2em] text-[10px]">Technical Scope</th>
-                          <th className="py-6 text-center font-bold uppercase tracking-[0.2em] text-[10px]">Qty</th>
-                          <th className="py-6 text-right font-bold uppercase tracking-[0.2em] text-[10px]">Unit Rate</th>
-                          <th className="py-6 text-right font-bold uppercase tracking-[0.2em] text-[10px]">Extension</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {(quote.items || []).map((it, idx) => (
-                          <tr key={idx}>
-                            <td className="py-10">
-                              <p className="font-display font-bold text-slate-900 text-xl tracking-tight mb-2 uppercase">{it.name}</p>
-                              <p className="text-xs text-slate-400 leading-relaxed max-w-sm font-medium tracking-tight whitespace-pre-line">{it.description || "Fully engineered manufacturing solution based on technical specifications provided."}</p>
-                            </td>
-                            <td className="py-10 text-center text-lg font-bold text-slate-800 font-mono tracking-tighter">{it.quantity}</td>
-                            <td className="py-10 text-right text-lg font-semibold text-slate-800">{fmt(it.price)}</td>
-                            <td className="py-10 text-right text-2xl font-display font-bold text-slate-900 tracking-tight">{fmt(it.quantity * it.price)}</td>
+                  <div className="relative z-10 px-10 pb-8 text-[13px] text-slate-800">
+                    <div className="mt-4 space-y-0.5 leading-5">
+                      <p className="text-[12px]">{fmtDate(quote.createdAt) || "Date"}</p>
+                      <p>To,</p>
+                      {editing ? (
+                        <input
+                          className="w-full border border-slate-300 rounded px-2 py-1 text-[12px] font-bold uppercase"
+                          value={quote.previewClientName || lead?.company || lead?.name || ""}
+                          onChange={(e) => setQuote({ ...quote, previewClientName: e.target.value })}
+                          placeholder="Client Company Name"
+                        />
+                      ) : (
+                        <p className="font-bold uppercase">{quote.previewClientName || lead?.company || lead?.name || "Client Company Name"}</p>
+                      )}
+                      {editing ? (
+                        <textarea
+                          rows={2}
+                          className="w-full border border-slate-300 rounded px-2 py-1 text-[12px] font-semibold"
+                          value={quote.shippingAddress || lead?.companyAddress || ""}
+                          onChange={(e) => setQuote({ ...quote, shippingAddress: e.target.value })}
+                          placeholder="Office Address Line 1, City, State - ZIP"
+                        />
+                      ) : (
+                        <p className="font-semibold">{quote.shippingAddress || lead?.companyAddress || "Office Address Line 1, City, State - ZIP"}</p>
+                      )}
+                      {editing ? (
+                        <input
+                          className="w-full border border-slate-300 rounded px-2 py-1 text-[12px]"
+                          value={quote.previewClientPhone || lead?.phone || ""}
+                          onChange={(e) => setQuote({ ...quote, previewClientPhone: e.target.value })}
+                          placeholder="Contact Number"
+                        />
+                      ) : (
+                        <p className="text-[12px]">Phone: {quote.previewClientPhone || lead?.phone || "Contact Number"}</p>
+                      )}
+                      {editing ? (
+                        <input
+                          className="w-full border border-slate-300 rounded px-2 py-1 text-[12px]"
+                          value={quote.contactPerson || lead?.name || ""}
+                          onChange={(e) => setQuote({ ...quote, contactPerson: e.target.value })}
+                          placeholder="Contact Person"
+                        />
+                      ) : (
+                        <p className="text-[12px]">Kind Attn.: {quote.contactPerson || lead?.name || "Contact Person"}</p>
+                      )}
+                    </div>
+
+                    <p className="mt-6 leading-5 text-[13px]">
+                      This is with reference to our discussion regarding your requirement, we are pleased to submit our best offer for your approval.
+                    </p>
+
+                    <div className="mt-5 border border-slate-700" data-pdf-fit-table>
+                      <table className="w-full border-collapse text-[12px]">
+                        <thead>
+                          <tr className="bg-slate-50">
+                            <th className="border border-slate-700 px-2 py-1.5 text-center font-medium w-[30%]">DESCRIPTION</th>
+                            {previewColumns.map((_, idx) => (
+                              <th key={`col-head-${idx}`} className="border border-slate-700 px-2 py-1.5 text-center font-medium whitespace-nowrap">
+                                OPTION {idx + 1}
+                              </th>
+                            ))}
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          <tr className="bg-slate-200">
+                            <td colSpan={previewColumns.length + 1} className="border border-slate-700 px-2 py-1.5 font-bold uppercase tracking-wide">
+                              Product Details
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="border border-slate-700 px-2 py-1 font-semibold bg-slate-50">Product Name</td>
+                            {previewColumns.map((item, idx) => (
+                              <td key={`name-${idx}`} className="border border-slate-700 px-2 py-1 text-center font-semibold uppercase">
+                                {editing && item._sourceIndex >= 0 ? (
+                                  <input
+                                    className="w-full border border-slate-300 rounded px-1.5 py-1 text-[11px] text-center font-semibold uppercase"
+                                    value={item.name || ""}
+                                    onChange={(e) => updatePreviewItemField(item._sourceIndex, "name", e.target.value)}
+                                  />
+                                ) : (
+                                  item.name || `Option ${idx + 1}`
+                                )}
+                              </td>
+                            ))}
+                          </tr>
+                          <tr>
+                            <td className="border border-slate-700 px-2 py-1 font-semibold bg-slate-50">Quantity</td>
+                            {previewColumns.map((item, idx) => (
+                              <td key={`qty-${idx}`} className="border border-slate-700 px-2 py-1 text-center">
+                                {editing && item._sourceIndex >= 0 ? (
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    className="w-full border border-slate-300 rounded px-1.5 py-1 text-[11px] text-center"
+                                    value={item.quantity || 0}
+                                    onChange={(e) => updatePreviewItemField(item._sourceIndex, "quantity", Number(e.target.value) || 0)}
+                                  />
+                                ) : (
+                                  item.quantity || 0
+                                )}
+                              </td>
+                            ))}
+                          </tr>
+                          <tr>
+                            <td className="border border-slate-700 px-2 py-1 font-semibold bg-slate-50">Rate (INR)</td>
+                            {previewColumns.map((item, idx) => (
+                              <td key={`rate-${idx}`} className="border border-slate-700 px-2 py-1 text-center">
+                                {editing && item._sourceIndex >= 0 ? (
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    className="w-full border border-slate-300 rounded px-1.5 py-1 text-[11px] text-center"
+                                    value={item.price || 0}
+                                    onChange={(e) => updatePreviewItemField(item._sourceIndex, "price", Number(e.target.value) || 0)}
+                                  />
+                                ) : (
+                                  fmt(item.price || 0)
+                                )}
+                              </td>
+                            ))}
+                          </tr>
+                          <tr>
+                            <td className="border border-slate-700 px-2 py-1 font-semibold bg-slate-50">Amount</td>
+                            {previewColumns.map((item, idx) => (
+                              <td key={`amt-${idx}`} className="border border-slate-700 px-2 py-1 text-center font-semibold">
+                                {fmt((item.quantity || 0) * (item.price || 0))}
+                              </td>
+                            ))}
+                          </tr>
+
+                          <tr className="bg-slate-200">
+                            <td colSpan={previewColumns.length + 1} className="border border-slate-700 px-2 py-1.5 font-bold uppercase tracking-wide">
+                              Technical Specifications
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="border border-slate-700 px-2 py-1 font-semibold bg-slate-50">Configuration / Variant</td>
+                            {previewColumns.map((item, idx) => (
+                              <td key={`spec-${idx}`} className="border border-slate-700 px-2 py-1 text-center">
+                                {editing && item._sourceIndex >= 0 ? (
+                                  <input
+                                    className="w-full border border-slate-300 rounded px-1.5 py-1 text-[11px] text-center"
+                                    value={item.matched_variant_code || ""}
+                                    onChange={(e) => updatePreviewItemField(item._sourceIndex, "matched_variant_code", e.target.value)}
+                                    placeholder="Custom Config"
+                                  />
+                                ) : (
+                                  item.matched_variant_code || "Custom Config"
+                                )}
+                              </td>
+                            ))}
+                          </tr>
+                          {previewCharacteristicKeys.length > 0 ? (
+                            previewCharacteristicKeys.map((key) => (
+                              <tr key={`char-${key}`}>
+                                <td className="border border-slate-700 px-2 py-1 font-semibold bg-slate-50">{formatCharacteristicLabel(key)}</td>
+                                {previewColumns.map((item, idx) => (
+                                  <td key={`char-${key}-${idx}`} className="border border-slate-700 px-2 py-1 text-center">
+                                    {editing && item._sourceIndex >= 0 ? (
+                                      <input
+                                        className="w-full border border-slate-300 rounded px-1.5 py-1 text-[11px] text-center"
+                                        value={item.characteristic_selections?.[key] || ""}
+                                        onChange={(e) => updatePreviewCharacteristic(item._sourceIndex, key, e.target.value)}
+                                        placeholder="—"
+                                      />
+                                    ) : (
+                                      item.characteristic_selections?.[key] || "—"
+                                    )}
+                                  </td>
+                                ))}
+                              </tr>
+                            ))
+                          ) : (
+                            <tr>
+                              <td className="border border-slate-700 px-2 py-1 font-semibold bg-slate-50">General Note</td>
+                              {previewColumns.map((item, idx) => (
+                                <td key={`desc-${idx}`} className="border border-slate-700 px-2 py-1 text-center">
+                                  {editing && item._sourceIndex >= 0 ? (
+                                    <textarea
+                                      rows={2}
+                                      className="w-full border border-slate-300 rounded px-1.5 py-1 text-[11px]"
+                                      value={item.description || ""}
+                                      onChange={(e) => updatePreviewItemField(item._sourceIndex, "description", e.target.value)}
+                                    />
+                                  ) : (
+                                    <span className="whitespace-pre-line">{item.description || "As per approved artwork and technical parameters."}</span>
+                                  )}
+                                </td>
+                              ))}
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div className="mt-5" data-pdf-fit-table>
+                      <p className="text-[13px] font-medium">TERMS & CONDITIONS:</p>
+                      <table className="w-full border-collapse text-[12px] border border-slate-700 mt-1">
+                        <tbody>
+                          <tr>
+                            <td className="border border-slate-700 px-2 py-1.5 w-[34%]">GST</td>
+                            <td className="border border-slate-700 px-2 py-1.5">
+                              {editing ? (
+                                <div className="flex items-center gap-2">
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    className="w-20 border border-slate-300 rounded px-1.5 py-1 text-[11px]"
+                                    value={quote.tax || 0}
+                                    onChange={(e) => setQuote({ ...quote, tax: Number(e.target.value) || 0 })}
+                                  />
+                                  <span>%</span>
+                                  <input
+                                    className="flex-1 border border-slate-300 rounded px-2 py-1 text-[11px]"
+                                    value={quote.previewGstTerm || "will be levied extra on the above price."}
+                                    onChange={(e) => setQuote({ ...quote, previewGstTerm: e.target.value })}
+                                  />
+                                </div>
+                              ) : (
+                                `${quote.tax || 0}% ${quote.previewGstTerm || "will be levied extra on the above price."}`
+                              )}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="border border-slate-700 px-2 py-1.5">Shipping</td>
+                            <td className="border border-slate-700 px-2 py-1.5">
+                              {editing ? (
+                                <input
+                                  className="w-full border border-slate-300 rounded px-2 py-1 text-[11px]"
+                                  value={quote.previewShippingTerm || "Transport cost included."}
+                                  onChange={(e) => setQuote({ ...quote, previewShippingTerm: e.target.value })}
+                                />
+                              ) : (
+                                quote.previewShippingTerm || "Transport cost included."
+                              )}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="border border-slate-700 px-2 py-1.5">Payment</td>
+                            <td className="border border-slate-700 px-2 py-1.5">
+                              {editing ? (
+                                <input
+                                  className="w-full border border-slate-300 rounded px-2 py-1 text-[11px]"
+                                  value={quote.previewPaymentTerm || "100% advance payment against confirmed order."}
+                                  onChange={(e) => setQuote({ ...quote, previewPaymentTerm: e.target.value })}
+                                />
+                              ) : (
+                                quote.previewPaymentTerm || "100% advance payment against confirmed order."
+                              )}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="border border-slate-700 px-2 py-1.5">Delivery Schedule</td>
+                            <td className="border border-slate-700 px-2 py-1.5">
+                              {editing ? (
+                                <input
+                                  className="w-full border border-slate-300 rounded px-2 py-1 text-[11px]"
+                                  value={quote.previewDeliveryTerm || ((quote.validTo ?? quote.valid_to) ? `On or before ${fmtDate(quote.validTo ?? quote.valid_to)}` : "30-35 days after artwork confirmation.")}
+                                  onChange={(e) => setQuote({ ...quote, previewDeliveryTerm: e.target.value })}
+                                />
+                              ) : (
+                                quote.previewDeliveryTerm || ((quote.validTo ?? quote.valid_to) ? `On or before ${fmtDate(quote.validTo ?? quote.valid_to)}` : "30-35 days after artwork confirmation.")
+                              )}
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {editing ? (
+                      <textarea
+                        rows={2}
+                        className="mt-6 w-full border border-slate-300 rounded px-2 py-1 text-[12px] leading-5"
+                        value={quote.previewClosingNote || "We hope the above is in line with your requirement and request your confirmation to proceed further."}
+                        onChange={(e) => setQuote({ ...quote, previewClosingNote: e.target.value })}
+                      />
+                    ) : (
+                      <p className="mt-6 text-[13px] leading-5">
+                        {quote.previewClosingNote || "We hope the above is in line with your requirement and request your confirmation to proceed further."}
+                      </p>
+                    )}
+
+                    <div className="mt-7 space-y-1 leading-6 text-[13px]">
+                      <p>Thanks & Regards,</p>
+                      {editing ? (
+                        <input
+                          className="w-full border border-slate-300 rounded px-2 py-1 text-[12px]"
+                          value={quote.previewForCompany || `For, ${resolvedCompanyProfile?.name || "BOPP Packaging LLP"}`}
+                          onChange={(e) => setQuote({ ...quote, previewForCompany: e.target.value })}
+                        />
+                      ) : (
+                        <p>{quote.previewForCompany || `For, ${resolvedCompanyProfile?.name || "BOPP Packaging LLP"}`}</p>
+                      )}
+                      <p className="font-semibold">{quote.contactPerson || "Authorized Signatory"}</p>
+                    </div>
                   </div>
 
-                  <div className="pt-12 border-t-[6px] border-slate-900 mt-16 flex justify-between items-start">
-                    <div className="max-w-xs space-y-4">
-                      <p className="text-[10px] font-display font-bold text-slate-400 uppercase tracking-widest">Standards & Commitments</p>
-                      <p className="text-[9px] text-slate-400 leading-relaxed font-bold uppercase tracking-tight">
-                        Subject to technical verification. All disputes subject to local jurisdiction. Standard warranty of 12 months from deployment. Logistic terms based on Incoterms 2020.
+                  <div className="relative z-10 text-center px-10 pb-20 pt-3 mt-auto">
+                    {editing ? (
+                      <input
+                        className="w-full border border-slate-300 rounded px-2 py-1 text-center text-[28px] font-bold text-emerald-700"
+                        value={quote.previewFooterCompany || resolvedCompanyProfile?.name || "BOPP PACKAGING LLP"}
+                        onChange={(e) => setQuote({ ...quote, previewFooterCompany: e.target.value })}
+                      />
+                    ) : (
+                      <p className="text-emerald-700 font-extrabold text-[30px] leading-none tracking-tight">
+                        {quote.previewFooterCompany || resolvedCompanyProfile?.name || "BOPP PACKAGING LLP"}
                       </p>
-                    </div>
-                    <div className="w-96 space-y-6">
-                      <div className="space-y-4">
-                        <div className="flex justify-between items-center text-xs font-bold text-slate-500 uppercase tracking-widest">
-                          <span>Composite Value</span>
-                          <span>{fmt(localSubtotal)}</span>
-                        </div>
-                        <div className="flex justify-between items-center text-xs font-bold text-slate-500 uppercase tracking-widest">
-                          <span>Statutory Levies ({quote.tax}%)</span>
-                          <span>{fmt(localTaxAmount)}</span>
-                        </div>
-                        {quote.discount > 0 && (
-                          <div className="flex justify-between items-center text-xs font-bold text-emerald-600 uppercase tracking-widest">
-                            <span>Strategic Discount</span>
-                            <span>-{fmt(quote.discount)}</span>
-                          </div>
+                    )}
+                    {editing ? (
+                      <input
+                        className="w-full border border-slate-300 rounded px-2 py-1 text-[13px] text-slate-600 mt-2 text-center"
+                        value={quote.previewFooterAddress || resolvedCompanyProfile?.address || "B-606, 6th Floor, Business Park Road, City, State - 000000"}
+                        onChange={(e) => setQuote({ ...quote, previewFooterAddress: e.target.value })}
+                      />
+                    ) : (
+                      <p className="text-[13px] text-slate-600 mt-2 leading-tight">
+                        {quote.previewFooterAddress || resolvedCompanyProfile?.address || "B-606, 6th Floor, Business Park Road, City, State - 000000"}
+                      </p>
+                    )}
+                    {editing ? (
+                      <input
+                        className="w-full border border-slate-300 rounded px-2 py-1 text-[13px] text-slate-600 mt-1 text-center"
+                        value={footerContactValues.combined}
+                        onChange={(e) => setQuote({ ...quote, previewFooterContact: e.target.value })}
+                      />
+                    ) : (
+                      <div className="mt-2 flex items-center justify-center gap-5 text-[12px] text-emerald-700 font-medium flex-wrap">
+                        {footerContactValues.phone && (
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full border border-orange-300 text-orange-500">
+                              <Phone size={12} />
+                            </span>
+                            <span>{footerContactValues.phone}</span>
+                          </span>
+                        )}
+                        {footerContactValues.email && (
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full border border-orange-300 text-orange-500">
+                              <Mail size={12} />
+                            </span>
+                            <span>{footerContactValues.email}</span>
+                          </span>
+                        )}
+                        {footerContactValues.website && (
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full border border-orange-300 text-orange-500">
+                              <Globe size={12} />
+                            </span>
+                            <span>{footerContactValues.website}</span>
+                          </span>
                         )}
                       </div>
-                      <div className="flex justify-between pt-8 border-t-2 border-slate-100 items-baseline">
-                        <span className="text-xs font-black uppercase tracking-[0.3em] text-slate-400">Total</span>
-                        <span className="text-5xl font-display font-bold text-indigo-600 tracking-tightest">{fmt(localTotal)}</span>
-                      </div>
-                    </div>
+                    )}
                   </div>
+                </div>
                 </div>
               </div>
             )}
@@ -2160,4 +2602,8 @@ function PagBtn({ onClick, disabled, active, children }) {
 }
 
 /* REFETCH COMPONENTS FROM SHARED DIRECTORY */
+
+
+
+
 

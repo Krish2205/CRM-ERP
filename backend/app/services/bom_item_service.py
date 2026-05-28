@@ -133,6 +133,7 @@ class BOMItemService:
             is_optional=data.is_optional,
             sequence=max_seq + 1,
             characteristic_id=data.characteristic_id,
+            characteristic_is_optional=data.characteristic_is_optional,
             engineering_notes=data.notes
         )
         
@@ -179,6 +180,8 @@ class BOMItemService:
             quantity=data.quantity,
             is_optional=data.is_optional,
             sequence=max_seq + 1,
+            characteristic_id=data.characteristic_id,
+            characteristic_is_optional=data.characteristic_is_optional,
             engineering_notes=data.notes
         )
         
@@ -206,7 +209,11 @@ class BOMItemService:
             item.sequence = data.sequence
         if data.notes is not None:
             item.engineering_notes = data.notes
-        
+        if "characteristic_id" in data.__fields_set__:
+            item.characteristic_id = data.characteristic_id
+        if "characteristic_is_optional" in data.__fields_set__:
+            item.characteristic_is_optional = bool(data.characteristic_is_optional)
+
         # Only allow name/description updates for assemblies
         if item.item_type == ItemType.ASSEMBLY:
             if data.name is not None:
@@ -300,11 +307,17 @@ class BOMItemService:
             node["name"] = item.name
             node["description"] = item.description
             node["characteristic_id"] = item.characteristic_id
+            node["characteristic_is_optional"] = bool(getattr(item, "characteristic_is_optional", False))
             node["characteristic_code"] = item.characteristic_code
         else:  # COMPONENT
             node["material_id"] = item.material_id
             node["material_code"] = item.material.code if item.material else None
             node["material_name"] = item.material.name if item.material else None
+            node["characteristic_id"] = item.characteristic_id
+            node["characteristic_is_optional"] = bool(getattr(item, "characteristic_is_optional", False))
+            node["characteristic_code"] = item.characteristic_code
+            node["characteristic"] = item.characteristic
+            node["characteristic_value"] = item.characteristic_value
         
         # Get children
         children = self.db.query(BOMItem).filter(

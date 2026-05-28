@@ -13,9 +13,11 @@ const CharacteristicClassManager = () => {
   const [editingId, setEditingId] = useState(null);
   const [expandedClass, setExpandedClass] = useState(null);
   const [addingCharToClass, setAddingCharToClass] = useState(null);
+  const [addCharFormByClass, setAddCharFormByClass] = useState({});
   const [showRuleFormForClass, setShowRuleFormForClass] = useState(null);
   const [dependencyRulesByClass, setDependencyRulesByClass] = useState({});
   const [dependencyRuleForms, setDependencyRuleForms] = useState({});
+  const [editingDependencyRuleByClass, setEditingDependencyRuleByClass] = useState({});
 
   const [formData, setFormData] = useState({
     name: '',
@@ -125,21 +127,86 @@ const CharacteristicClassManager = () => {
   };
 
   // Add characteristic to class
-  const handleAddCharToClass = async (classId, charId) => {
+  const getAddCharForm = (classId) => addCharFormByClass[classId] || {
+    characteristicId: '',
+    is_required: false,
+    sequence: 0,
+  };
+
+  const setAddCharFormField = (classId, field, value) => {
+    setAddCharFormByClass(prev => ({
+      ...prev,
+      [classId]: {
+        ...getAddCharForm(classId),
+        [field]: value
+      }
+    }));
+  };
+
+  const openAddCharacteristicPanel = (classId) => {
+    setAddingCharToClass(classId);
+    if (!addCharFormByClass[classId]) {
+      setAddCharFormByClass(prev => ({
+        ...prev,
+        [classId]: {
+          characteristicId: '',
+          is_required: false,
+          sequence: 0,
+        }
+      }));
+    }
+  };
+
+  const closeAddCharacteristicPanel = () => {
+    setAddingCharToClass(null);
+  };
+
+  const handleAddCharToClass = async (classId, charId, options = {}) => {
     setError('');
     setSuccess('');
 
     try {
       await api.post(
         `/config/characteristic-classes/${classId}/characteristics/${charId}`,
-        {}
+        null,
+        {
+          params: {
+            is_required: Boolean(options.is_required),
+            sequence: Number(options.sequence) || 0,
+          }
+        }
       );
       setSuccess('Characteristic added successfully');
-      setAddingCharToClass(null);
+      setAddCharFormByClass(prev => ({
+        ...prev,
+        [classId]: {
+          characteristicId: '',
+          is_required: false,
+          sequence: 0,
+        }
+      }));
+      closeAddCharacteristicPanel();
       fetchData();
     } catch (err) {
       setError('Failed to add: ' + (err.response?.data?.detail || err.message));
       console.error('Add char error:', err);
+    }
+  };
+
+  const handleUpdateClassCharacteristicSettings = async (classId, charId, updates = {}) => {
+    setError('');
+    setSuccess('');
+
+    try {
+      await api.put(
+        `/config/characteristic-classes/${classId}/characteristics/${charId}`,
+        updates
+      );
+      setSuccess('Characteristic setting updated');
+      fetchData();
+    } catch (err) {
+      setError('Failed to update characteristic setting: ' + (err.response?.data?.detail || err.message));
+      console.error('Update class characteristic error:', err);
     }
   };
 
@@ -210,6 +277,7 @@ const CharacteristicClassManager = () => {
   };
 
   const getRuleForm = (classId) => dependencyRuleForms[classId] || defaultDependencyRule;
+  const getEditingDependencyRuleId = (classId) => editingDependencyRuleByClass[classId] || null;
 
   const setRuleFormField = (classId, field, value) => {
     setDependencyRuleForms(prev => ({
@@ -221,8 +289,37 @@ const CharacteristicClassManager = () => {
     }));
   };
 
-  const handleCreateDependencyRule = async (classItem) => {
+  const handleEditDependencyRule = (classId, rule) => {
+    setDependencyRuleForms(prev => ({
+      ...prev,
+      [classId]: {
+        ...defaultDependencyRule,
+        name: rule.name || '',
+        description: rule.description || '',
+        rule_type: rule.rule_type || 'VALUE_FILTER',
+        source_characteristic_id: rule.source_characteristic_id ? String(rule.source_characteristic_id) : '',
+        source_values: rule.source_values || [],
+        target_characteristic_id: rule.target_characteristic_id ? String(rule.target_characteristic_id) : '',
+        allowed_values: rule.allowed_values || [],
+        numeric_operator: rule.numeric_operator || 'LTE',
+        numeric_value: rule.numeric_value ?? '',
+        message: rule.message || '',
+        is_active: rule.is_active ?? true,
+        sequence: rule.sequence ?? 0,
+      }
+    }));
+    setEditingDependencyRuleByClass(prev => ({ ...prev, [classId]: rule.id }));
+    setShowRuleFormForClass(classId);
+  };
+
+  const resetDependencyRuleForm = (classId) => {
+    setDependencyRuleForms(prev => ({ ...prev, [classId]: { ...defaultDependencyRule } }));
+    setEditingDependencyRuleByClass(prev => ({ ...prev, [classId]: null }));
+  };
+
+  const handleSaveDependencyRule = async (classItem) => {
     const classId = classItem.id;
+    const editingRuleId = getEditingDependencyRuleId(classId);
     const form = getRuleForm(classId);
     setError('');
     setSuccess('');
@@ -247,14 +344,19 @@ const CharacteristicClassManager = () => {
     };
 
     try {
-      await api.post(`/config/characteristic-classes/${classId}/dependency-rules`, payload);
-      setSuccess('Dependency rule added successfully');
-      setDependencyRuleForms(prev => ({ ...prev, [classId]: { ...defaultDependencyRule } }));
+      if (editingRuleId) {
+        await api.put(`/config/characteristic-classes/${classId}/dependency-rules/${editingRuleId}`, payload);
+        setSuccess('Dependency rule updated successfully');
+      } else {
+        await api.post(`/config/characteristic-classes/${classId}/dependency-rules`, payload);
+        setSuccess('Dependency rule added successfully');
+      }
+      resetDependencyRuleForm(classId);
       setShowRuleFormForClass(null);
       await fetchDependencyRules(classId);
       await fetchData();
     } catch (err) {
-      setError('Failed to add dependency rule: ' + (err.response?.data?.detail || err.message));
+      setError(`Failed to ${editingRuleId ? 'update' : 'add'} dependency rule: ` + (err.response?.data?.detail || err.message));
     }
   };
 
@@ -520,20 +622,33 @@ const CharacteristicClassManager = () => {
                                       <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
                                         {char?.data_type}
                                       </span>
-                                      {item.is_required && (
-                                        <span className="text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded font-semibold">
-                                          Required
-                                        </span>
-                                      )}
+                                      <span className={`text-xs px-2 py-1 rounded font-semibold ${item.is_required ? 'bg-orange-100 text-orange-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                                        {item.is_required ? 'Required' : 'Optional'}
+                                      </span>
                                     </div>
                                   </div>
-                                  <button
-                                    onClick={() => handleRemoveCharFromClass(classItem.id, item.characteristic_id)}
-                                    className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors flex-shrink-0"
-                                    title="Remove from class"
-                                  >
-                                    <Trash2 size={16} />
-                                  </button>
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      onClick={() =>
+                                        handleUpdateClassCharacteristicSettings(classItem.id, item.characteristic_id, { is_required: !item.is_required })
+                                      }
+                                      className={`px-3 py-1.5 text-xs rounded-lg font-semibold transition-colors ${
+                                        item.is_required
+                                          ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
+                                          : 'bg-orange-100 text-orange-700 hover:bg-orange-200'
+                                      }`}
+                                      title={item.is_required ? 'Mark as optional' : 'Mark as required'}
+                                    >
+                                      {item.is_required ? 'Make Optional' : 'Make Required'}
+                                    </button>
+                                    <button
+                                      onClick={() => handleRemoveCharFromClass(classItem.id, item.characteristic_id)}
+                                      className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors flex-shrink-0"
+                                      title="Remove from class"
+                                    >
+                                      <Trash2 size={16} />
+                                    </button>
+                                  </div>
                                 </div>
                               );
                             })}
@@ -555,11 +670,8 @@ const CharacteristicClassManager = () => {
                               </label>
                               <select
                                 autoFocus
-                                onChange={(e) => {
-                                  if (e.target.value) {
-                                    handleAddCharToClass(classItem.id, parseInt(e.target.value));
-                                  }
-                                }}
+                                value={getAddCharForm(classItem.id).characteristicId}
+                                onChange={(e) => setAddCharFormField(classItem.id, 'characteristicId', e.target.value)}
                                 className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                               >
                                 <option value="">-- Select Characteristic --</option>
@@ -569,8 +681,43 @@ const CharacteristicClassManager = () => {
                                   </option>
                                 ))}
                               </select>
+                              <label className="flex items-center gap-2 text-sm text-slate-700">
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(getAddCharForm(classItem.id).is_required)}
+                                  onChange={(e) => setAddCharFormField(classItem.id, 'is_required', e.target.checked)}
+                                  className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                />
+                                Required in this class
+                              </label>
+                              <p className="text-xs text-slate-500">
+                                Optional by default: leave this unchecked to make the characteristic optional.
+                              </p>
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                                <button
+                                  onClick={() => {
+                                    const selectedId = Number(getAddCharForm(classItem.id).characteristicId);
+                                    if (!selectedId) return;
+                                    handleAddCharToClass(classItem.id, selectedId, {
+                                      is_required: Boolean(getAddCharForm(classItem.id).is_required),
+                                      sequence: Number(getAddCharForm(classItem.id).sequence) || 0,
+                                    });
+                                  }}
+                                  disabled={!getAddCharForm(classItem.id).characteristicId}
+                                  className="w-full px-3 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-lg transition-colors text-sm font-semibold"
+                                >
+                                  Add to Class
+                                </button>
+                                <input
+                                  type="number"
+                                  value={getAddCharForm(classItem.id).sequence}
+                                  onChange={(e) => setAddCharFormField(classItem.id, 'sequence', Number(e.target.value) || 0)}
+                                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                                  placeholder="Sequence (optional)"
+                                />
+                              </div>
                               <button
-                                onClick={() => setAddingCharToClass(null)}
+                                onClick={closeAddCharacteristicPanel}
                                 className="w-full px-3 py-2 bg-slate-300 hover:bg-slate-400 text-slate-800 rounded-lg transition-colors text-sm font-medium"
                               >
                                 Cancel
@@ -578,7 +725,7 @@ const CharacteristicClassManager = () => {
                             </div>
                           ) : (
                             <button
-                              onClick={() => setAddingCharToClass(classItem.id)}
+                              onClick={() => openAddCharacteristicPanel(classItem.id)}
                               className="w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors font-semibold flex items-center justify-center gap-2"
                             >
                               <Plus size={16} />
@@ -594,7 +741,11 @@ const CharacteristicClassManager = () => {
                           <h4 className="font-bold text-slate-900 text-lg">Dependency Rules</h4>
                           <button
                             onClick={() => {
-                              setShowRuleFormForClass(showRuleFormForClass === classItem.id ? null : classItem.id);
+                              const isOpen = showRuleFormForClass === classItem.id;
+                              setShowRuleFormForClass(isOpen ? null : classItem.id);
+                              if (isOpen) {
+                                resetDependencyRuleForm(classItem.id);
+                              }
                               if (!dependencyRuleForms[classItem.id]) {
                                 setDependencyRuleForms(prev => ({ ...prev, [classItem.id]: { ...defaultDependencyRule } }));
                               }
@@ -627,13 +778,22 @@ const CharacteristicClassManager = () => {
                                   </p>
                                   {rule.message && <p className="text-[11px] text-amber-700 mt-1">Message: {rule.message}</p>}
                                 </div>
-                                <button
-                                  onClick={() => handleDeleteDependencyRule(classItem.id, rule.id)}
-                                  className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                                  title="Delete rule"
-                                >
-                                  <Trash2 size={15} />
-                                </button>
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    onClick={() => handleEditDependencyRule(classItem.id, rule)}
+                                    className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                    title="Edit rule"
+                                  >
+                                    <Edit2 size={15} />
+                                  </button>
+                                  <button
+                                    onClick={() => handleDeleteDependencyRule(classItem.id, rule.id)}
+                                    className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                    title="Delete rule"
+                                  >
+                                    <Trash2 size={15} />
+                                  </button>
+                                </div>
                               </div>
                             ))}
                           </div>
@@ -778,7 +938,7 @@ const CharacteristicClassManager = () => {
                                 />
                               </div>
                               <div>
-                                <label className="block text-xs font-semibold text-slate-700 mb-1">Sequence</label>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">Sequence (Priority)</label>
                                 <input
                                   type="number"
                                   value={getRuleForm(classItem.id).sequence}
@@ -790,13 +950,16 @@ const CharacteristicClassManager = () => {
 
                             <div className="flex gap-2 pt-1">
                               <button
-                                onClick={() => handleCreateDependencyRule(classItem)}
+                                onClick={() => handleSaveDependencyRule(classItem)}
                                 className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold"
                               >
-                                Save Rule
+                                {getEditingDependencyRuleId(classItem.id) ? 'Update Rule' : 'Save Rule'}
                               </button>
                               <button
-                                onClick={() => setShowRuleFormForClass(null)}
+                                onClick={() => {
+                                  resetDependencyRuleForm(classItem.id);
+                                  setShowRuleFormForClass(null);
+                                }}
                                 className="px-4 py-2 bg-slate-300 hover:bg-slate-400 text-slate-800 rounded-lg text-sm font-semibold"
                               >
                                 Cancel

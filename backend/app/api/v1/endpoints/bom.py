@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-from sqlalchemy import and_
+from sqlalchemy import and_, or_
+from sqlalchemy.exc import IntegrityError
 from typing import List, Optional
 from datetime import datetime
 from app.db.session import get_db
@@ -10,7 +11,7 @@ from app.schemas.bom import (
     BOMHeaderDetailResponse, BOMTreeNode, BOMRevisionCreate,
     BOMRevisionResponse, BOMComparisonResult, BOMWhereUsedResponse
 )
-from app.models import BOMHeader, BOMComponent, BOMRevisionHistory, BOMSelectionVariant
+from app.models import BOMHeader, BOMComponent, BOMRevisionHistory, BOMSelectionVariant, CRMQuotationItem
 from app.services.bom_service import BOMService
 
 router = APIRouter()
@@ -500,6 +501,25 @@ def delete_bom(
         if not bom:
             raise HTTPException(status_code=404, detail="BOM not found")
         
+        linked_quotes = db.query(CRMQuotationItem).filter(
+            CRMQuotationItem.bom_id == bom_id,
+            or_(CRMQuotationItem.bom_type == "standard", CRMQuotationItem.bom_type == None)
+        ).count()
+        if linked_quotes > 0:
+            raise HTTPException(
+                status_code=409,
+                detail=f"Delete blocked: this BOM is linked to {linked_quotes} quotation item(s). Remove or reassign those links before deleting."
+            )
+
+        linked_variants = db.query(BOMSelectionVariant).filter(
+            BOMSelectionVariant.bom_id == bom_id
+        ).count()
+        if linked_variants > 0:
+            raise HTTPException(
+                status_code=409,
+                detail=f"Delete blocked: this BOM is linked to {linked_variants} variant record(s). Remove those variants before deleting this BOM."
+            )
+
         if permanent:
             print(f"[DELETE] Purging BOM {bom_id} from database...")
             db.delete(bom)
@@ -515,6 +535,12 @@ def delete_bom(
     except HTTPException:
         db.rollback()
         raise
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Delete blocked: this BOM is linked to other records. Remove or reassign dependencies before deleting."
+        )
     except Exception as e:
         print(f"[DELETE] Exception: {str(e)}")
         db.rollback()

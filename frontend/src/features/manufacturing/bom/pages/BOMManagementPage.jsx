@@ -140,6 +140,8 @@ export default function BOMManagementPage() {
         name: formData.name,
         description: formData.description,
         quantity: formData.quantity,
+        characteristic_id: formData.characteristic_id ? parseInt(formData.characteristic_id) : null,
+        characteristic_is_optional: Boolean(formData.characteristic_is_optional),
         is_optional: Boolean(formData.is_optional),
         parent_id: selectedParentId || null
       });
@@ -166,6 +168,8 @@ export default function BOMManagementPage() {
         item_type: 'COMPONENT',
         material_id: parseInt(formData.material_id),
         quantity: formData.quantity,
+        characteristic_id: formData.characteristic_id ? parseInt(formData.characteristic_id) : null,
+        characteristic_is_optional: Boolean(formData.characteristic_is_optional),
         is_optional: Boolean(formData.is_optional),
         parent_id: selectedParentId || null
       });
@@ -239,7 +243,8 @@ export default function BOMManagementPage() {
         notes: formData.notes || null,
         name: formData.name || undefined,
         description: formData.description || undefined,
-        characteristic_id: formData.characteristic_id || null
+        characteristic_id: formData.characteristic_id || null,
+        characteristic_is_optional: Boolean(formData.characteristic_is_optional)
       });
 
       // Reload tree
@@ -263,7 +268,8 @@ export default function BOMManagementPage() {
       notes: item.notes || item.engineering_notes || '',
       name: item.name || '',
       description: item.description || '',
-      characteristic_id: item.characteristic_id || ''
+      characteristic_id: item.characteristic_id || '',
+      characteristic_is_optional: Boolean(item.characteristic_is_optional)
     });
     setShowEditItemModal(true);
   };
@@ -284,6 +290,10 @@ export default function BOMManagementPage() {
     bom.bom_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     bom.finished_good_code?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     bom.finished_good_name?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const selectedFinishedGood = finishedGoods.find(
+    (fg) => String(fg.id) === String(bomFormData.finished_good_id)
   );
 
   return (
@@ -517,14 +527,14 @@ export default function BOMManagementPage() {
         <Modal 
           isOpen={true} 
           onClose={() => setShowCreateBOMModal(false)} 
-          title="Initialize Specification" 
-          subtitle="Matrix Entry Point for Manufacturing"
+          title="Create BOM Specification" 
+          subtitle="Select the finished good and confirm before initializing the BOM"
           size="sm"
         >
           <form onSubmit={handleCreateBOM} className="space-y-8">
             <div className="space-y-6">
                <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Target Output SKU</label>
+                <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Finished Good</label>
                 {loadingFG ? (
                    <div className="w-full h-12 flex items-center justify-center bg-slate-50 border border-slate-200 rounded-xl">
                       <div className="w-5 h-5 border-2 border-slate-200 border-t-indigo-500 rounded-full animate-spin" />
@@ -544,22 +554,49 @@ export default function BOMManagementPage() {
                 )}
               </div>
 
+              <div className={`rounded-xl border p-4 ${selectedFinishedGood ? 'border-indigo-200 bg-indigo-50/40' : 'border-slate-200 bg-slate-50'}`}>
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 mb-2">Selected Finished Good</p>
+                {selectedFinishedGood ? (
+                  <div className="space-y-2">
+                    <p className="text-xs font-black text-slate-900">{selectedFinishedGood.name || 'Unnamed Finished Good'}</p>
+                    <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold">
+                      <span className="px-2 py-1 rounded-md bg-white border border-indigo-100 text-indigo-700">
+                        {selectedFinishedGood.code}
+                      </span>
+                      <span className="px-2 py-1 rounded-md bg-white border border-slate-200 text-slate-600">
+                        UOM: {selectedFinishedGood.base_uom || 'NA'}
+                      </span>
+                      <span className="px-2 py-1 rounded-md bg-white border border-slate-200 text-slate-600">
+                        Type: {selectedFinishedGood.material_type || 'FG'}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-slate-500">No finished good selected yet.</p>
+                )}
+              </div>
+
               <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Nomenclature (Optional)</label>
+                <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">BOM Name (Optional)</label>
                 <input
                   type="text"
                   value={bomFormData.bom_name}
                   onChange={(e) => setBomFormData({ ...bomFormData, bom_name: e.target.value })}
-                  placeholder="e.g. STANDARD_V1.0"
+                  placeholder={selectedFinishedGood ? `${selectedFinishedGood.code} STANDARD` : 'e.g. FG-WOVEN-BAG STANDARD'}
                   className="w-full h-12 px-4 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:ring-4 focus:ring-indigo-50 transition-all shadow-inner"
                 />
+                <p className="text-[10px] text-slate-400 ml-1">If left empty, the system will generate a default BOM name.</p>
               </div>
             </div>
 
             <div className="flex gap-4 pt-4 border-t border-slate-50">
               <button type="button" onClick={() => setShowCreateBOMModal(false)} className="flex-1 h-12 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:text-slate-900 hover:bg-slate-50 transition-all">Dismiss</button>
-              <button type="submit" className="flex-1 h-12 bg-indigo-600 text-white rounded-xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-indigo-700 active:scale-95 transition-all shadow-lg shadow-indigo-100">
-                Commit Specification
+              <button
+                type="submit"
+                disabled={!bomFormData.finished_good_id || loading}
+                className="flex-1 h-12 bg-indigo-600 disabled:bg-slate-300 disabled:cursor-not-allowed text-white rounded-xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-indigo-700 active:scale-95 transition-all shadow-lg shadow-indigo-100"
+              >
+                {loading ? 'Creating...' : 'Create BOM'}
               </button>
             </div>
           </form>
@@ -636,22 +673,51 @@ export default function BOMManagementPage() {
                         required
                       />
                     </div>
-                    {editingItem.item_type === 'ASSEMBLY' && (
-                      <div className="space-y-2">
-                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Characteristic Class</label>
-                        <select
-                          value={editItemData.characteristic_id}
-                          onChange={(e) => setEditItemData({ ...editItemData, characteristic_id: e.target.value ? parseInt(e.target.value) : '' })}
-                          className="w-full h-12 px-4 bg-slate-50 border border-slate-200 rounded-xl text-xs font-black text-slate-900 outline-none cursor-pointer"
-                        >
-                          <option value="">-- Select Class --</option>
-                          {allCharacteristics.map(char => (
-                            <option key={char.id} value={char.id}>{char.char_code} - {char.char_name}</option>
-                          ))}
-                        </select>
-                      </div>
-                    )}
+                    <div className="space-y-2">
+                      <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Characteristic Link</label>
+                      <select
+                        value={editItemData.characteristic_id}
+                        onChange={(e) => setEditItemData({ ...editItemData, characteristic_id: e.target.value ? parseInt(e.target.value) : '' })}
+                        className="w-full h-12 px-4 bg-slate-50 border border-slate-200 rounded-xl text-xs font-black text-slate-900 outline-none cursor-pointer"
+                      >
+                        <option value="">-- No Characteristic Filter --</option>
+                        {allCharacteristics.map(char => (
+                          <option key={char.id} value={char.id}>{char.char_code || char.code} - {char.char_name || char.name}</option>
+                        ))}
+                      </select>
+                    </div>
                 </div>
+
+                {editingItem.item_type === 'COMPONENT' && (
+                  <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 px-4 py-3">
+                    <p className="text-[10px] font-black text-indigo-700 uppercase tracking-[0.2em] mb-1">Component Characteristics</p>
+                    <p className="text-[11px] font-semibold text-slate-700">
+                      {editingItem.characteristic || 'No characteristic mapped'}
+                    </p>
+                    {editingItem.characteristic_value && (
+                      <p className="text-[11px] text-slate-600 mt-1">
+                        Values: {editingItem.characteristic_value}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                <label className="flex items-center gap-3 p-3 rounded-xl border border-indigo-100 bg-indigo-50/40">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(editItemData.characteristic_is_optional)}
+                    onChange={(e) => setEditItemData({ ...editItemData, characteristic_is_optional: e.target.checked })}
+                    className="h-4 w-4 accent-indigo-600"
+                  />
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-700">
+                      Optional Characteristic Rule
+                    </p>
+                    <p className="text-[10px] font-medium text-indigo-600">
+                      Keep checked if this characteristic mapping should be optional.
+                    </p>
+                  </div>
+                </label>
 
                 <label className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50">
                   <input
@@ -662,7 +728,7 @@ export default function BOMManagementPage() {
                   />
                   <div>
                     <p className="text-[10px] font-black text-slate-600 uppercase tracking-[0.2em]">
-                      Optional Item
+                      Optional Line Item
                     </p>
                     <p className="text-[10px] font-medium text-slate-500">
                       Keep unchecked to mark as required.

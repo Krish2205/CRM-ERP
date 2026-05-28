@@ -10,6 +10,7 @@ export function AddAssemblyModal({ isOpen, onClose, onAdd, parentName = null }) 
     description: '',
     quantity: 1,
     characteristic_id: '',
+    characteristic_is_optional: false,
     is_optional: false
   });
   const [characteristics, setCharacteristics] = useState([]);
@@ -42,7 +43,7 @@ export function AddAssemblyModal({ isOpen, onClose, onAdd, parentName = null }) 
       setLoading(true);
       setError('');
       await onAdd(formData);
-      setFormData({ name: '', description: '', quantity: 1, characteristic_id: '', is_optional: false });
+      setFormData({ name: '', description: '', quantity: 1, characteristic_id: '', characteristic_is_optional: false, is_optional: false });
       onClose();
     } catch (err) {
       setError(err.message || 'Failed to add assembly');
@@ -117,6 +118,23 @@ export function AddAssemblyModal({ isOpen, onClose, onAdd, parentName = null }) 
           </div>
         </div>
 
+        <label className="flex items-center gap-3 p-3 rounded-xl border border-indigo-100 bg-indigo-50/40">
+          <input
+            type="checkbox"
+            checked={Boolean(formData.characteristic_is_optional)}
+            onChange={(e) => setFormData({ ...formData, characteristic_is_optional: e.target.checked })}
+            className="h-4 w-4 accent-indigo-600"
+          />
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-700">
+              Optional Characteristic Rule
+            </p>
+            <p className="text-[10px] font-medium text-indigo-600">
+              If checked, this characteristic mapping is optional in BOM filtering.
+            </p>
+          </div>
+        </label>
+
         <label className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50">
           <input
             type="checkbox"
@@ -150,9 +168,12 @@ export function AddComponentModal({ isOpen, onClose, onAdd, parentName = null })
   const [formData, setFormData] = useState({
     material_id: '',
     quantity: 1,
+    characteristic_id: '',
+    characteristic_is_optional: false,
     is_optional: false
   });
   const [materials, setMaterials] = useState([]);
+  const [characteristics, setCharacteristics] = useState([]);
   const [loading, setLoading] = useState(false);
   const [loadingMaterials, setLoadingMaterials] = useState(false);
   const [error, setError] = useState('');
@@ -161,7 +182,10 @@ export function AddComponentModal({ isOpen, onClose, onAdd, parentName = null })
     if (isOpen && materials.length === 0) {
       loadMaterials();
     }
-  }, [isOpen, materials.length]);
+    if (isOpen && characteristics.length === 0) {
+      loadCharacteristics();
+    }
+  }, [isOpen, materials.length, characteristics.length]);
 
   const loadMaterials = async () => {
     try {
@@ -177,6 +201,15 @@ export function AddComponentModal({ isOpen, onClose, onAdd, parentName = null })
     }
   };
 
+  const loadCharacteristics = async () => {
+    try {
+      const response = await api.get('/config/characteristics');
+      setCharacteristics(response.data || []);
+    } catch (err) {
+      console.error('Error loading characteristics:', err);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.material_id) {
@@ -188,7 +221,7 @@ export function AddComponentModal({ isOpen, onClose, onAdd, parentName = null })
       setLoading(true);
       setError('');
       await onAdd(formData);
-      setFormData({ material_id: '', quantity: 1, is_optional: false });
+      setFormData({ material_id: '', quantity: 1, characteristic_id: '', characteristic_is_optional: false, is_optional: false });
       onClose();
     } catch (err) {
       setError(err.message || 'Failed to add component');
@@ -246,6 +279,37 @@ export function AddComponentModal({ isOpen, onClose, onAdd, parentName = null })
             style={{ color: 'var(--color-text)' }}
           />
         </div>
+
+        <div className="space-y-2">
+          <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Characteristic Link (Optional)</label>
+          <select
+            value={formData.characteristic_id}
+            onChange={(e) => setFormData({ ...formData, characteristic_id: e.target.value ? parseInt(e.target.value) : '' })}
+            className="w-full h-12 px-4 bg-slate-50 border border-slate-200 rounded-xl text-xs font-black text-slate-900 outline-none cursor-pointer hover:border-slate-300 transition-colors"
+          >
+            <option value="">-- NO CHARACTERISTIC FILTER --</option>
+            {characteristics.map(char => (
+              <option key={char.id} value={char.id}>{char.char_code || char.code} - {char.char_name || char.name}</option>
+            ))}
+          </select>
+        </div>
+
+        <label className="flex items-center gap-3 p-3 rounded-xl border border-indigo-100 bg-indigo-50/40">
+          <input
+            type="checkbox"
+            checked={Boolean(formData.characteristic_is_optional)}
+            onChange={(e) => setFormData({ ...formData, characteristic_is_optional: e.target.checked })}
+            className="h-4 w-4 accent-indigo-600"
+          />
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-700">
+              Optional Characteristic Rule
+            </p>
+            <p className="text-[10px] font-medium text-indigo-600">
+              If checked, characteristic mismatch does not force exclusion.
+            </p>
+          </div>
+        </label>
 
         <label className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50">
           <input

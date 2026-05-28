@@ -21,6 +21,7 @@ class BOMItemAssemblyCreate(BOMItemBase):
     name: str = Field(min_length=1, max_length=200)
     description: Optional[str] = None
     characteristic_id: Optional[int] = None
+    characteristic_is_optional: bool = False
     parent_id: Optional[int] = None
 
 
@@ -28,6 +29,8 @@ class BOMItemComponentCreate(BOMItemBase):
     """Create a component item"""
     item_type: ItemType = ItemType.COMPONENT
     material_id: int
+    characteristic_id: Optional[int] = None
+    characteristic_is_optional: bool = False
     parent_id: Optional[int] = None
 
     @validator('material_id')
@@ -45,6 +48,8 @@ class BOMItemUpdate(BaseModel):
     is_optional: Optional[bool] = None
     notes: Optional[str] = None
     sequence: Optional[int] = None
+    characteristic_id: Optional[int] = None
+    characteristic_is_optional: Optional[bool] = None
 
 
 class BOMItemResponse(BOMItemBase):
@@ -59,6 +64,7 @@ class BOMItemResponse(BOMItemBase):
     material_code: Optional[str] = None
     material_name: Optional[str] = None
     characteristic_id: Optional[int] = None
+    characteristic_is_optional: bool = False
     characteristic_code: Optional[str] = None
     characteristic: Optional[str] = None
     characteristic_value: Optional[str] = None

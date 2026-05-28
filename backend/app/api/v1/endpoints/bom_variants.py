@@ -15,7 +15,8 @@ Features:
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-from sqlalchemy import and_
+from sqlalchemy import and_, or_
+from sqlalchemy.exc import IntegrityError
 from typing import List, Optional, Dict
 import json
 from datetime import datetime
@@ -30,6 +31,7 @@ from app.models import (
     Characteristic,
     CharacteristicValue,
     ProductCharacteristic,
+    CRMQuotationItem,
 )
 from app.schemas.bom import (
     BOMSelectionVariantCreate,
@@ -500,17 +502,45 @@ def delete_bom_variant(
     if not variant:
         raise HTTPException(status_code=404, detail="BOM variant not found")
     
-    # Delete associated BOM if it exists
+    # Block delete when linked to quotations
+    if variant.bom_id:
+        linked_quotes = db.query(CRMQuotationItem).filter(
+            CRMQuotationItem.bom_id == variant.bom_id,
+            or_(CRMQuotationItem.bom_type == "standard", CRMQuotationItem.bom_type == None)
+        ).count()
+        if linked_quotes > 0:
+            raise HTTPException(
+                status_code=409,
+                detail=f"Delete blocked: this BOM variant is linked to {linked_quotes} quotation item(s). Remove or reassign those links before deleting."
+            )
+
+    delete_bom = False
+    bom = None
+
     if variant.bom_id:
         bom = db.query(BOMHeader).filter(BOMHeader.id == variant.bom_id).first()
         if bom:
-            # Delete BOM components first
-            db.query(BOMComponent).filter(BOMComponent.bom_id == bom.id).delete()
+            sibling_variants = db.query(BOMSelectionVariant).filter(
+                BOMSelectionVariant.bom_id == variant.bom_id
+            ).count()
+            if sibling_variants > 1:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Delete blocked: this variant shares its BOM with other variants. Delete or separate those variants first."
+                )
+            delete_bom = True
+
+    try:
+        db.delete(variant)
+        if delete_bom and bom is not None:
             db.delete(bom)
-    
-    # Delete variant
-    db.delete(variant)
-    db.commit()
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Delete blocked: this BOM variant is linked to other records. Remove or reassign dependencies before deleting."
+        )
 
 
 # ============ LIST ALL BOM VARIANTS (PAGINATED) ============

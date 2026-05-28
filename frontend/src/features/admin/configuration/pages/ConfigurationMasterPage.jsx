@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import CharacteristicsManager from '@/features/admin/configuration/pages/CharacteristicsManagerPage.jsx';
 import CharacteristicClassManager from '@/features/admin/configuration/pages/CharacteristicClassManagerPage.jsx';
-import { Settings, Layers } from 'lucide-react';
+import CompanyProfilesManagerPage from '@/features/admin/configuration/pages/CompanyProfilesManagerPage.jsx';
+import { Settings, Layers, Building2 } from 'lucide-react';
 
 export default function ConfigurationMaster() {
   const [activeTab, setActiveTab] = useState('characteristics');
@@ -39,6 +40,17 @@ export default function ConfigurationMaster() {
                 <Layers size={18} />
                 Classes
               </button>
+              <button
+                onClick={() => setActiveTab('companies')}
+                className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all ${
+                  activeTab === 'companies'
+                    ? 'bg-white text-indigo-700 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200'
+                }`}
+              >
+                <Building2 size={18} />
+                Company Profile
+              </button>
             </div>
           </div>
         </div>
@@ -49,9 +61,13 @@ export default function ConfigurationMaster() {
           <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
             <CharacteristicsManager />
           </div>
-        ) : (
+        ) : activeTab === 'classes' ? (
           <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
             <CharacteristicClassManager />
+          </div>
+        ) : (
+          <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+            <CompanyProfilesManagerPage />
           </div>
         )}
       </div>
