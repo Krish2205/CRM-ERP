@@ -3,7 +3,12 @@ from typing import Optional
 from pydantic import model_validator
 from pathlib import Path
 
-BACKEND_DIR = Path(__file__).resolve().parents[2]
+import sys
+
+if getattr(sys, "frozen", False):
+    BACKEND_DIR = Path(sys.executable).resolve().parent
+else:
+    BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 class Settings(BaseSettings):
     """Application settings"""

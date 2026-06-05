@@ -177,8 +177,10 @@ app = FastAPI(
 )
 
 BACKEND_ROOT = Path(__file__).resolve().parent.parent
-UPLOADS_ROOT = BACKEND_ROOT / "uploads"
+DATA_ROOT = Path(os.getenv("APP_DATA_DIR", str(BACKEND_ROOT))).resolve()
+UPLOADS_ROOT = DATA_ROOT / "uploads"
 COMPANY_LOGO_DIR = UPLOADS_ROOT / "company-logos"
+ERROR_LOG_FILE = DATA_ROOT / "error_debug.log"
 MAX_LOGO_SIZE_BYTES = 2 * 1024 * 1024
 ALLOWED_LOGO_MIME_TYPES = {
     "image/png": ".png",
@@ -186,6 +188,7 @@ ALLOWED_LOGO_MIME_TYPES = {
     "image/jpg": ".jpg",
 }
 
+DATA_ROOT.mkdir(parents=True, exist_ok=True)
 UPLOADS_ROOT.mkdir(parents=True, exist_ok=True)
 COMPANY_LOGO_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=str(UPLOADS_ROOT)), name="uploads")
@@ -223,7 +226,7 @@ async def error_logging_middleware(request: Request, call_next):
         return await call_next(request)
     except Exception:
         try:
-            with open("error_debug.log", "a", encoding="utf-8", errors="replace") as f:
+            with open(ERROR_LOG_FILE, "a", encoding="utf-8", errors="replace") as f:
                 request_id = getattr(request.state, "request_id", "n/a")
                 f.write(
                     f"\n[{datetime.datetime.utcnow()}] "
@@ -361,7 +364,7 @@ async def integrity_error_handler(request: Request, exc: IntegrityError):
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception):
     try:
-        with open("error_debug.log", "a", encoding="utf-8", errors="replace") as f:
+        with open(ERROR_LOG_FILE, "a", encoding="utf-8", errors="replace") as f:
             request_id = getattr(request.state, "request_id", "n/a")
             f.write(
                 f"\n[{datetime.datetime.utcnow()}] "
@@ -2454,4 +2457,9 @@ def root():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("app.main:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run(
+        "app.main:app",
+        host="0.0.0.0",
+        port=8000,
+        reload=os.getenv("UVICORN_RELOAD") == "1",
+    )

@@ -3,10 +3,18 @@ import { createContext, useContext, useState } from 'react';
 import api from '@/shared/api/httpClient.js';
 
 const AuthContext = createContext();
+const AUTH_TOKEN_KEY = 'auth_token';
+const AUTH_USER_KEY = 'user';
+
+function clearLegacyPersistentSession() {
+  localStorage.removeItem(AUTH_TOKEN_KEY);
+  localStorage.removeItem(AUTH_USER_KEY);
+}
 
 function getStoredUser() {
-  const token = localStorage.getItem('auth_token');
-  const savedUser = localStorage.getItem('user');
+  clearLegacyPersistentSession();
+  const token = sessionStorage.getItem(AUTH_TOKEN_KEY);
+  const savedUser = sessionStorage.getItem(AUTH_USER_KEY);
 
   if (!token || !savedUser) {
     return null;
@@ -15,15 +23,15 @@ function getStoredUser() {
   try {
     const parsed = JSON.parse(savedUser);
     if (!Array.isArray(parsed?.permissions)) {
-      localStorage.removeItem('auth_token');
-      localStorage.removeItem('user');
+      sessionStorage.removeItem(AUTH_TOKEN_KEY);
+      sessionStorage.removeItem(AUTH_USER_KEY);
       return null;
     }
     return parsed;
   } catch (error) {
     console.error('Error parsing saved user:', error);
-    localStorage.removeItem('auth_token');
-    localStorage.removeItem('user');
+    sessionStorage.removeItem(AUTH_TOKEN_KEY);
+    sessionStorage.removeItem(AUTH_USER_KEY);
     return null;
   }
 }
@@ -34,8 +42,9 @@ export function AuthProvider({ children }) {
 
   const persistSession = (payload) => {
     const { access_token, user: userData } = payload;
-    localStorage.setItem('auth_token', access_token);
-    localStorage.setItem('user', JSON.stringify(userData));
+    clearLegacyPersistentSession();
+    sessionStorage.setItem(AUTH_TOKEN_KEY, access_token);
+    sessionStorage.setItem(AUTH_USER_KEY, JSON.stringify(userData));
     setUser(userData);
   };
 
@@ -117,14 +126,15 @@ export function AuthProvider({ children }) {
 
   // Logout function
   const logout = () => {
-    localStorage.removeItem('auth_token');
-    localStorage.removeItem('user');
+    sessionStorage.removeItem(AUTH_TOKEN_KEY);
+    sessionStorage.removeItem(AUTH_USER_KEY);
+    clearLegacyPersistentSession();
     setUser(null);
   };
 
   // Check if user is authenticated
   const isAuthenticated = () => {
-    return !!user && !!localStorage.getItem('auth_token');
+    return !!user && !!sessionStorage.getItem(AUTH_TOKEN_KEY);
   };
 
   const hasPermission = (permissionCode) => {

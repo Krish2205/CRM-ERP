@@ -25,7 +25,7 @@ api.interceptors.request.use(
       }
     }
 
-    const token = localStorage.getItem('auth_token');
+    const token = sessionStorage.getItem('auth_token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -66,6 +66,8 @@ api.interceptors.response.use(
     console.error('Response Error:', error.response?.status, normalized.message);
     
     if (error.response?.status === 401) {
+      sessionStorage.removeItem('auth_token');
+      sessionStorage.removeItem('user');
       localStorage.removeItem('auth_token');
       localStorage.removeItem('user');
       if (window.location.pathname !== '/login') {

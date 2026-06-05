@@ -26,11 +26,10 @@ const ConfigurationMasterPage = lazy(() => import('@/features/admin/configuratio
 
 
 function ProtectedRoute({ children, requiredPermission = null }) {
-  const token = localStorage.getItem('auth_token');
-  const { hasPermission, user } = useAuth();
+  const { hasPermission, isAuthenticated, user } = useAuth();
   const location = useLocation();
 
-  if (!token) {
+  if (!isAuthenticated()) {
     return <Navigate to="/login" replace />;
   }
 

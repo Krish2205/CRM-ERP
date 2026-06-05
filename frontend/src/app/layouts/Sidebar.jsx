@@ -11,11 +11,10 @@ import { useAuth } from '@/features/auth/state/AuthProvider.jsx';
 export default function Sidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const navigate = useNavigate();
-  const { hasPermission } = useAuth();
+  const { hasPermission, logout } = useAuth();
 
   const handleLogout = () => {
-    localStorage.removeItem('auth_token');
-    localStorage.removeItem('user');
+    logout();
     navigate('/login');
   };
 
