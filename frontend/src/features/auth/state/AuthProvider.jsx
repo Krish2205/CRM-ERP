@@ -6,15 +6,9 @@ const AuthContext = createContext();
 const AUTH_TOKEN_KEY = 'auth_token';
 const AUTH_USER_KEY = 'user';
 
-function clearLegacyPersistentSession() {
-  localStorage.removeItem(AUTH_TOKEN_KEY);
-  localStorage.removeItem(AUTH_USER_KEY);
-}
-
 function getStoredUser() {
-  clearLegacyPersistentSession();
-  const token = sessionStorage.getItem(AUTH_TOKEN_KEY);
-  const savedUser = sessionStorage.getItem(AUTH_USER_KEY);
+  const token = localStorage.getItem(AUTH_TOKEN_KEY);
+  const savedUser = localStorage.getItem(AUTH_USER_KEY);
 
   if (!token || !savedUser) {
     return null;
@@ -23,15 +17,15 @@ function getStoredUser() {
   try {
     const parsed = JSON.parse(savedUser);
     if (!Array.isArray(parsed?.permissions)) {
-      sessionStorage.removeItem(AUTH_TOKEN_KEY);
-      sessionStorage.removeItem(AUTH_USER_KEY);
+      localStorage.removeItem(AUTH_TOKEN_KEY);
+      localStorage.removeItem(AUTH_USER_KEY);
       return null;
     }
     return parsed;
   } catch (error) {
     console.error('Error parsing saved user:', error);
-    sessionStorage.removeItem(AUTH_TOKEN_KEY);
-    sessionStorage.removeItem(AUTH_USER_KEY);
+    localStorage.removeItem(AUTH_TOKEN_KEY);
+    localStorage.removeItem(AUTH_USER_KEY);
     return null;
   }
 }
@@ -42,9 +36,8 @@ export function AuthProvider({ children }) {
 
   const persistSession = (payload) => {
     const { access_token, user: userData } = payload;
-    clearLegacyPersistentSession();
-    sessionStorage.setItem(AUTH_TOKEN_KEY, access_token);
-    sessionStorage.setItem(AUTH_USER_KEY, JSON.stringify(userData));
+    localStorage.setItem(AUTH_TOKEN_KEY, access_token);
+    localStorage.setItem(AUTH_USER_KEY, JSON.stringify(userData));
     setUser(userData);
   };
 
@@ -73,7 +66,7 @@ export function AuthProvider({ children }) {
   const startOidcLogin = async () => {
     const response = await api.get('/auth/sso/oidc/authorize-url');
     const { authorization_url, state } = response.data;
-    sessionStorage.setItem('oidc_state', state);
+    localStorage.setItem('oidc_state', state);
     window.location.href = authorization_url;
   };
 
@@ -90,13 +83,13 @@ export function AuthProvider({ children }) {
   };
 
   const exchangeOidcCode = async (code, state) => {
-    const expectedState = sessionStorage.getItem('oidc_state');
+    const expectedState = localStorage.getItem('oidc_state');
     if (expectedState && expectedState !== state) {
       throw new Error('SSO state validation failed');
     }
 
     const response = await api.post('/auth/sso/oidc/exchange', { code, state });
-    sessionStorage.removeItem('oidc_state');
+    localStorage.removeItem('oidc_state');
     persistSession(response.data);
     return response.data;
   };
@@ -126,15 +119,14 @@ export function AuthProvider({ children }) {
 
   // Logout function
   const logout = () => {
-    sessionStorage.removeItem(AUTH_TOKEN_KEY);
-    sessionStorage.removeItem(AUTH_USER_KEY);
-    clearLegacyPersistentSession();
+    localStorage.removeItem(AUTH_TOKEN_KEY);
+    localStorage.removeItem(AUTH_USER_KEY);
     setUser(null);
   };
 
   // Check if user is authenticated
   const isAuthenticated = () => {
-    return !!user && !!sessionStorage.getItem(AUTH_TOKEN_KEY);
+    return !!user && !!localStorage.getItem(AUTH_TOKEN_KEY);
   };
 
   const hasPermission = (permissionCode) => {

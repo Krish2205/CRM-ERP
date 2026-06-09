@@ -1,5 +1,5 @@
 import datetime
-from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, Text, ForeignKey
+from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, Text, ForeignKey, event
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.db.base import Base
@@ -72,3 +72,11 @@ class MaterialCharacteristicValue(Base):
 
     def __repr__(self):
         return f"<MaterialCharacteristicValue(material_id={self.material_id}, characteristic_id={self.characteristic_id}, value_id={self.value_id})>"
+
+
+# Event listeners to enforce business logic: standard_cost is only for FG materials
+@event.listens_for(Material, 'before_insert')
+@event.listens_for(Material, 'before_update')
+def enforce_fg_cost_only(mapper, connection, target):
+    if target.material_type != 'FG':
+        target.standard_cost = 0.0

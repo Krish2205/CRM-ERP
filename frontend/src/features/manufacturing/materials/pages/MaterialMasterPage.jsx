@@ -204,7 +204,9 @@ export default function MaterialMasterPage() {
                           {material.material_type}
                         </span>
                       </td>
-                      <td className="px-8 py-4 text-right text-xs font-black text-slate-900 tabular-nums">{formatCurrency(material.standard_cost)}</td>
+                      <td className="px-8 py-4 text-right text-xs font-black text-slate-900 tabular-nums">
+                        {material.material_type === 'FG' ? formatCurrency(material.standard_cost) : <span className="text-slate-400 font-normal">N/A</span>}
+                      </td>
                       <td className="px-8 py-4 text-center text-[10px] font-black text-slate-400 uppercase">{material.base_uom}</td>
                       <td className="px-8 py-4">
                         <div className="flex flex-wrap gap-1.5 max-w-[320px]">
@@ -368,7 +370,7 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
 
           const submissionData = {
             ...formData,
-            standard_cost: parseFloat(formData.standard_cost) || 0,
+            standard_cost: formData.material_type === 'FG' ? (parseFloat(formData.standard_cost) || 0) : 0.0,
             characteristic_assignments: cleanAssignments
           };
           onSubmit(submissionData); 
@@ -517,14 +519,17 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
         {/* ── Financial & Logistic Metrics ── */}
         <div className="grid grid-cols-2 gap-8 pt-4 border-t border-slate-100">
           <div className="space-y-2.5 group/cost">
-            <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Material Cost</label>
+            <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">
+              Material Cost {formData.material_type !== 'FG' && "(FG Only)"}
+            </label>
             <div className="relative">
-               <div className="absolute left-4 top-1/2 -translate-y-1/2 w-6 h-6 bg-slate-900 rounded-lg flex items-center justify-center text-white text-[10px] font-black z-10 transition-transform group-hover/cost:scale-110 shadow-lg shadow-slate-200">₹</div>
+               <div className={`absolute left-4 top-1/2 -translate-y-1/2 w-6 h-6 bg-slate-900 rounded-lg flex items-center justify-center text-white text-[10px] font-black z-10 transition-transform group-hover/cost:scale-110 shadow-lg shadow-slate-200 ${formData.material_type !== 'FG' ? 'opacity-40' : ''}`}>₹</div>
                <input
                  type="text"
-                 value={formData.standard_cost}
+                 value={formData.material_type === 'FG' ? formData.standard_cost : '0'}
                  onChange={(e) => setFormData({ ...formData, standard_cost: e.target.value })}
-                 className="input-field pl-14 font-black tabular-nums"
+                 className="input-field pl-14 font-black tabular-nums disabled:bg-slate-50 disabled:text-slate-400 disabled:border-slate-100"
+                 disabled={formData.material_type !== 'FG'}
                />
             </div>
           </div>

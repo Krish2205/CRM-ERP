@@ -4,6 +4,7 @@ API endpoints for managing global Characteristics and Characteristic Classes
 
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from sqlalchemy import and_, or_
 
@@ -35,12 +36,207 @@ from app.schemas.characteristics_v2 import (
 
 router = APIRouter(prefix="/config", tags=["Characteristics Management"])
 
+CRM_PICKLISTS = {
+    "campaign-owner": {
+        "code": "CRM_CAMPAIGN_OWNER",
+        "name": "CRM Campaign Owner",
+        "description": "Selectable campaign owners for CRM campaigns",
+        "sequence": 900,
+        "default_values": [],
+    },
+    "campaign-type": {
+        "code": "CRM_CAMPAIGN_TYPE",
+        "name": "CRM Campaign Type",
+        "description": "Selectable campaign types for CRM campaigns",
+        "sequence": 901,
+        "default_values": [
+            "Email",
+            "Social",
+            "Event",
+            "Content",
+            "PPC",
+            "SEO",
+        ],
+    },
+}
+
+
+class CRMPicklistValuePayload(BaseModel):
+    value: str
+    description: Optional[str] = None
+    sequence: int = 0
+    is_active: bool = True
+
+
+def _get_crm_picklist(field: str, db: Session) -> GlobalCharacteristic:
+    config = CRM_PICKLISTS.get(field)
+    if not config:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="CRM picklist not found")
+
+    characteristic = db.query(GlobalCharacteristic).filter(
+        GlobalCharacteristic.code == config["code"]
+    ).first()
+    if not characteristic:
+        characteristic = GlobalCharacteristic(
+            name=config["name"],
+            code=config["code"],
+            description=config["description"],
+            data_type="STRING",
+            is_required=False,
+            is_active=True,
+            sequence=config["sequence"],
+        )
+        db.add(characteristic)
+        db.flush()
+
+    existing_values = {
+        str(row.value).strip().lower()
+        for row in db.query(GlobalCharacteristicValue).filter(
+            GlobalCharacteristicValue.characteristic_id == characteristic.id
+        ).all()
+    }
+    for index, default_value in enumerate(config["default_values"], start=1):
+        if default_value.lower() not in existing_values:
+            db.add(GlobalCharacteristicValue(
+                characteristic_id=characteristic.id,
+                value=default_value,
+                sequence=index,
+                is_active=True,
+            ))
+
+    db.commit()
+    db.refresh(characteristic)
+    return characteristic
+
+
+def _serialize_crm_picklist(field: str, db: Session):
+    characteristic = _get_crm_picklist(field, db)
+    values = db.query(GlobalCharacteristicValue).filter(
+        GlobalCharacteristicValue.characteristic_id == characteristic.id
+    ).order_by(GlobalCharacteristicValue.sequence, GlobalCharacteristicValue.value).all()
+
+    return {
+        "id": characteristic.id,
+        "field": field,
+        "name": characteristic.name,
+        "code": characteristic.code,
+        "values": [
+            {
+                "id": value.id,
+                "value": value.value,
+                "description": value.description,
+                "sequence": value.sequence,
+                "is_active": value.is_active,
+            }
+            for value in values
+        ],
+    }
+
 
 def _build_linked_delete_message(entity_label: str, links: List[str]) -> str:
     return (
         f"Delete blocked: this {entity_label} is linked to {', '.join(links)}. "
         "Remove or reassign those dependencies before deleting."
     )
+
+
+# ============= CRM PICKLISTS =============
+
+@router.get("/crm-picklists")
+def list_crm_picklists(db: Session = Depends(get_db)):
+    return {
+        "campaignOwners": _serialize_crm_picklist("campaign-owner", db)["values"],
+        "campaignTypes": _serialize_crm_picklist("campaign-type", db)["values"],
+    }
+
+
+@router.get("/crm-picklists/{field}")
+def get_crm_picklist(field: str, db: Session = Depends(get_db)):
+    return _serialize_crm_picklist(field, db)
+
+
+@router.post("/crm-picklists/{field}/values", status_code=status.HTTP_201_CREATED)
+def add_crm_picklist_value(
+    field: str,
+    payload: CRMPicklistValuePayload,
+    db: Session = Depends(get_db),
+):
+    clean_value = payload.value.strip()
+    if not clean_value:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Value is required")
+
+    characteristic = _get_crm_picklist(field, db)
+    existing = db.query(GlobalCharacteristicValue).filter(
+        GlobalCharacteristicValue.characteristic_id == characteristic.id,
+        GlobalCharacteristicValue.value.ilike(clean_value),
+    ).first()
+    if existing:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Value already exists")
+
+    db_value = GlobalCharacteristicValue(
+        characteristic_id=characteristic.id,
+        value=clean_value,
+        description=payload.description,
+        sequence=payload.sequence,
+        is_active=payload.is_active,
+    )
+    db.add(db_value)
+    db.commit()
+    db.refresh(db_value)
+    return _serialize_crm_picklist(field, db)
+
+
+@router.put("/crm-picklists/{field}/values/{value_id}")
+def update_crm_picklist_value(
+    field: str,
+    value_id: int,
+    payload: CRMPicklistValuePayload,
+    db: Session = Depends(get_db),
+):
+    clean_value = payload.value.strip()
+    if not clean_value:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Value is required")
+
+    characteristic = _get_crm_picklist(field, db)
+    db_value = db.query(GlobalCharacteristicValue).filter(
+        GlobalCharacteristicValue.id == value_id,
+        GlobalCharacteristicValue.characteristic_id == characteristic.id,
+    ).first()
+    if not db_value:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Value not found")
+
+    duplicate = db.query(GlobalCharacteristicValue).filter(
+        GlobalCharacteristicValue.characteristic_id == characteristic.id,
+        GlobalCharacteristicValue.id != value_id,
+        GlobalCharacteristicValue.value.ilike(clean_value),
+    ).first()
+    if duplicate:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Value already exists")
+
+    db_value.value = clean_value
+    db_value.description = payload.description
+    db_value.sequence = payload.sequence
+    db_value.is_active = payload.is_active
+    db.commit()
+    return _serialize_crm_picklist(field, db)
+
+
+@router.delete("/crm-picklists/{field}/values/{value_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_crm_picklist_value(
+    field: str,
+    value_id: int,
+    db: Session = Depends(get_db),
+):
+    characteristic = _get_crm_picklist(field, db)
+    db_value = db.query(GlobalCharacteristicValue).filter(
+        GlobalCharacteristicValue.id == value_id,
+        GlobalCharacteristicValue.characteristic_id == characteristic.id,
+    ).first()
+    if not db_value:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Value not found")
+
+    db.delete(db_value)
+    db.commit()
 
 
 # ============= CHARACTERISTICS CRUD =============

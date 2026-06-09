@@ -52,6 +52,8 @@ def create_material(
             raise HTTPException(status_code=400, detail="Material code already exists")
         
         material_data = material.dict(exclude={"characteristic_assignments"})
+        if material_data.get("material_type") != "FG":
+            material_data["standard_cost"] = 0.0
         db_material = Material(**material_data, created_by=current_user)
         db.add(db_material)
         db.flush()  # Get ID before committing
@@ -130,6 +132,11 @@ def update_material(
     
     # Update only provided fields
     update_data = material_update.dict(exclude_unset=True, exclude={"characteristic_assignments"})
+    
+    # Force standard_cost to 0.0 if the material type is not FG
+    final_type = update_data.get("material_type", material.material_type)
+    if final_type != "FG":
+        update_data["standard_cost"] = 0.0
     
     for field, value in update_data.items():
         if value is not None:

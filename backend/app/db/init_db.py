@@ -39,7 +39,7 @@ def create_sample_data(db: Session):
             material_type="RM",
             category="Polymers",
             base_uom="KG",
-            standard_cost=120.00,
+            standard_cost=0.0,
             scrap_percent=2.0,
             lead_time_days=7
         ),
@@ -49,7 +49,7 @@ def create_sample_data(db: Session):
             material_type="RM",
             category="Polymers",
             base_uom="KG",
-            standard_cost=110.00,
+            standard_cost=0.0,
             scrap_percent=2.0,
             lead_time_days=7
         ),
@@ -59,7 +59,7 @@ def create_sample_data(db: Session):
             material_type="SF",
             category="Films",
             base_uom="KG",
-            standard_cost=180.00,
+            standard_cost=0.0,
             lead_time_days=3
         ),
         Material(

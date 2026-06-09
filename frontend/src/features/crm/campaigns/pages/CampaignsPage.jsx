@@ -23,14 +23,34 @@ import {
   Download,
   BarChart3,
   RotateCcw,
-  Info
+  Info,
+  Settings
 } from "lucide-react";
 
 const API = "/api/campaigns";
+const PICKLIST_API = "/config/crm-picklists";
+
+const activePicklistValues = (values = []) =>
+  values.filter((item) => item.is_active !== false).map((item) => item.value);
+
+const getStatusColor = (status) => {
+  const colors = {
+    Planned: "bg-amber-100 text-amber-700 border-amber-200",
+    Active: "bg-emerald-100 text-emerald-700 border-emerald-200",
+    Paused: "bg-orange-100 text-orange-700 border-orange-200",
+    Completed: "bg-indigo-100 text-indigo-700 border-indigo-200",
+  };
+  return colors[status] || "bg-gray-100 text-gray-700";
+};
 
 export default function CampaignsPage() {
   const [campaigns, setCampaigns] = useState([]);
+  const [campaignPicklists, setCampaignPicklists] = useState({
+    campaignOwners: [],
+    campaignTypes: [],
+  });
   const [modalOpen, setModalOpen] = useState(false);
+  const [managePicklistsOpen, setManagePicklistsOpen] = useState(false);
   const [selectedCampaign, setSelectedCampaign] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
 
@@ -61,15 +81,36 @@ export default function CampaignsPage() {
     }
   }
 
+  async function fetchCampaignPicklists(options = {}) {
+    try {
+      const res = await api.get(PICKLIST_API, options);
+      setCampaignPicklists({
+        campaignOwners: res.data?.campaignOwners || [],
+        campaignTypes: res.data?.campaignTypes || [],
+      });
+    } catch (error) {
+      if (error.name !== 'CanceledError') {
+        showError(error, "Error loading campaign picklists");
+      }
+    }
+  }
+
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
 
     (async () => {
       try {
-        const res = await api.get(API, { signal: controller.signal });
+        const [campaignsRes, picklistsRes] = await Promise.all([
+          api.get(API, { signal: controller.signal }),
+          api.get(PICKLIST_API, { signal: controller.signal }),
+        ]);
         if (active) {
-          setCampaigns(res.data);
+          setCampaigns(campaignsRes.data);
+          setCampaignPicklists({
+            campaignOwners: picklistsRes.data?.campaignOwners || [],
+            campaignTypes: picklistsRes.data?.campaignTypes || [],
+          });
         }
       } catch (error) {
         if (error.name !== 'CanceledError') {
@@ -83,6 +124,21 @@ export default function CampaignsPage() {
       controller.abort();
     };
   }, []);
+
+  const campaignOwnerOptions = useMemo(
+    () => {
+      const configuredOwners = activePicklistValues(campaignPicklists.campaignOwners);
+      const existingOwners = campaigns.map((campaign) => campaign.campaignOwner).filter(Boolean);
+      return Array.from(new Set([...configuredOwners, ...existingOwners]));
+    },
+    [campaignPicklists.campaignOwners, campaigns]
+  );
+
+  const campaignTypeOptions = useMemo(() => {
+    const configuredTypes = activePicklistValues(campaignPicklists.campaignTypes);
+    const existingTypes = campaigns.map((campaign) => campaign.type).filter(Boolean);
+    return Array.from(new Set([...configuredTypes, ...existingTypes]));
+  }, [campaignPicklists.campaignTypes, campaigns]);
 
   /* ================= ANALYTICS ================= */
   const analytics = useMemo(() => {
@@ -187,7 +243,7 @@ export default function CampaignsPage() {
   };
 
   const saveCampaign = async () => {
-    if (!formData.name || !formData.campaignOwner) {
+    if (!formData.name || !formData.campaignOwner || !formData.type) {
       showMessage("Please fill in required fields");
       return;
     }
@@ -206,6 +262,7 @@ export default function CampaignsPage() {
         await api.post(API, payload);
       }
       fetchCampaigns();
+      fetchCampaignPicklists();
       setModalOpen(false);
     } catch (error) {
       showError(error, "Error saving campaign");
@@ -239,15 +296,6 @@ export default function CampaignsPage() {
   };
 
   /* ================= UI HELPERS ================= */
-  const getStatusColor = (status) => {
-    const colors = {
-      Planned: "bg-amber-100 text-amber-700 border-amber-200",
-      Active: "bg-emerald-100 text-emerald-700 border-emerald-200",
-      Paused: "bg-orange-100 text-orange-700 border-orange-200",
-      Completed: "bg-indigo-100 text-indigo-700 border-indigo-200",
-    };
-    return colors[status] || "bg-gray-100 text-gray-700";
-  };
 
   const formatCurrency = (amount) =>
     formatCurrencyValue(amount, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
@@ -276,13 +324,22 @@ export default function CampaignsPage() {
                 Track performance, budgets, and ROI across all campaigns
               </p>
             </div>
-            <button
-              onClick={() => openModal()}
-              className="bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-lg shadow-indigo-100 hover:shadow-md hover:scale-105 transition-all flex items-center gap-2"
-            >
-              <Plus size={18} />
-              New Campaign
-            </button>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setManagePicklistsOpen(true)}
+                className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 px-5 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition-all flex items-center gap-2"
+              >
+                <Settings size={18} />
+                Manage Dropdowns
+              </button>
+              <button
+                onClick={() => openModal()}
+                className="bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-lg shadow-indigo-100 hover:shadow-md hover:scale-105 transition-all flex items-center gap-2"
+              >
+                <Plus size={18} />
+                New Campaign
+              </button>
+            </div>
           </div>
 
           {/* ================= ANALYTICS CARDS ================= */}
@@ -352,11 +409,9 @@ export default function CampaignsPage() {
                 className="px-4 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
               >
                 <option value="All">All Types</option>
-                <option value="Email">Email</option>
-                <option value="Social">Social Media</option>
-                <option value="Event">Event</option>
-                <option value="Content">Content Marketing</option>
-                <option value="PPC">Pay-Per-Click</option>
+                {campaignTypeOptions.map((type) => (
+                  <option key={type} value={type}>{type}</option>
+                ))}
               </select>
 
               {/* Sort */}
@@ -393,7 +448,7 @@ export default function CampaignsPage() {
             <tbody className="divide-y divide-slate-100">
               {filteredCampaigns.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="px-6 py-12 text-center text-slate-500">
+                  <td colSpan="8" className="px-6 py-12 text-center text-slate-500">
                     {searchTerm || statusFilter !== "All" || typeFilter !== "All"
                       ? "No campaigns found matching your filters"
                       : "No campaigns yet. Create your first campaign to get started."}
@@ -423,11 +478,18 @@ export default function CampaignsPage() {
                         <div className="font-semibold text-slate-900">
                           {campaign.name}
                         </div>
-                        {campaign.type && (
-                          <div className="text-xs text-slate-500 mt-1">
-                            {campaign.type}
-                          </div>
-                        )}
+                        <div className="flex items-center gap-2 mt-1">
+                          {campaign.type && (
+                            <span className="text-xs text-slate-500">
+                              {campaign.type}
+                            </span>
+                          )}
+                          {campaign.leads && campaign.leads.length > 0 && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-purple-50 text-purple-700 border border-purple-100">
+                              {campaign.leads.length} lead{campaign.leads.length > 1 ? "s" : ""}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-6 py-4 text-sm text-slate-700">
                         <div className="flex items-center gap-2">
@@ -547,8 +609,23 @@ export default function CampaignsPage() {
           setModalOpen={setModalOpen}
           formatCurrency={formatCurrency}
           deleteCampaign={deleteCampaign}
+          campaignOwnerOptions={campaignOwnerOptions}
+          campaignTypeOptions={campaignTypeOptions}
+          discardChanges={() => {
+            if (selectedCampaign) {
+              setFormData({ ...selectedCampaign });
+            }
+            setIsEditing(false);
+          }}
         />
       )}
+
+      {/* ================= MANAGE OPTIONS MODAL ================= */}
+      <ManagePicklistsModal
+        isOpen={managePicklistsOpen}
+        onClose={() => setManagePicklistsOpen(false)}
+        onRefresh={() => fetchCampaignPicklists()}
+      />
     </div>
   );
 }
@@ -563,16 +640,17 @@ function CampaignModal({
   setModalOpen,
   formatCurrency,
   deleteCampaign,
+  campaignOwnerOptions,
+  campaignTypeOptions,
+  discardChanges,
 }) {
-  const [tab, setTab] = useState("overview");
-
   return (
     <Modal
       isOpen={true}
       onClose={() => setModalOpen(false)}
       title={selectedCampaign ? (isEditing ? "Modify Strategy" : formData.name) : "Initiate Strategy"}
       subtitle={selectedCampaign ? `Operational ID: ${selectedCampaign.id}` : "Commercial Pipeline Entry"}
-      size="lg"
+      size="xl"
       actions={
         <div className="flex gap-2">
           {selectedCampaign && !isEditing && (
@@ -580,7 +658,7 @@ function CampaignModal({
               onClick={() => setIsEditing(true)}
               className="h-12 px-6 bg-slate-900 text-white rounded-lg text-[10px] font-black uppercase tracking-[0.2em] shadow-md shadow-slate-200 hover:bg-slate-800 transition-all flex items-center gap-3"
             >
-              <Pencil size={14} strokeWidth={3} /> Modify Strategy
+              <Pencil size={14} strokeWidth={3} /> Edit
             </button>
           )}
           {selectedCampaign && !isEditing && selectedCampaign.is_active && (
@@ -588,32 +666,13 @@ function CampaignModal({
               onClick={() => deleteCampaign(selectedCampaign.id)}
               className="h-12 px-6 bg-red-50 text-red-600 border border-red-100 rounded-lg text-[10px] font-black uppercase tracking-[0.2em] hover:bg-red-100 transition-all flex items-center gap-3"
             >
-              <Trash2 size={14} strokeWidth={3} /> Archive Strategy
+              <Trash2 size={14} strokeWidth={3} /> Delete Campaign
             </button>
           )}
         </div>
       }
     >
       <div className="p-8">
-
-        {/* Tabs Bar */}
-        {selectedCampaign && !isEditing && (
-          <div className="flex gap-8 border-b border-slate-100 mb-8 overflow-x-auto no-scrollbar">
-            {["overview", "financials", "metrics"].map((t) => (
-              <button
-                key={t}
-                onClick={() => setTab(t)}
-                className={`py-4 text-[10px] font-black uppercase tracking-[0.2em] transition-all border-b-2 ${
-                  tab === t
-                    ? "border-indigo-600 text-indigo-600"
-                    : "border-transparent text-slate-400 hover:text-slate-600"
-                }`}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
-        )}
 
         {/* Modal Body */}
         <div className="flex-1 overflow-y-auto p-6 bg-slate-50/30">
@@ -622,12 +681,26 @@ function CampaignModal({
               <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   <InputField icon={Megaphone} label="Campaign Name" name="name" value={formData.name} onChange={updateField} required />
-                  <InputField icon={User} label="Campaign Owner" name="campaignOwner" value={formData.campaignOwner} onChange={updateField} required />
-                  <SelectField icon={Tag} label="Campaign Type" name="type" value={formData.type} onChange={updateField} options={[
-                    { value: "Email", label: "Email Marketing" }, { value: "Social", label: "Social Media" },
-                    { value: "Event", label: "Event Marketing" }, { value: "Content", label: "Content Marketing" },
-                    { value: "PPC", label: "Pay-Per-Click" }, { value: "SEO", label: "SEO Campaign" },
-                  ]} />
+                  <SelectField
+                    icon={User}
+                    label="Campaign Owner"
+                    name="campaignOwner"
+                    value={formData.campaignOwner}
+                    onChange={updateField}
+                    required
+                    placeholder={campaignOwnerOptions.length ? "Select owner" : "No owners configured"}
+                    options={campaignOwnerOptions.map((owner) => ({ value: owner, label: owner }))}
+                  />
+                  <SelectField
+                    icon={Tag}
+                    label="Campaign Type"
+                    name="type"
+                    value={formData.type}
+                    onChange={updateField}
+                    required
+                    placeholder={campaignTypeOptions.length ? "Select type" : "No types configured"}
+                    options={campaignTypeOptions.map((type) => ({ value: type, label: type }))}
+                  />
                   <SelectField icon={Tag} label="Status" name="status" value={formData.status} onChange={updateField} options={[
                     { value: "Planned", label: "Planned" }, { value: "Active", label: "Active" },
                     { value: "Paused", label: "Paused" }, { value: "Completed", label: "Completed" },
@@ -643,7 +716,7 @@ function CampaignModal({
                     <FileText size={12} />
                     Description
                   </label>
-                  <textarea value={formData.description} onChange={(e) => updateField("description", e.target.value)} rows={4}
+                  <textarea value={formData.description ?? ""} onChange={(e) => updateField("description", e.target.value)} rows={4}
                     className="w-full border border-slate-200 rounded-lg px-5 py-4 text-sm transition-all focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
                     placeholder="Campaign objectives..." />
                 </div>
@@ -653,70 +726,157 @@ function CampaignModal({
                     <button
                       onClick={() => {
                         if (!selectedCampaign) setModalOpen(false);
-                        else setIsEditing(false);
+                        else discardChanges();
                       }}
                       className="px-8 py-4 border border-slate-200 rounded-lg text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:bg-slate-50 transition-all"
                     >
                       Discard Changes
                     </button>
                     <button onClick={saveCampaign} className="px-10 py-4 bg-indigo-600 text-white rounded-lg text-[10px] font-black uppercase tracking-[0.2em] shadow-lg shadow-indigo-100 hover:bg-indigo-700 transition-all">
-                      {selectedCampaign ? "Commit Strategy" : "Launch Baseline"}
+                      {selectedCampaign ? "Commit Changes" : "Create Campaign"}
                     </button>
                   </div>
                 )}
               </div>
             ) : (
               <div className="space-y-6">
-                {tab === "overview" && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
-                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Identification</p>
-                      <DetailItem icon={<User size={16} />} label="Owner" value={formData.campaignOwner} />
-                      <DetailItem icon={<Calendar size={16} />} label="Timeline" value={`${formData.startDate || "N/A"} to ${formData.endDate || "N/A"}`} />
-                    </div>
-                    <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
-                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Context</p>
-                      <DetailItem icon={<Tag size={16} />} label="Type" value={formData.type} />
-                      <DetailItem icon={<Info size={16} />} label="Status" value={formData.status} />
-                    </div>
-                    <div className="md:col-span-2 bg-white border border-slate-200 rounded-xl p-8 shadow-sm">
-                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Campaign Description</p>
-                      <p className="text-slate-600 italic leading-relaxed">{formData.description || "No detailed description provided."}</p>
-                    </div>
+                {/* Unified Details Layout */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Identification Card */}
+                  <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
+                      <span className="w-1.5 h-3 bg-indigo-600 rounded-full"></span>
+                      Identification & Context
+                    </p>
+                    <DetailItem
+                      icon={<User size={16} />}
+                      label="Owner"
+                      value={
+                        formData.campaignOwner ? (
+                          <div className="flex items-center gap-2">
+                            <div className="w-6 h-6 rounded-full bg-indigo-500 flex items-center justify-center text-white text-[10px] font-bold">
+                              {formData.campaignOwner.charAt(0).toUpperCase()}
+                            </div>
+                            <span>{formData.campaignOwner}</span>
+                          </div>
+                        ) : "—"
+                      }
+                    />
+                    <DetailItem icon={<Tag size={16} />} label="Type" value={formData.type} />
+                    <DetailItem
+                      icon={<Info size={16} />}
+                      label="Status"
+                      value={
+                        formData.status ? (
+                          <span className={`inline-flex px-2.5 py-0.5 text-xs font-semibold rounded-full border ${getStatusColor(formData.status)}`}>
+                            {formData.status}
+                          </span>
+                        ) : "—"
+                      }
+                    />
+                    <DetailItem icon={<Calendar size={16} />} label="Timeline" value={`${formData.startDate || "N/A"} to ${formData.endDate || "N/A"}`} />
                   </div>
-                )}
 
-                {tab === "financials" && (
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <FinanceCard label="Budgeted Cost" value={formData.budgetedCost} formatCurrency={formatCurrency} color="indigo" />
-                    <FinanceCard label="Actual Cost" value={formData.actualCost} formatCurrency={formatCurrency} color="orange" />
-                    <FinanceCard label="Expected Revenue" value={formData.expectedRevenue} formatCurrency={formatCurrency} color="emerald" />
-                  </div>
-                )}
-
-                {tab === "metrics" && (
-                  <div className="bg-white border border-slate-200 rounded-xl p-8 shadow-sm">
-                    <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider mb-8">Performance Analysis</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center divide-x divide-slate-100">
-                      <div>
-                        <p className="text-3xl font-black text-indigo-600 mb-1">
-                          {((formData.actualCost / (formData.budgetedCost || 1)) * 100).toFixed(1)}%
-                        </p>
-                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Budget Utilization</p>
+                  {/* Performance Summary Card */}
+                  <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
+                      <span className="w-1.5 h-3 bg-emerald-600 rounded-full"></span>
+                      Performance Analysis
+                    </p>
+                    <div className="space-y-4 pt-2">
+                      <div className="space-y-2">
+                        <div className="flex justify-between items-center text-xs">
+                          <span className="font-semibold text-slate-500 uppercase tracking-wider">Budget Utilization</span>
+                          <span className="font-bold text-slate-800">
+                            {((formData.actualCost / (formData.budgetedCost || 1)) * 100).toFixed(1)}%
+                          </span>
+                        </div>
+                        <div className="w-full bg-slate-100 rounded-full h-2">
+                          <div
+                            className={`h-2 rounded-full ${
+                              (formData.actualCost / (formData.budgetedCost || 1)) > 1
+                                ? "bg-red-500"
+                                : "bg-emerald-500"
+                            }`}
+                            style={{ width: `${Math.min((formData.actualCost / (formData.budgetedCost || 1)) * 100, 100)}%` }}
+                          />
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-3xl font-black text-emerald-600 mb-1">
+
+                      <div className="flex justify-between items-center text-xs border-t border-slate-100 pt-3">
+                        <span className="font-semibold text-slate-500 uppercase tracking-wider">Return Ratio</span>
+                        <span className="font-bold text-slate-800">
                           {((formData.expectedRevenue / (formData.actualCost || 1))).toFixed(2)}x
-                        </p>
-                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Return Ratio</p>
+                        </span>
                       </div>
-                      <div>
-                        <p className="text-3xl font-black text-blue-600 mb-1">Active</p>
-                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Campaign Health</p>
+
+                      <div className="flex justify-between items-center text-xs border-t border-slate-100 pt-3">
+                        <span className="font-semibold text-slate-500 uppercase tracking-wider">Return on Investment (ROI)</span>
+                        {(() => {
+                          const spent = formData.actualCost || 0;
+                          const revenue = formData.expectedRevenue || 0;
+                          const roi = spent > 0 ? ((revenue - spent) / spent) * 100 : 0;
+                          return (
+                            <span className={`font-bold flex items-center gap-1 ${
+                              roi >= 0 ? "text-emerald-700" : "text-red-700"
+                            }`}>
+                              {roi >= 0 ? "+" : ""}{roi.toFixed(1)}%
+                            </span>
+                          );
+                        })()}
                       </div>
                     </div>
                   </div>
-                )}
+                </div>
+
+                {/* Financial Overview Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <FinanceCard label="Budgeted Cost" value={formData.budgetedCost} formatCurrency={formatCurrency} color="indigo" />
+                  <FinanceCard label="Actual Cost" value={formData.actualCost} formatCurrency={formatCurrency} color="orange" />
+                  <FinanceCard label="Expected Revenue" value={formData.expectedRevenue} formatCurrency={formatCurrency} color="emerald" />
+                </div>
+
+                {/* Campaign Description Card */}
+                <div className="bg-white border border-slate-200 rounded-xl p-8 shadow-sm">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
+                    <span className="w-1.5 h-3 bg-slate-400 rounded-full"></span>
+                    Campaign Objectives & Description
+                  </p>
+                  <p className="text-slate-600 italic leading-relaxed whitespace-pre-wrap">
+                    {formData.description || "No detailed description provided."}
+                  </p>
+                </div>
+
+                {/* Leads Generated Card */}
+                <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
+                    <span className="w-1.5 h-3 bg-purple-600 rounded-full"></span>
+                    Leads Generated ({formData.leads?.length || 0})
+                  </p>
+                  {formData.leads && formData.leads.length > 0 ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[200px] overflow-y-auto pr-1">
+                      {formData.leads.map((lead) => (
+                        <div key={lead.id} className="flex items-center justify-between p-3 bg-slate-50 border border-slate-100 rounded-lg">
+                          <div>
+                            <p className="text-xs font-bold text-slate-800">{lead.name}</p>
+                            <p className="text-[10px] text-slate-500">{lead.company || "No Company"}</p>
+                          </div>
+                          <span className={`inline-flex px-2.5 py-0.5 text-[10px] font-semibold rounded-full border ${
+                            lead.leadStatus === "Won" 
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-100"
+                              : lead.leadStatus === "Lost"
+                              ? "bg-red-50 text-red-700 border-red-100"
+                              : "bg-blue-50 text-blue-700 border-blue-100"
+                          }`}>
+                            {lead.leadStatus}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-400 italic">No leads associated with this campaign yet.</p>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -765,7 +925,7 @@ function InputField({ icon, label, name, type = "text", value, onChange, disable
       </label>
       <input
         type={type}
-        value={value || ""}
+        value={value ?? ""}
         disabled={disabled}
         onChange={(e) => onChange(name, e.target.value)}
         className={`w-full border rounded-lg px-4 py-2.5 text-sm transition-all outline-none ${
@@ -778,24 +938,26 @@ function InputField({ icon, label, name, type = "text", value, onChange, disable
   );
 }
 
-function SelectField({ icon, label, name, value, onChange, disabled, options }) {
+function SelectField({ icon, label, name, value, onChange, disabled, options, placeholder = "Select value", required = false }) {
   const IconComponent = icon;
   return (
     <div className="space-y-2">
       <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider flex items-center gap-2">
         {IconComponent ? <IconComponent size={14} /> : null}
         {label}
+        {required && <span className="text-red-500">*</span>}
       </label>
       <select
-        value={value || ""}
-        disabled={disabled}
+        value={value ?? ""}
+        disabled={disabled || options.length === 0}
         onChange={(e) => onChange(name, e.target.value)}
         className={`w-full border rounded-lg px-4 py-2.5 text-sm transition-all outline-none ${
-          disabled
+          disabled || options.length === 0
             ? "border-transparent bg-slate-50 text-slate-700"
             : "border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white shadow-sm"
         }`}
       >
+        <option value="">{placeholder}</option>
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>
             {opt.label}
@@ -821,5 +983,149 @@ function MetricCard({ label, value, subValue, trend }) {
       </div>
       <div className="text-xs text-slate-500">{subValue}</div>
     </div>
+  );
+}
+
+
+/* ================= MANAGE OPTIONS MODAL COMPONENT ================= */
+function ManagePicklistsModal({ isOpen, onClose, onRefresh }) {
+  const [picklists, setPicklists] = useState({ campaignOwners: [], campaignTypes: [] });
+  const [activeTab, setActiveTab] = useState("owners"); // "owners" or "types"
+  const [newValue, setNewValue] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const loadPicklists = async () => {
+    setLoading(true);
+    try {
+      const response = await api.get('/config/crm-picklists');
+      setPicklists({
+        campaignOwners: response.data?.campaignOwners || [],
+        campaignTypes: response.data?.campaignTypes || [],
+      });
+    } catch (error) {
+      showError(error, 'Failed to load values');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isOpen) {
+      loadPicklists();
+    }
+  }, [isOpen]);
+
+  const handleAdd = async () => {
+    if (!newValue || !newValue.trim()) return;
+    const cleanValue = newValue.trim();
+    const field = activeTab === "owners" ? "campaign-owner" : "campaign-type";
+    try {
+      await api.post(`/config/crm-picklists/${field}/values`, { value: cleanValue });
+      setNewValue("");
+      await loadPicklists();
+      onRefresh();
+      showMessage('Option added successfully');
+    } catch (error) {
+      showError(error, 'Failed to add option');
+    }
+  };
+
+  const handleDelete = async (id, value) => {
+    if (!(await confirmAction(`Delete "${value}"?`))) return;
+    const field = activeTab === "owners" ? "campaign-owner" : "campaign-type";
+    try {
+      await api.delete(`/config/crm-picklists/${field}/values/${id}`);
+      await loadPicklists();
+      onRefresh();
+      showMessage('Option deleted successfully');
+    } catch (error) {
+      showError(error, 'Failed to delete option');
+    }
+  };
+
+  if (!isOpen) return null;
+
+  const currentValues = activeTab === "owners" ? picklists.campaignOwners : picklists.campaignTypes;
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Manage Campaign Options"
+      subtitle="Configure selectable values for Owners and Types"
+      size="md"
+    >
+      <div className="p-8 space-y-6">
+        {/* Sub-tabs */}
+        <div className="flex gap-6 border-b border-slate-100 pb-2">
+          <button
+            onClick={() => { setActiveTab("owners"); setNewValue(""); }}
+            className={`pb-2 text-xs font-bold uppercase tracking-wider transition-all border-b-2 ${
+              activeTab === "owners" ? "border-indigo-600 text-indigo-600" : "border-transparent text-slate-400 hover:text-slate-600"
+            }`}
+          >
+            Campaign Owners
+          </button>
+          <button
+            onClick={() => { setActiveTab("types"); setNewValue(""); }}
+            className={`pb-2 text-xs font-bold uppercase tracking-wider transition-all border-b-2 ${
+              activeTab === "types" ? "border-indigo-600 text-indigo-600" : "border-transparent text-slate-400 hover:text-slate-600"
+            }`}
+          >
+            Campaign Types
+          </button>
+        </div>
+
+        {/* Add new value input */}
+        <div className="flex gap-2">
+          <input
+            type="text"
+            placeholder={activeTab === "owners" ? "Add new owner name..." : "Add new campaign type..."}
+            value={newValue}
+            onChange={(e) => setNewValue(e.target.value)}
+            className="flex-1 px-4 py-2 border border-slate-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white shadow-sm"
+          />
+          <button
+            onClick={handleAdd}
+            className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider hover:bg-indigo-700 transition-all flex items-center gap-1"
+          >
+            <Plus size={14} /> Add
+          </button>
+        </div>
+
+        {/* Value lists */}
+        <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+          {loading ? (
+            <p className="text-xs text-slate-400 italic py-4 text-center">Loading options...</p>
+          ) : currentValues.length === 0 ? (
+            <p className="text-xs text-slate-400 italic py-8 border border-dashed border-slate-200 rounded-lg text-center">
+              No values configured.
+            </p>
+          ) : (
+            currentValues.map((item) => (
+              <div key={item.id} className="flex items-center justify-between px-4 py-2.5 bg-slate-50 border border-slate-100 rounded-lg">
+                <span className="text-xs font-bold text-slate-700">{item.value}</span>
+                <button
+                  onClick={() => handleDelete(item.id, item.value)}
+                  className="p-1 text-slate-400 hover:text-red-600 hover:bg-white rounded transition-all"
+                  title="Delete Option"
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="flex justify-end pt-4 border-t border-slate-100">
+          <button
+            onClick={onClose}
+            className="px-6 py-2.5 bg-slate-900 text-white rounded-lg text-[10px] font-black uppercase tracking-wider hover:bg-slate-800 transition-all"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </Modal>
   );
 }

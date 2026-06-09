@@ -97,12 +97,12 @@ def populate_elite_super_bom():
     # 4. Create Components & Assemblies
     # Ensure raw materials exist
     rm_data = [
-        {"code": "RM-PP-RAFFIA", "name": "PP Raffia Granules", "type": "RM", "uom": "KG", "cost": 95.0},
-        {"code": "RM-CC-FILLER", "name": "Calcium Filler", "type": "RM", "uom": "KG", "cost": 25.0},
-        {"code": "RM-INK-FLEXO", "name": "Flexo Printing Ink", "type": "RM", "uom": "KG", "cost": 350.0},
-        {"code": "RM-BOPP-FILM", "name": "BOPP Lamination Film", "type": "RM", "uom": "KG", "cost": 180.0},
-        {"code": "RM-PE-LINER", "name": "PE Inner Liner", "type": "RM", "uom": "PCS", "cost": 4.5},
-        {"code": "RM-THREAD-PP", "name": "PP Sewing Thread", "type": "RM", "uom": "KG", "cost": 210.0}
+        {"code": "RM-PP-RAFFIA", "name": "PP Raffia Granules", "type": "RM", "uom": "KG", "cost": 0.0},
+        {"code": "RM-CC-FILLER", "name": "Calcium Filler", "type": "RM", "uom": "KG", "cost": 0.0},
+        {"code": "RM-INK-FLEXO", "name": "Flexo Printing Ink", "type": "RM", "uom": "KG", "cost": 0.0},
+        {"code": "RM-BOPP-FILM", "name": "BOPP Lamination Film", "type": "RM", "uom": "KG", "cost": 0.0},
+        {"code": "RM-PE-LINER", "name": "PE Inner Liner", "type": "RM", "uom": "PCS", "cost": 0.0},
+        {"code": "RM-THREAD-PP", "name": "PP Sewing Thread", "type": "RM", "uom": "KG", "cost": 0.0}
     ]
     
     for r in rm_data:

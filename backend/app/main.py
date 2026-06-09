@@ -690,8 +690,15 @@ def get_campaigns(db: Session = Depends(get_crm_db)):
         "description": c.description, "campaignOwner": c.campaign_owner,
         "type": c.type, "status": c.status, "budgetedCost": c.budgeted_cost,
         "actualCost": c.actual_cost, "expectedRevenue": c.expected_revenue,
-        "is_active": c.is_active
+        "is_active": c.is_active,
+        "leads": [{
+            "id": l.id,
+            "name": l.name,
+            "company": l.company,
+            "leadStatus": l.lead_status
+        } for l in db.query(CRMLead).filter(CRMLead.campaign_id == c.id).all()]
     } for c in campaigns]
+
 
 @app.post("/api/campaigns")
 def add_campaign(data: dict = Body(...), db: Session = Depends(get_crm_db)):

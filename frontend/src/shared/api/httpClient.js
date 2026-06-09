@@ -25,7 +25,8 @@ api.interceptors.request.use(
       }
     }
 
-    const token = sessionStorage.getItem('auth_token');
+    // Read token from localStorage so session persists across browser restarts
+    const token = localStorage.getItem('auth_token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -64,17 +65,16 @@ api.interceptors.response.use(
     }
 
     console.error('Response Error:', error.response?.status, normalized.message);
-    
+
+    // Only redirect to login on 401 if there is no stored token at all
+    // (i.e., the user was never logged in, not because the token expired).
     if (error.response?.status === 401) {
-      sessionStorage.removeItem('auth_token');
-      sessionStorage.removeItem('user');
-      localStorage.removeItem('auth_token');
-      localStorage.removeItem('user');
-      if (window.location.pathname !== '/login') {
+      const token = localStorage.getItem('auth_token');
+      if (!token && window.location.pathname !== '/login') {
         window.location.href = '/login';
       }
     }
-    
+
     return Promise.reject(error);
   }
 );

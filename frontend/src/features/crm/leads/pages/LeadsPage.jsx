@@ -24,6 +24,7 @@ import {
   FileText,
   Trash2,
   Eye,
+  Megaphone,
 } from "lucide-react";
 
 const API_URL = "/api/leads";
@@ -59,13 +60,12 @@ export default function LeadsPage() {
     campaignId: "",
     leadStatus: "New",
     assignedTo: "",
-    type: "",
     description: "",
   });
 
   const leadSources = ["Website", "LinkedIn", "Referral", "Cold Call", "Event", "Partner"];
   const stages = ["New", "Contacted", "Qualified", "Negotiation", "Won", "Lost"];
-  const teamMembers = ["Krish", "Rahul", "Priya", "Amit", "Sneha"];
+  const [teamMembers, setTeamMembers] = useState(["Krish", "Rahul", "Priya", "Amit", "Sneha"]);
   const leadTypes = ["Cold", "Warm", "Hot"];
 
   async function fetchLeads() {
@@ -83,13 +83,22 @@ export default function LeadsPage() {
 
     (async () => {
       try {
-        const [leadsRes, campaignsRes] = await Promise.all([
+        const [leadsRes, campaignsRes, picklistsRes] = await Promise.all([
           api.get(API_URL, { signal: controller.signal }),
-          api.get("/api/campaigns", { signal: controller.signal })
+          api.get("/api/campaigns", { signal: controller.signal }),
+          api.get("/config/crm-picklists", { signal: controller.signal })
         ]);
         if (active) {
           setLeads(leadsRes.data || []);
           setCampaigns(campaignsRes.data || []);
+          if (picklistsRes.data?.campaignOwners) {
+            const owners = picklistsRes.data.campaignOwners
+              .filter(o => o.is_active !== false)
+              .map(o => o.value);
+            if (owners.length > 0) {
+              setTeamMembers(owners);
+            }
+          }
         }
       } catch (err) {
         if (err.name !== 'CanceledError') {
@@ -205,7 +214,6 @@ export default function LeadsPage() {
     if (!leadData.leadSource) newErrors.leadSource = "Required";
     if (!leadData.leadStatus) newErrors.leadStatus = "Required";
     if (!leadData.assignedTo) newErrors.assignedTo = "Required";
-    if (!leadData.type) newErrors.type = "Required";
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -236,7 +244,6 @@ export default function LeadsPage() {
         campaignId: "",
         leadStatus: "New",
         assignedTo: "",
-        type: "",
         description: "",
       });
     } catch (e) {
@@ -253,7 +260,9 @@ export default function LeadsPage() {
     }
 
     try {
-      const updated = { ...editLead, updatedAt: new Date().toISOString() };
+      const campaignObj = campaigns.find(c => String(c.id) === String(editLead.campaignId));
+      const campaignName = campaignObj ? campaignObj.name : null;
+      const updated = { ...editLead, campaignName, updatedAt: new Date().toISOString() };
       await api.put(`${API_URL}/${editLead.id}`, updated);
       setSelectedLead(updated);
       setIsEditing(false);
@@ -466,14 +475,13 @@ export default function LeadsPage() {
                 <th className="px-3 py-2">Contact</th>
                 <th className="px-3 py-2">Source</th>
                 <th className="px-3 py-2">Status</th>
-                <th className="px-3 py-2">Type</th>
                 <th className="px-3 py-2">Assigned To</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {paginatedLeads.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="px-6 py-12 text-center text-slate-500">
+                  <td colSpan="6" className="px-6 py-12 text-center text-slate-500">
                     {search || statusFilter !== "All" || sourceFilter !== "All"
                       ? "No leads found matching your filters"
                       : "No leads yet. Add your first lead to get started."}
@@ -559,11 +567,6 @@ export default function LeadsPage() {
                       </span>
                     </td>
                     <td className="px-3 py-2">
-                      <span className={`inline-flex px-2.5 py-1 text-xs font-semibold rounded-lg ${getTypeColor(lead.type)}`}>
-                        {lead.type || "—"}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2">
                       <div className="flex items-center gap-2 text-sm text-slate-700 font-medium">
                         <User size={14} className="text-slate-400" />
                         {lead.assignedTo || "Unassigned"}
@@ -624,7 +627,6 @@ export default function LeadsPage() {
           leadSources={leadSources}
           stages={stages}
           teamMembers={teamMembers}
-          leadTypes={leadTypes}
         />
       )}
 
@@ -644,7 +646,7 @@ export default function LeadsPage() {
           leadSources={leadSources}
           stages={stages}
           teamMembers={teamMembers}
-          leadTypes={leadTypes}
+          campaigns={campaigns}
         />
       )}
     </div>
@@ -664,7 +666,6 @@ function AddLeadModal({
   leadSources,
   stages,
   teamMembers,
-  leadTypes,
 }) {
   return (
     <Modal
@@ -706,7 +707,6 @@ function AddLeadModal({
           </div>
           <SelectField label="Lead Status" field="leadStatus" value={newLead.leadStatus} onChange={(f, v) => setNewLead({ ...newLead, [f]: v })} options={stages} error={errors.leadStatus} required />
           <SelectField label="Assigned To" field="assignedTo" value={newLead.assignedTo} onChange={(f, v) => setNewLead({ ...newLead, [f]: v })} options={teamMembers} error={errors.assignedTo} required />
-          <SelectField label="Lead Type" field="type" value={newLead.type} onChange={(f, v) => setNewLead({ ...newLead, [f]: v })} options={leadTypes} error={errors.type} required />
           <div className="md:col-span-2">
             <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Description / Notes</label>
             <textarea rows={3} value={newLead.description || ""} onChange={(e) => setNewLead({ ...newLead, description: e.target.value })} className="w-full border border-slate-200 rounded-lg px-5 py-4 text-sm transition-all outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-slate-50/30" />
@@ -735,7 +735,7 @@ function LeadDetailModal({
   leadSources,
   stages,
   teamMembers,
-  leadTypes,
+  campaigns,
 }) {
   const [tab, setTab] = useState("overview");
 
@@ -812,7 +812,7 @@ function LeadDetailModal({
                 <div className="grid grid-cols-1 gap-6">
                   <InfoItem icon={<Tag size={16} className="text-indigo-500" />} label="Origin Source" value={selectedLead.leadSource} />
                   <InfoItem icon={<User size={16} className="text-indigo-500" />} label="Custodian" value={selectedLead.assignedTo} />
-                  <InfoItem icon={<Target size={16} className="text-indigo-500" />} label="Classification" value={selectedLead.type} />
+                  <InfoItem icon={<Megaphone size={16} className="text-indigo-500" />} label="Associated Campaign" value={selectedLead.campaignName || "No Campaign"} />
                 </div>
               </div>
               <div className="md:col-span-2 bg-indigo-50/30 border border-indigo-100 rounded-xl p-8">
@@ -858,9 +858,25 @@ function LeadDetailModal({
               <textarea rows={2} value={editLead.companyAddress || ""} onChange={(e) => setEditLead({ ...editLead, companyAddress: e.target.value })} className="input-field h-auto py-4" />
             </div>
             <SelectField label="Origin Source" field="leadSource" value={editLead.leadSource} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} options={leadSources} error={errors.leadSource} required />
-            <SelectField label="Pipeline Status" field="leadStatus" value={editLead.leadStatus} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} options={stages} error={errors.leadStatus} required />
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                Associated Campaign
+              </label>
+              <select
+                value={editLead.campaignId || ""}
+                onChange={(e) => setEditLead({ ...editLead, campaignId: e.target.value })}
+                className="w-full border rounded-lg px-4 py-2.5 text-sm transition-all outline-none border-slate-200 focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white shadow-sm"
+              >
+                <option value="">No Campaign</option>
+                {(campaigns || []).filter(c => c.is_active !== false).map(c => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <SelectField label="Status" field="leadStatus" value={editLead.leadStatus} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} options={stages} error={errors.leadStatus} required />
             <SelectField label="Custodian" field="assignedTo" value={editLead.assignedTo} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} options={teamMembers} error={errors.assignedTo} required />
-            <SelectField label="Logic Class" field="type" value={editLead.type} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} options={leadTypes} error={errors.type} required />
             <div className="md:col-span-2">
               <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Qualitative Assessment</label>
               <textarea rows={3} value={editLead.description || ""} onChange={(e) => setEditLead({ ...editLead, description: e.target.value })} className="input-field h-auto py-4" />
