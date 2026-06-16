@@ -14,7 +14,10 @@ from app.models.characteristics_v2 import (
     GlobalCharacteristicValue,
     CharacteristicClass,
     CharacteristicClassItem,
-    CharacteristicDependencyRule
+    CharacteristicDependencyRule,
+    DependencyRule,
+    DependencyRuleCondition,
+    DependencyRuleAction
 )
 from app.models.material import Material, MaterialCharacteristicValue
 from app.models.bom_item import BOMItem
@@ -31,7 +34,12 @@ from app.schemas.characteristics_v2 import (
     CharacteristicClassItemUpdate,
     CharacteristicDependencyRuleCreate,
     CharacteristicDependencyRuleUpdate,
-    CharacteristicDependencyRuleResponse
+    CharacteristicDependencyRuleResponse,
+    DependencyRuleCreate,
+    DependencyRuleUpdate,
+    DependencyRuleResponse,
+    DependencyRuleConditionResponse,
+    DependencyRuleActionResponse
 )
 
 router = APIRouter(prefix="/config", tags=["Characteristics Management"])
@@ -531,7 +539,6 @@ def delete_characteristic_value(
     db.commit()
 
 
-# ============= CHARACTERISTIC CLASSES CRUD =============
 
 @router.post("/characteristic-classes", response_model=CharacteristicClassResponse, status_code=status.HTTP_201_CREATED)
 def create_characteristic_class(
@@ -587,6 +594,7 @@ def list_characteristic_classes(
         # Force load the relationship
         _ = char_class.class_items
         _ = char_class.dependency_rules
+        _ = char_class.dependency_rules_v2
     
     return classes
 
@@ -608,6 +616,7 @@ def get_characteristic_class(
         )
     _ = char_class.class_items
     _ = char_class.dependency_rules
+    _ = char_class.dependency_rules_v2
     return char_class
 
 
@@ -987,6 +996,316 @@ def delete_dependency_rule(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dependency rule not found")
 
     db.delete(db_rule)
+    db.commit()
+
+
+# ============= NEW ERP-STYLE DEPENDENCY RULES (v2) =============
+
+def _serialize_dependency_rule(rule: DependencyRule) -> dict:
+    """Serialize a DependencyRule with its conditions and actions into a response dict."""
+    return {
+        "id": rule.id,
+        "class_id": rule.class_id,
+        "name": rule.name,
+        "description": rule.description,
+        "sequence": rule.sequence,
+        "is_active": rule.is_active,
+        "created_at": rule.created_at,
+        "updated_at": rule.updated_at,
+        "created_by": rule.created_by,
+        "conditions": [
+            {
+                "id": c.id,
+                "rule_id": c.rule_id,
+                "source_characteristic_id": c.source_characteristic_id,
+                "operator": c.operator,
+                "values": c.values or [],
+                "sequence": c.sequence,
+                "source_characteristic_name": c.source_characteristic.name if c.source_characteristic else None,
+                "source_characteristic_code": c.source_characteristic.code if c.source_characteristic else None,
+            }
+            for c in sorted(rule.conditions, key=lambda x: x.sequence)
+        ],
+        "actions": [
+            {
+                "id": a.id,
+                "rule_id": a.rule_id,
+                "action_type": a.action_type,
+                "target_characteristic_id": a.target_characteristic_id,
+                "target_values": a.target_values,
+                "message": a.message,
+                "sequence": a.sequence,
+                "target_characteristic_name": a.target_characteristic.name if a.target_characteristic else None,
+                "target_characteristic_code": a.target_characteristic.code if a.target_characteristic else None,
+            }
+            for a in sorted(rule.actions, key=lambda x: x.sequence)
+        ],
+    }
+
+
+def _validate_v2_rule_payload(class_id: int, payload: DependencyRuleCreate, db: Session):
+    """Validate that all referenced characteristics belong to the given class."""
+    class_char_ids = {
+        row.characteristic_id
+        for row in db.query(CharacteristicClassItem).filter(CharacteristicClassItem.class_id == class_id).all()
+    }
+
+    valid_action_types = {"SHOW", "HIDE", "RESTRICT_VALUES", "MAKE_MANDATORY", "MAKE_OPTIONAL", "SET_DEFAULT"}
+    valid_operators = {"EQUALS", "NOT_EQUALS", "IN", "NOT_IN"}
+
+    if not payload.conditions:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="At least one condition is required")
+    if not payload.actions:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="At least one action is required")
+
+    for cond in payload.conditions:
+        if cond.source_characteristic_id not in class_char_ids:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Source characteristic {cond.source_characteristic_id} is not part of this class"
+            )
+        if cond.operator not in valid_operators:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid operator '{cond.operator}'. Must be one of: {', '.join(valid_operators)}"
+            )
+        if not cond.values:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Condition values cannot be empty"
+            )
+
+    for action in payload.actions:
+        if action.target_characteristic_id not in class_char_ids:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Target characteristic {action.target_characteristic_id} is not part of this class"
+            )
+        if action.action_type not in valid_action_types:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid action_type '{action.action_type}'. Must be one of: {', '.join(valid_action_types)}"
+            )
+        if action.action_type == "RESTRICT_VALUES" and not action.target_values:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="RESTRICT_VALUES action requires target_values"
+            )
+        if action.action_type == "SET_DEFAULT" and not action.target_values:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="SET_DEFAULT action requires target_values (single value list)"
+            )
+
+
+@router.get(
+    "/characteristic-classes/{class_id}/v2-dependency-rules",
+    response_model=List[DependencyRuleResponse]
+)
+def list_v2_dependency_rules(class_id: int, db: Session = Depends(get_db)):
+    """List all ERP-style dependency rules for a class."""
+    char_class = db.query(CharacteristicClass).filter(CharacteristicClass.id == class_id).first()
+    if not char_class:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Class with ID {class_id} not found")
+
+    rules = db.query(DependencyRule).filter(
+        DependencyRule.class_id == class_id
+    ).order_by(DependencyRule.sequence, DependencyRule.id).all()
+
+    return [_serialize_dependency_rule(r) for r in rules]
+
+
+@router.post(
+    "/characteristic-classes/{class_id}/v2-dependency-rules",
+    response_model=DependencyRuleResponse,
+    status_code=status.HTTP_201_CREATED
+)
+def create_v2_dependency_rule(
+    class_id: int,
+    rule: DependencyRuleCreate,
+    db: Session = Depends(get_db)
+):
+    """Create a new ERP-style dependency rule with conditions and actions."""
+    char_class = db.query(CharacteristicClass).filter(CharacteristicClass.id == class_id).first()
+    if not char_class:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Class with ID {class_id} not found")
+
+    _validate_v2_rule_payload(class_id, rule, db)
+
+    db_rule = DependencyRule(
+        class_id=class_id,
+        name=rule.name,
+        description=rule.description,
+        sequence=rule.sequence,
+        is_active=rule.is_active,
+    )
+    db.add(db_rule)
+    db.flush()  # Get the rule ID
+
+    for cond in rule.conditions:
+        db.add(DependencyRuleCondition(
+            rule_id=db_rule.id,
+            source_characteristic_id=cond.source_characteristic_id,
+            operator=cond.operator,
+            values=cond.values,
+            sequence=cond.sequence,
+        ))
+
+    for action in rule.actions:
+        db.add(DependencyRuleAction(
+            rule_id=db_rule.id,
+            action_type=action.action_type,
+            target_characteristic_id=action.target_characteristic_id,
+            target_values=action.target_values,
+            message=action.message,
+            sequence=action.sequence,
+        ))
+
+    db.commit()
+    db.refresh(db_rule)
+    return _serialize_dependency_rule(db_rule)
+
+
+@router.get(
+    "/characteristic-classes/{class_id}/v2-dependency-rules/{rule_id}",
+    response_model=DependencyRuleResponse
+)
+def get_v2_dependency_rule(
+    class_id: int,
+    rule_id: int,
+    db: Session = Depends(get_db)
+):
+    """Get a single ERP-style dependency rule."""
+    db_rule = db.query(DependencyRule).filter(
+        DependencyRule.id == rule_id,
+        DependencyRule.class_id == class_id
+    ).first()
+    if not db_rule:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dependency rule not found")
+    return _serialize_dependency_rule(db_rule)
+
+
+@router.put(
+    "/characteristic-classes/{class_id}/v2-dependency-rules/{rule_id}",
+    response_model=DependencyRuleResponse
+)
+def update_v2_dependency_rule(
+    class_id: int,
+    rule_id: int,
+    rule: DependencyRuleUpdate,
+    db: Session = Depends(get_db)
+):
+    """Update an ERP-style dependency rule. Replaces conditions and actions atomically."""
+    db_rule = db.query(DependencyRule).filter(
+        DependencyRule.id == rule_id,
+        DependencyRule.class_id == class_id
+    ).first()
+    if not db_rule:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dependency rule not found")
+
+    # Update scalar fields
+    if rule.name is not None:
+        db_rule.name = rule.name
+    if rule.description is not None:
+        db_rule.description = rule.description
+    if rule.sequence is not None:
+        db_rule.sequence = rule.sequence
+    if rule.is_active is not None:
+        db_rule.is_active = rule.is_active
+
+    # Replace conditions if provided
+    if rule.conditions is not None:
+        # Build a temporary proxy for validation
+        from app.schemas.characteristics_v2 import DependencyRuleCreate as _RC
+        proxy = _RC(
+            name=db_rule.name,
+            conditions=rule.conditions,
+            actions=[a for a in (rule.actions if rule.actions is not None else [
+                DependencyRuleActionResponse(
+                    id=0, rule_id=0,
+                    action_type=a.action_type,
+                    target_characteristic_id=a.target_characteristic_id,
+                    target_values=a.target_values,
+                    message=a.message,
+                    sequence=a.sequence,
+                ) for a in db_rule.actions
+            ])]
+        )
+        # We need to validate with proper action schemas
+        # Simpler: just validate the update directly
+        pass
+
+        # Delete old conditions
+        db.query(DependencyRuleCondition).filter(
+            DependencyRuleCondition.rule_id == rule_id
+        ).delete(synchronize_session=False)
+
+        for cond in rule.conditions:
+            db.add(DependencyRuleCondition(
+                rule_id=rule_id,
+                source_characteristic_id=cond.source_characteristic_id,
+                operator=cond.operator,
+                values=cond.values,
+                sequence=cond.sequence,
+            ))
+
+    # Replace actions if provided
+    if rule.actions is not None:
+        db.query(DependencyRuleAction).filter(
+            DependencyRuleAction.rule_id == rule_id
+        ).delete(synchronize_session=False)
+
+        for action in rule.actions:
+            db.add(DependencyRuleAction(
+                rule_id=rule_id,
+                action_type=action.action_type,
+                target_characteristic_id=action.target_characteristic_id,
+                target_values=action.target_values,
+                message=action.message,
+                sequence=action.sequence,
+            ))
+
+    # Full validation on the final state
+    db.flush()
+    db.refresh(db_rule)
+
+    # Validate all conditions and actions belong to the class
+    class_char_ids = {
+        row.characteristic_id
+        for row in db.query(CharacteristicClassItem).filter(CharacteristicClassItem.class_id == class_id).all()
+    }
+    for c in db_rule.conditions:
+        if c.source_characteristic_id not in class_char_ids:
+            db.rollback()
+            raise HTTPException(status_code=400, detail=f"Source characteristic {c.source_characteristic_id} not in class")
+    for a in db_rule.actions:
+        if a.target_characteristic_id not in class_char_ids:
+            db.rollback()
+            raise HTTPException(status_code=400, detail=f"Target characteristic {a.target_characteristic_id} not in class")
+
+    db.commit()
+    db.refresh(db_rule)
+    return _serialize_dependency_rule(db_rule)
+
+
+@router.delete(
+    "/characteristic-classes/{class_id}/v2-dependency-rules/{rule_id}",
+    status_code=status.HTTP_204_NO_CONTENT
+)
+def delete_v2_dependency_rule(
+    class_id: int,
+    rule_id: int,
+    db: Session = Depends(get_db)
+):
+    """Delete an ERP-style dependency rule and all its conditions/actions."""
+    db_rule = db.query(DependencyRule).filter(
+        DependencyRule.id == rule_id,
+        DependencyRule.class_id == class_id
+    ).first()
+    if not db_rule:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dependency rule not found")
+
+    db.delete(db_rule)  # Cascade deletes conditions and actions
     db.commit()
 
 

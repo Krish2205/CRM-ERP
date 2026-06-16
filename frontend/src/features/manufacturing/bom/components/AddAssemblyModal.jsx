@@ -156,7 +156,7 @@ export function AddAssemblyModal({ isOpen, onClose, onAdd, parentName = null }) 
           <button type="button" onClick={onClose} className="flex-1 h-12 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:text-slate-900 hover:bg-slate-50 transition-all">Dismiss</button>
           <button type="submit" disabled={loading} className="flex-1 h-12 bg-indigo-600 text-white rounded-xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-indigo-700 active:scale-95 transition-all shadow-lg shadow-indigo-100 flex items-center justify-center gap-2">
             {loading ? <Loader size={16} className="animate-spin" /> : <Plus size={16} strokeWidth={3} />}
-            Commit Assembly
+            Add Assembly
           </button>
         </div>
       </form>
@@ -234,8 +234,8 @@ export function AddComponentModal({ isOpen, onClose, onAdd, parentName = null })
     <Modal 
       isOpen={isOpen} 
       onClose={onClose} 
-      title="Add SKU Component" 
-      subtitle={parentName ? `Assembly Context: ${parentName}` : "Root Matrix SKU"}
+      title="Add Component" 
+      subtitle={parentName ? `Assembly Context: ${parentName}` : "Root Matrix Component"}
       size="sm"
     >
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -247,7 +247,7 @@ export function AddComponentModal({ isOpen, onClose, onAdd, parentName = null })
         )}
 
         <div className="space-y-2">
-          <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Registry SKU</label>
+          <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Registry Component</label>
           {loadingMaterials ? (
             <div className="h-12 flex items-center justify-center bg-slate-50 border border-slate-200 rounded-xl">
                <Loader size={16} className="animate-spin text-indigo-500" />
@@ -332,7 +332,7 @@ export function AddComponentModal({ isOpen, onClose, onAdd, parentName = null })
           <button type="button" onClick={onClose} className="flex-1 h-12 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:text-slate-900 hover:bg-slate-50 transition-all">Dismiss</button>
           <button type="submit" disabled={loading || loadingMaterials} className="flex-1 h-12 bg-indigo-600 text-white rounded-xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-indigo-700 active:scale-95 transition-all shadow-lg shadow-indigo-100 flex items-center justify-center gap-2">
             {loading ? <Loader size={16} className="animate-spin" /> : <Plus size={16} strokeWidth={3} />}
-            Commit Component
+            Add Component
           </button>
         </div>
       </form>

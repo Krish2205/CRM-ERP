@@ -79,7 +79,7 @@ class CharacteristicResponse(BaseModel):
         from_attributes = True
 
 
-# ============ CHARACTERISTIC CLASS SCHEMAS ============
+# ============ CHARACTERISTIC CLASS ITEM SCHEMAS ============
 
 class CharacteristicClassItemBase(BaseModel):
     characteristic_id: int
@@ -103,6 +103,8 @@ class CharacteristicClassItemResponse(BaseModel):
     class Config:
         from_attributes = True
 
+
+# ============ OLD DEPENDENCY RULE SCHEMAS (v1 – kept for backward compat) ============
 
 class CharacteristicDependencyRuleBase(BaseModel):
     name: str
@@ -149,6 +151,89 @@ class CharacteristicDependencyRuleResponse(CharacteristicDependencyRuleBase):
         from_attributes = True
 
 
+# ============ NEW ERP-STYLE DEPENDENCY RULE SCHEMAS (v2) ============
+
+class DependencyRuleConditionCreate(BaseModel):
+    source_characteristic_id: int
+    operator: str = "EQUALS"  # EQUALS, NOT_EQUALS, IN, NOT_IN
+    values: List[str] = []
+    sequence: int = 0
+
+
+class DependencyRuleConditionResponse(BaseModel):
+    id: int
+    rule_id: int
+    source_characteristic_id: int
+    operator: str
+    values: List[str]
+    sequence: int
+    source_characteristic_name: Optional[str] = None
+    source_characteristic_code: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
+class DependencyRuleActionCreate(BaseModel):
+    action_type: str  # SHOW, HIDE, RESTRICT_VALUES, MAKE_MANDATORY, MAKE_OPTIONAL, SET_DEFAULT
+    target_characteristic_id: int
+    target_values: Optional[List[str]] = None
+    message: Optional[str] = None
+    sequence: int = 0
+
+
+class DependencyRuleActionResponse(BaseModel):
+    id: int
+    rule_id: int
+    action_type: str
+    target_characteristic_id: int
+    target_values: Optional[List[str]]
+    message: Optional[str]
+    sequence: int
+    target_characteristic_name: Optional[str] = None
+    target_characteristic_code: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
+class DependencyRuleCreate(BaseModel):
+    name: str
+    description: Optional[str] = None
+    sequence: int = 0
+    is_active: bool = True
+    conditions: List[DependencyRuleConditionCreate] = []
+    actions: List[DependencyRuleActionCreate] = []
+
+
+class DependencyRuleUpdate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    sequence: Optional[int] = None
+    is_active: Optional[bool] = None
+    conditions: Optional[List[DependencyRuleConditionCreate]] = None
+    actions: Optional[List[DependencyRuleActionCreate]] = None
+
+
+class DependencyRuleResponse(BaseModel):
+    id: int
+    class_id: int
+    name: str
+    description: Optional[str]
+    sequence: int
+    is_active: bool
+    conditions: List[DependencyRuleConditionResponse] = []
+    actions: List[DependencyRuleActionResponse] = []
+    created_at: datetime
+    updated_at: Optional[datetime]
+    created_by: Optional[int]
+
+    class Config:
+        from_attributes = True
+
+
+# ============ CHARACTERISTIC CLASS SCHEMAS ============
+
 class CharacteristicClassCreate(BaseModel):
     name: str
     code: str
@@ -179,7 +264,8 @@ class CharacteristicClassResponse(BaseModel):
     created_by: Optional[int]
     class_items: List[CharacteristicClassItemResponse] = []
     dependency_rules: List[CharacteristicDependencyRuleResponse] = []
-    
+    dependency_rules_v2: List[DependencyRuleResponse] = []
+
     class Config:
         from_attributes = True
 
@@ -197,6 +283,7 @@ class CharacteristicClassDetailResponse(BaseModel):
     created_by: Optional[int]
     class_items: List[CharacteristicClassItemResponse] = []
     dependency_rules: List[CharacteristicDependencyRuleResponse] = []
-    
+    dependency_rules_v2: List[DependencyRuleResponse] = []
+
     class Config:
         from_attributes = True

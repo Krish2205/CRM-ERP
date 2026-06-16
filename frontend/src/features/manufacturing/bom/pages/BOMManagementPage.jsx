@@ -6,6 +6,7 @@ import { AddAssemblyModal, AddComponentModal } from '@/features/manufacturing/bo
 import Modal from '@/shared/ui/overlay/Modal.jsx';
 import AccentStatCard from '@/shared/ui/cards/AccentStatCard.jsx';
 import { confirmAction } from '@/shared/lib/errors.js';
+import { GridTableContainer, GridTableHeader, GridTableTh, GridTableTbody, GridTableTr, GridTableTd } from '@/shared/design/EnterpriseGrid.jsx';
 
 export default function BOMManagementPage() {
   // BOM Selection & List
@@ -432,93 +433,88 @@ export default function BOMManagementPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto max-h-[calc(100vh-340px)] overflow-y-auto custom-scrollbar">
-            <table className="w-full text-left border-collapse table-fixed">
-              <thead className="sticky top-0 bg-white shadow-[0_1px_0_rgba(0,0,0,0.03)] z-10">
+          <GridTableContainer>
+            <GridTableHeader>
+              <GridTableTh className="w-[30%]">BOM Nomenclature</GridTableTh>
+              <GridTableTh className="w-[15%]">Output Code</GridTableTh>
+              <GridTableTh className="w-[30%]">Finished Good</GridTableTh>
+              <GridTableTh className="w-[12%] text-center">Class</GridTableTh>
+              <GridTableTh className="w-[13%] text-right pr-12">Actions</GridTableTh>
+            </GridTableHeader>
+            <GridTableTbody>
+              {loadingBoms ? (
                 <tr>
-                  <th className="w-[30%] px-8 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">BOM Nomenclature</th>
-                  <th className="w-[15%] px-8 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Output Code</th>
-                  <th className="w-[30%] px-8 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Finished Good</th>
-                  <th className="w-[12%] px-8 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] text-center">Class</th>
-                  <th className="w-[13%] px-8 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] text-right pr-12">Actions</th>
+                  <td colSpan="5" className="py-24 text-center">
+                    <div className="w-8 h-8 border-[3px] border-slate-100 border-t-indigo-500 rounded-full animate-spin mx-auto mb-4" />
+                    <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.4em]">Querying Registry...</p>
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-50">
-                {loadingBoms ? (
-                  <tr>
-                    <td colSpan="5" className="py-24 text-center">
-                      <div className="w-8 h-8 border-[3px] border-slate-100 border-t-indigo-500 rounded-full animate-spin mx-auto mb-4" />
-                      <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.4em]">Querying Registry...</p>
-                    </td>
-                  </tr>
-                ) : filteredBoms.length === 0 ? (
-                  <tr>
-                    <td colSpan="5" className="py-24 text-center opacity-40 italic text-slate-400 text-xs">No active specifications match parameters.</td>
-                  </tr>
-                ) : (
-                  filteredBoms.map((bom) => (
-                    <tr 
-                      key={bom.id} 
-                      onClick={() => {
-                        setSelectedBOM(bom.id);
-                        loadBOMTree(bom.id);
-                        setShowFullScreen(true);
-                      }}
-                      className="group transition-all hover:bg-slate-50/80 cursor-pointer"
-                    >
-                      <td className="px-8 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-400 group-hover:bg-indigo-600 group-hover:text-white transition-all flex items-center justify-center shadow-sm">
-                            <Layers size={14} />
-                          </div>
-                          <div>
-                            <div className="truncate text-xs font-bold text-slate-700 leading-tight">{bom.bom_name || `BOM-${bom.id.toString().padStart(5, '0')}`}</div>
-                            <div className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">Specification v1.0</div>
-                          </div>
+              ) : filteredBoms.length === 0 ? (
+                <tr>
+                  <td colSpan="5" className="py-24 text-center opacity-40 italic text-slate-400 text-xs">No active specifications match parameters.</td>
+                </tr>
+              ) : (
+                filteredBoms.map((bom) => (
+                  <GridTableTr 
+                    key={bom.id} 
+                    onClick={() => {
+                      setSelectedBOM(bom.id);
+                      loadBOMTree(bom.id);
+                      setShowFullScreen(true);
+                    }}
+                  >
+                    <GridTableTd>
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-400 group-hover:bg-indigo-600 group-hover:text-white transition-all flex items-center justify-center shadow-sm">
+                          <Layers size={14} />
                         </div>
-                      </td>
-                      <td className="px-8 py-4 text-[11px] font-black text-indigo-600/70 font-mono tracking-tight bg-indigo-50/5 group-hover:bg-indigo-50/30 transition-colors">
-                        {bom.finished_good_code}
-                      </td>
-                      <td className="px-8 py-4">
-                        <div className="truncate text-xs font-bold text-slate-700 leading-tight">{bom.finished_good_name}</div>
-                      </td>
-                      <td className="px-8 py-4 text-center">
-                        {bom.finished_good_characteristic_class_code ? (
-                          <span className="px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border border-slate-200 bg-slate-50 text-slate-500">
-                            {bom.finished_good_characteristic_class_code}
-                          </span>
-                        ) : (
-                          <span className="text-[10px] font-black text-slate-300 uppercase tracking-widest">Global</span>
-                        )}
-                      </td>
-                      <td className="px-8 py-4 text-right pr-12">
-                        <div className="flex items-center justify-end gap-2.5">
-                          <button 
-                            className="w-8 h-8 flex items-center justify-center bg-indigo-50/50 text-indigo-500 hover:bg-indigo-600 hover:text-white rounded-lg transition-all duration-300 shadow-sm group/btn" 
-                            title="Expand BOM"
-                          >
-                            <Maximize2 size={12} strokeWidth={2.5} className="transition-transform group-hover/btn:scale-110" />
-                          </button>
-                          
-                          <button 
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDeleteBOM(bom.id);
-                            }}
-                            className="w-8 h-8 flex items-center justify-center bg-rose-50/50 text-rose-500 hover:bg-rose-600 hover:text-white rounded-lg transition-all duration-300 shadow-sm group/del" 
-                            title="Purge Specification"
-                          >
-                            <Trash2 size={12} strokeWidth={2.5} className="transition-transform group-hover/del:scale-110" />
-                          </button>
+                        <div>
+                          <div className="truncate text-xs font-bold text-slate-700 leading-tight">{bom.bom_name || `BOM-${bom.id.toString().padStart(5, '0')}`}</div>
+                          <div className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">Specification v1.0</div>
                         </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                      </div>
+                    </GridTableTd>
+                    <GridTableTd className="text-[11px] font-black text-indigo-600/70 font-mono tracking-tight bg-indigo-50/5 group-hover:bg-indigo-50/30 transition-colors">
+                      {bom.finished_good_code}
+                    </GridTableTd>
+                    <GridTableTd>
+                      <div className="truncate text-xs font-bold text-slate-700 leading-tight">{bom.finished_good_name}</div>
+                    </GridTableTd>
+                    <GridTableTd className="text-center">
+                      {bom.finished_good_characteristic_class_code ? (
+                        <span className="px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border border-slate-200 bg-slate-50 text-slate-500">
+                          {bom.finished_good_characteristic_class_code}
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-black text-slate-300 uppercase tracking-widest">Global</span>
+                      )}
+                    </GridTableTd>
+                    <GridTableTd className="text-right pr-12">
+                      <div className="flex items-center justify-end gap-2.5">
+                        <button 
+                          className="w-8 h-8 flex items-center justify-center bg-indigo-50/50 text-indigo-500 hover:bg-indigo-600 hover:text-white rounded-lg transition-all duration-300 shadow-sm group/btn" 
+                          title="Expand BOM"
+                        >
+                          <Maximize2 size={12} strokeWidth={2.5} className="transition-transform group-hover/btn:scale-110" />
+                        </button>
+                        
+                        <button 
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteBOM(bom.id);
+                          }}
+                          className="w-8 h-8 flex items-center justify-center bg-rose-50/50 text-rose-500 hover:bg-rose-600 hover:text-white rounded-lg transition-all duration-300 shadow-sm group/del" 
+                          title="Purge Specification"
+                        >
+                          <Trash2 size={12} strokeWidth={2.5} className="transition-transform group-hover/del:scale-110" />
+                        </button>
+                      </div>
+                    </GridTableTd>
+                  </GridTableTr>
+                ))
+              )}
+            </GridTableTbody>
+          </GridTableContainer>
         </div>
       </div>
 
@@ -529,77 +525,90 @@ export default function BOMManagementPage() {
           onClose={() => setShowCreateBOMModal(false)} 
           title="Create BOM Specification" 
           subtitle="Select the finished good and confirm before initializing the BOM"
-          size="sm"
+          size="md"
+          contentPaddingClass="p-0"
+          contentClassName="bg-slate-50/70"
         >
-          <form onSubmit={handleCreateBOM} className="space-y-8">
-            <div className="space-y-6">
-               <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Finished Good</label>
+          <div className="p-6">
+            <form onSubmit={handleCreateBOM} className="bg-white border border-slate-200/80 rounded-xl p-6 shadow-sm space-y-6">
+              <div className="space-y-2">
+                <label className="block text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Finished Good</label>
                 {loadingFG ? (
-                   <div className="w-full h-12 flex items-center justify-center bg-slate-50 border border-slate-200 rounded-xl">
-                      <div className="w-5 h-5 border-2 border-slate-200 border-t-indigo-500 rounded-full animate-spin" />
-                   </div>
+                  <div className="w-full h-12 flex items-center justify-center bg-slate-50 border border-slate-200 rounded-xl">
+                    <div className="w-5 h-5 border-2 border-slate-200 border-t-indigo-500 rounded-full animate-spin" />
+                  </div>
                 ) : (
-                  <select
-                    value={bomFormData.finished_good_id}
-                    onChange={(e) => setBomFormData({ ...bomFormData, finished_good_id: e.target.value })}
-                    className="w-full h-12 px-4 bg-slate-50 border border-slate-200 rounded-xl text-xs font-black text-slate-900 outline-none cursor-pointer hover:border-slate-300 transition-colors shadow-inner"
-                    required
-                  >
-                    <option value="">-- SELECT FINISHED GOOD --</option>
-                    {finishedGoods.map(fg => (
-                      <option key={fg.id} value={fg.id}>{fg.code} - {fg.name}</option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <select
+                      value={bomFormData.finished_good_id}
+                      onChange={(e) => setBomFormData({ ...bomFormData, finished_good_id: e.target.value })}
+                      className="w-full h-12 border rounded-xl px-4 py-2 text-sm transition-all outline-none border-slate-200 focus:ring-4 focus:ring-indigo-50 focus:border-indigo-300 bg-white shadow-sm cursor-pointer appearance-none text-slate-700 font-medium"
+                      required
+                    >
+                      <option value="">-- SELECT FINISHED GOOD --</option>
+                      {finishedGoods.map(fg => (
+                        <option key={fg.id} value={fg.id}>{fg.code} - {fg.name}</option>
+                      ))}
+                    </select>
+                    <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+                      <ChevronRight size={16} strokeWidth={3} className="rotate-90" />
+                    </div>
+                  </div>
                 )}
               </div>
 
-              <div className={`rounded-xl border p-4 ${selectedFinishedGood ? 'border-indigo-200 bg-indigo-50/40' : 'border-slate-200 bg-slate-50'}`}>
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 mb-2">Selected Finished Good</p>
+              <div className={`rounded-xl border p-5 transition-all duration-300 ${selectedFinishedGood ? 'border-indigo-100 bg-indigo-50/40 shadow-sm' : 'border-slate-200 bg-slate-50/50'}`}>
+                <div className="flex items-center gap-2 mb-3">
+                  <div className={`w-1.5 h-4 rounded-full transition-all ${selectedFinishedGood ? 'bg-indigo-600' : 'bg-slate-300'}`}></div>
+                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Selected Finished Good Info</p>
+                </div>
                 {selectedFinishedGood ? (
-                  <div className="space-y-2">
-                    <p className="text-xs font-black text-slate-900">{selectedFinishedGood.name || 'Unnamed Finished Good'}</p>
-                    <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold">
-                      <span className="px-2 py-1 rounded-md bg-white border border-indigo-100 text-indigo-700">
-                        {selectedFinishedGood.code}
-                      </span>
-                      <span className="px-2 py-1 rounded-md bg-white border border-slate-200 text-slate-600">
-                        UOM: {selectedFinishedGood.base_uom || 'NA'}
-                      </span>
-                      <span className="px-2 py-1 rounded-md bg-white border border-slate-200 text-slate-600">
-                        Type: {selectedFinishedGood.material_type || 'FG'}
-                      </span>
+                  <div className="space-y-3">
+                    <p className="text-sm font-bold text-slate-800">{selectedFinishedGood.name || 'Unnamed Finished Good'}</p>
+                    <div className="grid grid-cols-3 gap-4 text-[10px] font-bold text-slate-500 border-t border-indigo-100/50 pt-2.5">
+                      <div>
+                        <span className="block text-[8px] font-black text-slate-400 uppercase tracking-wider mb-0.5">Item Code</span>
+                        <span className="text-indigo-600 font-mono text-[11px] font-bold bg-white px-2 py-1 rounded border border-indigo-100/50 inline-block">{selectedFinishedGood.code}</span>
+                      </div>
+                      <div>
+                        <span className="block text-[8px] font-black text-slate-400 uppercase tracking-wider mb-0.5">Unit of Measure</span>
+                        <span className="text-slate-700 bg-white px-2 py-1 rounded border border-slate-200 inline-block">{selectedFinishedGood.base_uom || 'NA'}</span>
+                      </div>
+                      <div>
+                        <span className="block text-[8px] font-black text-slate-400 uppercase tracking-wider mb-0.5">Material Type</span>
+                        <span className="text-slate-700 bg-white px-2 py-1 rounded border border-slate-200 inline-block">{selectedFinishedGood.material_type || 'FG'}</span>
+                      </div>
                     </div>
                   </div>
                 ) : (
-                  <p className="text-[11px] text-slate-500">No finished good selected yet.</p>
+                  <p className="text-xs italic text-slate-400">No finished good selected yet.</p>
                 )}
               </div>
 
               <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">BOM Name (Optional)</label>
+                <label className="block text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">BOM Name (Optional)</label>
                 <input
                   type="text"
                   value={bomFormData.bom_name}
                   onChange={(e) => setBomFormData({ ...bomFormData, bom_name: e.target.value })}
                   placeholder={selectedFinishedGood ? `${selectedFinishedGood.code} STANDARD` : 'e.g. FG-WOVEN-BAG STANDARD'}
-                  className="w-full h-12 px-4 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:ring-4 focus:ring-indigo-50 transition-all shadow-inner"
+                  className="w-full h-12 border rounded-xl px-4 py-2 text-sm transition-all outline-none border-slate-200 focus:ring-4 focus:ring-indigo-50 focus:border-indigo-300 bg-white shadow-sm text-slate-700 font-medium"
                 />
                 <p className="text-[10px] text-slate-400 ml-1">If left empty, the system will generate a default BOM name.</p>
               </div>
-            </div>
 
-            <div className="flex gap-4 pt-4 border-t border-slate-50">
-              <button type="button" onClick={() => setShowCreateBOMModal(false)} className="flex-1 h-12 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:text-slate-900 hover:bg-slate-50 transition-all">Dismiss</button>
-              <button
-                type="submit"
-                disabled={!bomFormData.finished_good_id || loading}
-                className="flex-1 h-12 bg-indigo-600 disabled:bg-slate-300 disabled:cursor-not-allowed text-white rounded-xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-indigo-700 active:scale-95 transition-all shadow-lg shadow-indigo-100"
-              >
-                {loading ? 'Creating...' : 'Create BOM'}
-              </button>
-            </div>
-          </form>
+              <div className="flex gap-4 pt-6 border-t border-slate-100 items-center justify-end">
+                <button type="button" onClick={() => setShowCreateBOMModal(false)} className="px-6 h-12 border border-slate-200 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:bg-slate-50 transition-all">Dismiss</button>
+                <button
+                  type="submit"
+                  disabled={!bomFormData.finished_good_id || loading}
+                  className="px-8 h-12 bg-indigo-600 disabled:bg-slate-300 disabled:cursor-not-allowed text-white rounded-xl text-[10px] font-black uppercase tracking-[0.2em] shadow-lg shadow-indigo-100 hover:bg-indigo-700 active:scale-95 transition-all"
+                >
+                  {loading ? 'Creating...' : 'Create BOM'}
+                </button>
+              </div>
+            </form>
+          </div>
         </Modal>
       )}
 

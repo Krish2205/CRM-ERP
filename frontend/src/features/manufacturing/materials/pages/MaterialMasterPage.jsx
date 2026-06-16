@@ -7,6 +7,7 @@ import StatusBadge from '@/shared/ui/feedback/StatusBadge.jsx';
 import { formatCurrency } from '@/shared/lib/formatters.js';
 import { confirmAction, showError } from '@/shared/lib/errors.js';
 import AccentStatCard from '@/shared/ui/cards/AccentStatCard.jsx';
+import { GridTableContainer, GridTableHeader, GridTableTh, GridTableTbody, GridTableTr, GridTableTd } from '@/shared/design/EnterpriseGrid.jsx';
 
 export default function MaterialMasterPage() {
   const [filterType, setFilterType] = useState('ALL');
@@ -155,123 +156,115 @@ export default function MaterialMasterPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto max-h-[calc(100vh-340px)] overflow-y-auto custom-scrollbar">
-            <table className="w-full text-left border-collapse table-fixed">
-              <thead className="sticky top-0 bg-white shadow-[0_1px_0_rgba(0,0,0,0.03)] z-10">
+          <GridTableContainer>
+            <GridTableHeader>
+              <GridTableTh className="w-[12%]">Material Code</GridTableTh>
+              <GridTableTh className="w-[30%]">Nomenclature</GridTableTh>
+              <GridTableTh className="w-[10%] text-center">Type</GridTableTh>
+              <GridTableTh className="w-[12%] text-right">Standard Value</GridTableTh>
+              <GridTableTh className="w-[8%] text-center">Unit</GridTableTh>
+              <GridTableTh className="w-[18%]">Technical Data</GridTableTh>
+              <GridTableTh className="w-[10%] text-right pr-12">Registry</GridTableTh>
+            </GridTableHeader>
+            <GridTableTbody>
+              {loading ? (
                 <tr>
-                  <th className="w-[12%] px-8 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Material Code</th>
-                  <th className="w-[30%] px-8 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Nomenclature</th>
-                  <th className="w-[10%] px-8 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] text-center">Type</th>
-                  <th className="w-[12%] px-8 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] text-right">Standard Value</th>
-                  <th className="w-[8%] px-8 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] text-center">Unit</th>
-                  <th className="w-[18%] px-8 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Technical Data</th>
-                  <th className="w-[10%] px-8 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] text-right pr-12">Registry</th>
+                  <td colSpan="7" className="py-24 text-center">
+                    <div className="w-8 h-8 border-[3px] border-slate-100 border-t-indigo-500 rounded-full animate-spin mx-auto mb-4" />
+                    <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.4em]">Querying Registry...</p>
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-50">
-                {loading ? (
-                  <tr>
-                    <td colSpan="7" className="py-24 text-center">
-                      <div className="w-8 h-8 border-[3px] border-slate-100 border-t-indigo-500 rounded-full animate-spin mx-auto mb-4" />
-                      <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.4em]">Querying Registry...</p>
-                    </td>
-                  </tr>
-                ) : filteredMaterials.length === 0 ? (
-                  <tr>
-                    <td colSpan="7" className="py-24 text-center opacity-40 italic text-slate-400 text-xs">No active records match parameters.</td>
-                  </tr>
-                ) : (
-                  filteredMaterials.map((material) => (
-                    <tr 
-                      key={material.id} 
-                      className={`group transition-all ${
-                        material.is_active 
-                          ? "hover:bg-slate-50/80" 
-                          : "bg-slate-50/50 opacity-60 grayscale select-none"
-                      }`}
-                    >
-                      <td className="px-8 py-4 text-[11px] font-black text-indigo-600/70 font-mono tracking-tight bg-indigo-50/5 group-hover:bg-indigo-50/30 transition-colors">{material.code}</td>
-                      <td className="px-8 py-4">
-                        <div className="truncate text-xs font-bold text-slate-700 leading-tight" title={material.name}>{material.name}</div>
-                        <div className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">{material.category || 'General'}</div>
-                      </td>
-                      <td className="px-8 py-4 text-center">
-                        <span className={`px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border transition-all ${
-                          material.material_type === 'RM' ? 'bg-amber-50 text-amber-600 border-amber-100' : 
-                          material.material_type === 'SF' ? 'bg-indigo-50 text-indigo-600 border-indigo-100' : 
-                          'bg-emerald-50 text-emerald-600 border-emerald-100'
-                        }`}>
-                          {material.material_type}
-                        </span>
-                      </td>
-                      <td className="px-8 py-4 text-right text-xs font-black text-slate-900 tabular-nums">
-                        {material.material_type === 'FG' ? formatCurrency(material.standard_cost) : <span className="text-slate-400 font-normal">N/A</span>}
-                      </td>
-                      <td className="px-8 py-4 text-center text-[10px] font-black text-slate-400 uppercase">{material.base_uom}</td>
-                      <td className="px-8 py-4">
-                        <div className="flex flex-wrap gap-1.5 max-w-[320px]">
-                          {material.characteristic_values && material.characteristic_values.length > 0 ? (
-                            material.characteristic_values.map(cv => (
-                              <div key={cv.id} className="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-100 px-2 py-0.5 rounded-md transition-all hover:bg-white hover:border-indigo-100 group/tag">
-                                <span className="text-[8px] font-black text-slate-400 uppercase tracking-tighter opacity-70">{cv.characteristic.name}</span>
-                                <span className="text-[9px] font-black text-slate-700 uppercase tracking-tight">{cv.value.value}</span>
-                              </div>
-                            ))
-                          ) : (
-                            <span className="text-[8px] font-black text-slate-300 uppercase tracking-[0.2em] italic ml-1">Unassigned</span>
-                          )}
-                          {material.is_configurable && (
-                            <div className="inline-flex items-center gap-1 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-md shadow-sm shadow-indigo-50 animate-pulse">
-                              <Layers size={8} className="text-indigo-600" />
-                              <span className="text-[8px] font-black text-indigo-600 uppercase tracking-widest">Configurable</span>
+              ) : filteredMaterials.length === 0 ? (
+                <tr>
+                  <td colSpan="7" className="py-24 text-center opacity-40 italic text-slate-400 text-xs">No active records match parameters.</td>
+                </tr>
+              ) : (
+                filteredMaterials.map((material) => (
+                  <GridTableTr 
+                    key={material.id} 
+                    isActive={material.is_active}
+                  >
+                    <GridTableTd className="text-[11px] font-black text-indigo-600/70 font-mono tracking-tight bg-indigo-50/5 group-hover:bg-indigo-50/30 transition-colors">{material.code}</GridTableTd>
+                    <GridTableTd>
+                      <div className="truncate text-xs font-bold text-slate-700 leading-tight" title={material.name}>{material.name}</div>
+                      <div className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">{material.category || 'General'}</div>
+                    </GridTableTd>
+                    <GridTableTd className="text-center">
+                      <span className={`px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border transition-all ${
+                        material.material_type === 'RM' ? 'bg-amber-50 text-amber-600 border-amber-100' : 
+                        material.material_type === 'SF' ? 'bg-indigo-50 text-indigo-600 border-indigo-100' : 
+                        'bg-emerald-50 text-emerald-600 border-emerald-100'
+                      }`}>
+                        {material.material_type}
+                      </span>
+                    </GridTableTd>
+                    <GridTableTd className="text-right font-black text-slate-900 tabular-nums">
+                      {material.material_type === 'FG' ? formatCurrency(material.standard_cost) : <span className="text-slate-400 font-normal">N/A</span>}
+                    </GridTableTd>
+                    <GridTableTd className="text-center text-[10px] font-black text-slate-400 uppercase">{material.base_uom}</GridTableTd>
+                    <GridTableTd>
+                      <div className="flex flex-wrap gap-1.5 max-w-[320px]">
+                        {material.characteristic_values && material.characteristic_values.length > 0 ? (
+                          material.characteristic_values.map(cv => (
+                            <div key={cv.id} className="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-100 px-2 py-0.5 rounded-md transition-all hover:bg-white hover:border-indigo-100 group/tag">
+                              <span className="text-[8px] font-black text-slate-400 uppercase tracking-tighter opacity-70">{cv.characteristic.name}</span>
+                              <span className="text-[9px] font-black text-slate-700 uppercase tracking-tight">{cv.value.value}</span>
                             </div>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-8 py-4 text-right pr-12">
-                        <div className="flex items-center justify-end gap-2.5">
+                          ))
+                        ) : (
+                          <span className="text-[8px] font-black text-slate-300 uppercase tracking-[0.2em] italic ml-1">Unassigned</span>
+                        )}
+                        {material.is_configurable && (
+                          <div className="inline-flex items-center gap-1 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-md shadow-sm shadow-indigo-50 animate-pulse">
+                            <Layers size={8} className="text-indigo-600" />
+                            <span className="text-[8px] font-black text-indigo-600 uppercase tracking-widest">Configurable</span>
+                          </div>
+                        )}
+                      </div>
+                    </GridTableTd>
+                    <GridTableTd className="text-right pr-12">
+                      <div className="flex items-center justify-end gap-2.5">
+                        <button 
+                          onClick={() => { setSelectedMaterial(material); setShowEditModal(true); }} 
+                          disabled={!material.is_active}
+                          className="w-8 h-8 flex items-center justify-center bg-indigo-50/50 text-indigo-500 hover:bg-indigo-600 hover:text-white rounded-lg transition-all duration-300 shadow-sm shadow-indigo-100 hover:shadow-indigo-200 group/btn disabled:opacity-30" 
+                          title="Edit Material"
+                        >
+                          <Edit2 size={12} strokeWidth={2.5} className="transition-transform group-hover/btn:scale-110" />
+                        </button>
+                        
+                        {material.is_active ? (
                           <button 
-                            onClick={() => { setSelectedMaterial(material); setShowEditModal(true); }} 
-                            disabled={!material.is_active}
-                            className="w-8 h-8 flex items-center justify-center bg-indigo-50/50 text-indigo-500 hover:bg-indigo-600 hover:text-white rounded-lg transition-all duration-300 shadow-sm shadow-indigo-100 hover:shadow-indigo-200 group/btn disabled:opacity-30" 
-                            title="Edit Material"
+                            onClick={() => handleDelete(material.id, false)} 
+                            className="w-8 h-8 flex items-center justify-center bg-slate-50 text-slate-500 hover:bg-slate-900 hover:text-white rounded-lg transition-all duration-300 shadow-sm group/arc" 
+                            title="Archive Material"
                           >
-                            <Edit2 size={12} strokeWidth={2.5} className="transition-transform group-hover/btn:scale-110" />
+                            <Archive size={12} strokeWidth={2.5} className="transition-transform group-hover/arc:scale-110" />
                           </button>
-                          
-                          {material.is_active ? (
-                            <button 
-                              onClick={() => handleDelete(material.id, false)} 
-                              className="w-8 h-8 flex items-center justify-center bg-slate-50 text-slate-500 hover:bg-slate-900 hover:text-white rounded-lg transition-all duration-300 shadow-sm group/arc" 
-                              title="Archive Material"
-                            >
-                              <Archive size={12} strokeWidth={2.5} className="transition-transform group-hover/arc:scale-110" />
-                            </button>
-                          ) : (
-                            <button 
-                              onClick={() => handleRestore(material.id)} 
-                              className="w-8 h-8 flex items-center justify-center bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white rounded-lg transition-all duration-300 shadow-sm group/res" 
-                              title="Recover Material"
-                            >
-                              <RotateCcw size={12} strokeWidth={2.5} className="transition-transform group-hover/res:scale-110" />
-                            </button>
-                          )}
+                        ) : (
+                          <button 
+                            onClick={() => handleRestore(material.id)} 
+                            className="w-8 h-8 flex items-center justify-center bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white rounded-lg transition-all duration-300 shadow-sm group/res" 
+                            title="Recover Material"
+                          >
+                            <RotateCcw size={12} strokeWidth={2.5} className="transition-transform group-hover/res:scale-110" />
+                          </button>
+                        )}
 
-                          <button 
-                            onClick={() => handleDelete(material.id, true)} 
-                            className="w-8 h-8 flex items-center justify-center bg-rose-50/50 text-rose-500 hover:bg-rose-600 hover:text-white rounded-lg transition-all duration-300 shadow-sm shadow-rose-100 hover:shadow-rose-200 group/del" 
-                            title="Permanent Purge"
-                          >
-                            <Trash2 size={12} strokeWidth={2.5} className="transition-transform group-hover/del:scale-110" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                        <button 
+                          onClick={() => handleDelete(material.id, true)} 
+                          className="w-8 h-8 flex items-center justify-center bg-rose-50/50 text-rose-500 hover:bg-rose-600 hover:text-white rounded-lg transition-all duration-300 shadow-sm shadow-rose-100 hover:shadow-rose-200 group/del" 
+                          title="Permanent Purge"
+                        >
+                          <Trash2 size={12} strokeWidth={2.5} className="transition-transform group-hover/del:scale-110" />
+                        </button>
+                      </div>
+                    </GridTableTd>
+                  </GridTableTr>
+                ))
+              )}
+            </GridTableTbody>
+          </GridTableContainer>
         </div>
       </div>
 
@@ -348,35 +341,44 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
   };
 
   return (
-    <Modal isOpen={true} onClose={onClose} title={title} size="lg">
-      <form 
-        onSubmit={(e) => { 
-          e.preventDefault(); 
-          const cleanAssignments = [];
-          const seenPairs = new Set();
+    <Modal
+      isOpen={true}
+      onClose={onClose}
+      title={title}
+      subtitle={initialData ? `Operational ID: ${initialData.code}` : "Operational material registration"}
+      size="lg"
+      contentPaddingClass="p-0"
+      contentClassName="bg-slate-50/70"
+    >
+      <div className="p-6 max-w-3xl mx-auto">
+        <form 
+          onSubmit={(e) => { 
+            e.preventDefault(); 
+            const cleanAssignments = [];
+            const seenPairs = new Set();
 
-          for (const assignment of formData.characteristic_assignments || []) {
-            const characteristicId = Number(assignment.characteristic_id);
-            const valueId = Number(assignment.value_id);
-            if (!characteristicId || !valueId) continue;
-            const pairKey = `${characteristicId}:${valueId}`;
-            if (seenPairs.has(pairKey)) continue;
-            seenPairs.add(pairKey);
-            cleanAssignments.push({
-              characteristic_id: characteristicId,
-              value_id: valueId
-            });
-          }
+            for (const assignment of formData.characteristic_assignments || []) {
+              const characteristicId = Number(assignment.characteristic_id);
+              const valueId = Number(assignment.value_id);
+              if (!characteristicId || !valueId) continue;
+              const pairKey = `${characteristicId}:${valueId}`;
+              if (seenPairs.has(pairKey)) continue;
+              seenPairs.add(pairKey);
+              cleanAssignments.push({
+                characteristic_id: characteristicId,
+                value_id: valueId
+              });
+            }
 
-          const submissionData = {
-            ...formData,
-            standard_cost: formData.material_type === 'FG' ? (parseFloat(formData.standard_cost) || 0) : 0.0,
-            characteristic_assignments: cleanAssignments
-          };
-          onSubmit(submissionData); 
-        }} 
-        className="p-8 space-y-8 bg-white max-h-[85vh] overflow-y-auto custom-scrollbar"
-      >
+            const submissionData = {
+              ...formData,
+              standard_cost: formData.material_type === 'FG' ? (parseFloat(formData.standard_cost) || 0) : 0.0,
+              characteristic_assignments: cleanAssignments
+            };
+            onSubmit(submissionData); 
+          }} 
+          className="bg-white border border-slate-200/80 rounded-xl p-8 shadow-sm space-y-6 max-h-[80vh] overflow-y-auto custom-scrollbar"
+        >
         <div className="grid grid-cols-2 gap-8">
           <div className="space-y-2">
             <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Material Code</label>
@@ -498,17 +500,20 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
         </div>
         {/* ── Configuration (For Finished Goods) ── */}
         {formData.material_type === 'FG' && (
-          <div className="space-y-3 bg-slate-900 p-6 rounded-xl">
-            <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Configuration Class (Required for FG)</label>
+          <div className="space-y-4 bg-indigo-50/30 border border-indigo-100/80 p-6 rounded-xl shadow-sm">
+            <div className="flex items-center gap-2.5">
+              <div className="w-1.5 h-6 bg-indigo-600 rounded-full"></div>
+              <label className="text-[10px] font-black text-slate-800 uppercase tracking-[0.2em]">Configuration Class (Required for FG)</label>
+            </div>
             <select
               value={formData.characteristic_class_id}
               onChange={(e) => setFormData({ ...formData, characteristic_class_id: e.target.value ? Number(e.target.value) : '' })}
-              className="w-full h-12 px-5 bg-white/10 border border-white/20 rounded-xl text-[11px] font-black text-white outline-none focus:ring-4 focus:ring-indigo-500/20 transition-all cursor-pointer"
+              className="w-full h-12 px-4 bg-white border border-slate-200 rounded-xl text-xs font-black text-slate-900 outline-none cursor-pointer focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all shadow-sm"
               required
             >
-              <option value="" className="text-slate-900">SELECT CHARACTERISTIC CLASS...</option>
+              <option value="">SELECT CHARACTERISTIC CLASS...</option>
               {characteristicClasses.map(klass => (
-                <option key={klass.id} value={klass.id} className="text-slate-900">{klass.name} ({klass.code})</option>
+                <option key={klass.id} value={klass.id}>{klass.name} ({klass.code})</option>
               ))}
             </select>
           </div>
@@ -550,13 +555,17 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
           </div>
         </div>
 
-        <div className="flex gap-4 pt-6">
-          <button type="button" onClick={onClose} className="btn-secondary flex-1">Dismiss</button>
-          <button type="submit" className="btn-primary flex-1">
-            {initialData ? 'Sync changes' : 'Initialize Material'}
+        <div className="flex gap-4 pt-6 border-t border-slate-100 items-center justify-end">
+          <button type="button" onClick={onClose} className="px-6 h-12 border border-slate-200 rounded-lg text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:bg-slate-50 transition-all">Dismiss</button>
+          <button 
+            type="submit" 
+            className="px-8 h-12 bg-indigo-600 text-white rounded-lg text-[10px] font-black uppercase tracking-[0.2em] shadow-lg shadow-indigo-100 hover:bg-indigo-700 active:scale-95 transition-all"
+          >
+            {initialData ? 'Sync Changes' : 'Initialize Material'}
           </button>
         </div>
       </form>
+      </div>
     </Modal>
   );
 }

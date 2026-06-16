@@ -4,6 +4,7 @@ import api from "@/shared/api/httpClient.js";
 import { formatCurrency, formatDate } from "@/shared/lib/formatters.js";
 import { confirmAction, showError, showMessage } from "@/shared/lib/errors.js";
 import { downloadElementAsPdf } from "@/shared/lib/downloads.js";
+import { GridTableContainer, GridTableHeader, GridTableTh, GridTableTbody, GridTableTr, GridTableTd } from "@/shared/design/EnterpriseGrid.jsx";
 import {
   Plus, X, Pencil, Eye, Trash2, Download,
   Send, Copy, Receipt, Building2,
@@ -300,22 +301,22 @@ export default function QuotationsPage() {
 
   /* ─── UI HELPERS ─────────────────────────────────────────── */
   const getStatusIcon = (status) => ({
-    Draft: <Pencil size={13} className="text-slate-600" />,
-    Sent: <Send size={13} className="text-blue-600" />,
-    Viewed: <Eye size={13} className="text-purple-600" />,
-    Accepted: <CheckCircle2 size={13} className="text-emerald-600" />,
-    Rejected: <XCircle size={13} className="text-red-600" />,
-    Expired: <AlertCircle size={13} className="text-orange-600" />,
+    Draft: <Pencil size={11} strokeWidth={2.5} className="text-slate-600" />,
+    Sent: <Send size={11} strokeWidth={2.5} className="text-blue-600" />,
+    Viewed: <Eye size={11} strokeWidth={2.5} className="text-indigo-600" />,
+    Accepted: <CheckCircle2 size={11} strokeWidth={2.5} className="text-emerald-600" />,
+    Rejected: <XCircle size={11} strokeWidth={2.5} className="text-rose-600" />,
+    Expired: <AlertCircle size={11} strokeWidth={2.5} className="text-amber-600" />,
   }[status] || null);
 
   const getStatusColor = (status) => ({
-    Draft: "bg-slate-100  text-slate-700  border-slate-200",
-    Sent: "bg-blue-100   text-blue-700   border-blue-200",
-    Viewed: "bg-purple-100 text-purple-700 border-purple-200",
-    Accepted: "bg-emerald-100 text-emerald-700 border-emerald-200",
-    Rejected: "bg-red-100    text-red-700    border-red-200",
-    Expired: "bg-orange-100 text-orange-700 border-orange-200",
-  }[status] || "bg-gray-100 text-gray-700");
+    Draft: "bg-slate-50/80 text-slate-700 border-slate-200/50 shadow-[0_1px_2px_rgba(148,163,184,0.05)]",
+    Sent: "bg-blue-50/80 text-blue-800 border-blue-200/50 shadow-[0_1px_2px_rgba(59,130,246,0.05)]",
+    Viewed: "bg-indigo-50/80 text-indigo-800 border-indigo-200/50 shadow-[0_1px_2px_rgba(99,102,241,0.05)]",
+    Accepted: "bg-emerald-50/80 text-emerald-800 border-emerald-200/50 shadow-[0_1px_2px_rgba(16,185,129,0.05)]",
+    Rejected: "bg-rose-50/80 text-rose-800 border-rose-200/50 shadow-[0_1px_2px_rgba(244,63,94,0.05)]",
+    Expired: "bg-amber-50/80 text-amber-800 border-amber-200/50 shadow-[0_1px_2px_rgba(245,158,11,0.05)]",
+  }[status] || "bg-slate-50 text-slate-600 border-slate-200");
 
   const fmt = (n) => formatCurrency(n, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
   const fmtDate = (d) => formatDate(d);
@@ -409,134 +410,126 @@ export default function QuotationsPage() {
         )}
 
         {/* ── TABLE ──────────────────────────────────────────── */}
-        <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-          <div className="relative">
-            <table className="w-full text-left border-collapse">
-              <thead className="sticky top-0 z-20">
-                <tr className="bg-white/95 backdrop-blur-sm border-b border-slate-200 text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                  <th className="px-6 py-4 w-14">
-                    <input type="checkbox"
-                      checked={selectedQuotes.length === paginatedQuotes.length && paginatedQuotes.length > 0}
-                      onChange={toggleSelectAll}
+        <GridTableContainer>
+          <GridTableHeader>
+            <GridTableTh className="w-10">
+              <input type="checkbox"
+                checked={selectedQuotes.length === paginatedQuotes.length && paginatedQuotes.length > 0}
+                onChange={toggleSelectAll}
+                className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 transition-all cursor-pointer"
+              />
+            </GridTableTh>
+            <GridTableTh className="w-32">Quotation ID</GridTableTh>
+            <GridTableTh className="w-64">Commercial Lead</GridTableTh>
+            <GridTableTh className="w-48">Campaign / Ref</GridTableTh>
+            <GridTableTh className="w-32">Date Issue</GridTableTh>
+            <GridTableTh className="w-40 text-right">Valuation</GridTableTh>
+            <GridTableTh className="w-40 text-center">Lifecycle</GridTableTh>
+            <GridTableTh className="text-right">Actions</GridTableTh>
+          </GridTableHeader>
+          <GridTableTbody>
+            {paginatedQuotes.length === 0 ? (
+              <tr>
+                <td colSpan="8" className="px-12 py-32 text-center">
+                  <div className="max-w-xs mx-auto space-y-4 opacity-40">
+                    <FileText className="mx-auto text-slate-300" size={56} strokeWidth={1} />
+                    <p className="text-[11px] font-black text-slate-400 uppercase tracking-[0.2em]">Registry Data Empty</p>
+                    <p className="text-xs text-slate-400 font-medium leading-relaxed">No records found matching current commercial parameters.</p>
+                  </div>
+                </td>
+              </tr>
+            ) : paginatedQuotes.map(q => {
+              const lead = leads.find(l => String(l.id) === String(q.leadId) || l.name === q.lead);
+              return (
+                <GridTableTr
+                  key={q.id}
+                  isActive={q.is_active}
+                  onClick={() => q.is_active && openDetail(q.id)}
+                >
+                  <GridTableTd onClick={e => e.stopPropagation()}>
+                    <input type="checkbox" checked={selectedQuotes.includes(q.id)}
+                      onChange={() => toggleSelectQuote(q.id)}
                       className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 transition-all cursor-pointer"
                     />
-                  </th>
-                  <th className="px-6 py-4 w-40">Quotation ID</th>
-                  <th className="px-6 py-4 w-64">Commercial Lead</th>
-                  <th className="px-6 py-4 w-48">Campaign / Ref</th>
-                  <th className="px-6 py-4 w-32">Date Issue</th>
-                  <th className="px-6 py-4 w-40 text-right">Valuation</th>
-                  <th className="px-6 py-4 w-40 text-center">Lifecycle</th>
-                  <th className="px-6 py-4 w-32 text-right pr-6">Registry</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {paginatedQuotes.length === 0 ? (
-                  <tr>
-                    <td colSpan="8" className="px-12 py-32 text-center">
-                      <div className="max-w-xs mx-auto space-y-4 opacity-40">
-                        <FileText className="mx-auto text-slate-300" size={56} strokeWidth={1} />
-                        <p className="text-[11px] font-black text-slate-400 uppercase tracking-[0.2em]">Registry Data Empty</p>
-                        <p className="text-xs text-slate-400 font-medium leading-relaxed">No records found matching current commercial parameters.</p>
+                  </GridTableTd>
+                  <GridTableTd>
+                    <span className="text-xs font-semibold text-indigo-600 font-mono tracking-tight group-hover:underline underline-offset-4 decoration-indigo-300">{q.quoteNumber}</span>
+                  </GridTableTd>
+                  <GridTableTd>
+                    <div className="flex items-center gap-1.5 truncate">
+                      <div className="w-4 h-4 rounded bg-slate-900 flex items-center justify-center text-white text-[8px] font-black shrink-0">
+                        {q.lead?.charAt(0).toUpperCase() || "?"}
                       </div>
-                    </td>
-                  </tr>
-                ) : paginatedQuotes.map(q => {
-                  const lead = leads.find(l => String(l.id) === String(q.leadId) || l.name === q.lead);
-                  return (
-                    <tr
-                      key={q.id}
-                      onClick={() => q.is_active && openDetail(q.id)}
-                      className={`group transition-all ${q.is_active
-                          ? "hover:bg-slate-50/80 cursor-pointer"
-                          : "bg-slate-50/50 opacity-60 grayscale select-none"
-                        }`}
-                    >
-                      <td className="px-6 py-3" onClick={e => e.stopPropagation()}>
-                        <input type="checkbox" checked={selectedQuotes.includes(q.id)}
-                          onChange={() => toggleSelectQuote(q.id)}
-                          className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 transition-all cursor-pointer"
-                        />
-                      </td>
-                      <td className="px-6 py-3">
-                        <span className="text-xs font-black text-indigo-600 font-mono tracking-tight group-hover:underline underline-offset-4 decoration-indigo-300">{q.quoteNumber}</span>
-                      </td>
-                      <td className="px-6 py-3">
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-lg bg-slate-900 flex items-center justify-center text-white text-[10px] font-black group-hover:scale-110 transition-transform shadow-lg shadow-slate-100">
-                            {q.lead?.charAt(0).toUpperCase() || "?"}
-                          </div>
-                          <div className="overflow-hidden">
-                            <div className="text-xs font-black text-slate-900 leading-tight truncate">{q.lead || "—"}</div>
-                            {lead?.company && (
-                              <div className="text-[9px] text-slate-400 font-bold uppercase tracking-widest flex items-center gap-1 mt-0.5 truncate">
-                                <Building2 size={9} />{lead.company}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-3">
-                        {q.campaign
-                          ? <span className="inline-flex px-2 py-0.5 text-[9px] font-black uppercase tracking-tight rounded bg-indigo-50 text-indigo-600 border border-indigo-100">{q.campaign}</span>
-                          : <span className="text-slate-300 font-bold text-[10px] tracking-widest">—</span>}
-                      </td>
-                      <td className="px-6 py-3">
-                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-tighter">{fmtDate(q.createdAt)}</span>
-                      </td>
-                      <td className="px-6 py-3 text-right">
-                        <span className="text-[13px] font-black text-slate-900 tabular-nums tracking-tighter">{fmt(q.total)}</span>
-                      </td>
-                      <td className="px-6 py-3 text-center">
-                        <span className={`inline-flex items-center gap-2 px-3 py-1 text-[11px] font-semibold rounded-md border shadow-sm ${getStatusColor(q.status)}`}>
-                          {getStatusIcon(q.status)}{q.status}
+                      <span className="font-semibold text-slate-900 truncate" title={q.lead}>
+                        {q.lead || "—"}
+                      </span>
+                      {lead?.company && (
+                        <span className="text-[10px] text-slate-500 truncate" title={lead.company}>
+                          ({lead.company})
                         </span>
-                      </td>
-                      <td className="px-6 py-3 text-right pr-6" onClick={e => e.stopPropagation()}>
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            onClick={() => openDetail(q.id)}
-                            disabled={!q.is_active}
-                            className="w-7 h-7 flex items-center justify-center bg-indigo-50 text-indigo-500 hover:bg-slate-900 hover:text-white rounded-lg transition-all duration-300 disabled:opacity-30 group/btn"
-                            title="View Record"
-                          >
-                            <Pencil size={11} strokeWidth={3} className="transition-transform group-hover/btn:scale-110" />
-                          </button>
+                      )}
+                    </div>
+                  </GridTableTd>
+                  <GridTableTd>
+                    {q.campaign
+                      ? <span className="inline-flex px-1.5 py-0.25 text-[10px] font-semibold rounded border border-slate-200 bg-slate-50 text-slate-700">{q.campaign}</span>
+                      : <span className="text-slate-300 font-bold text-[10px] tracking-widest">—</span>}
+                  </GridTableTd>
+                  <GridTableTd>
+                    <span className="text-xs text-slate-600">{fmtDate(q.createdAt)}</span>
+                  </GridTableTd>
+                  <GridTableTd className="text-right">
+                    <span className="text-xs font-semibold text-slate-900 tabular-nums tracking-tighter">{fmt(q.total)}</span>
+                  </GridTableTd>
+                  <GridTableTd className="text-center">
+                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.25 text-[10px] font-semibold rounded border ${getStatusColor(q.status)}`}>
+                      {getStatusIcon(q.status)}
+                      <span>{q.status}</span>
+                    </span>
+                  </GridTableTd>
+                  <GridTableTd className="text-right" onClick={e => e.stopPropagation()}>
+                    <div className="flex items-center justify-end gap-1.5">
+                      <button
+                        onClick={() => openDetail(q.id)}
+                        disabled={!q.is_active}
+                        className="w-5 h-5 flex items-center justify-center bg-indigo-50 text-indigo-500 hover:bg-slate-900 hover:text-white rounded transition-colors disabled:opacity-30"
+                        title="View Record"
+                      >
+                        <Pencil size={11} />
+                      </button>
 
-                          {q.is_active ? (
-                            <button
-                              onClick={() => deleteQuote(q.id, false)}
-                              className="w-7 h-7 flex items-center justify-center bg-slate-50 text-slate-500 hover:bg-slate-900 hover:text-white rounded-lg transition-all duration-300 group/arc"
-                              title="Archive Record"
-                            >
-                              <Archive size={11} strokeWidth={3} className="transition-transform group-hover/arc:scale-110" />
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() => restoreQuote(q.id)}
-                              className="w-7 h-7 flex items-center justify-center bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white rounded-lg transition-all duration-300 group/res"
-                              title="Recover Record"
-                            >
-                              <RotateCcw size={11} strokeWidth={3} className="transition-transform group-hover/res:scale-110" />
-                            </button>
-                          )}
+                      {q.is_active ? (
+                        <button
+                          onClick={() => deleteQuote(q.id, false)}
+                          className="w-5 h-5 flex items-center justify-center bg-slate-50 text-slate-500 hover:bg-slate-900 hover:text-white rounded transition-colors"
+                          title="Archive Record"
+                        >
+                          <Archive size={11} />
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => restoreQuote(q.id)}
+                          className="w-5 h-5 flex items-center justify-center bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white rounded transition-colors"
+                          title="Recover Record"
+                        >
+                          <RotateCcw size={11} />
+                        </button>
+                      )}
 
-                          <button
-                            onClick={() => deleteQuote(q.id, !q.is_active)}
-                            className="w-7 h-7 flex items-center justify-center bg-rose-50 text-rose-500 hover:bg-red-600 hover:text-white rounded-lg transition-all duration-300 group/del"
-                            title={q.is_active ? "Direct Delete" : "Permanent Delete"}
-                          >
-                            <Trash2 size={11} strokeWidth={3} className="transition-transform group-hover/del:scale-110" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+                      <button
+                        onClick={() => deleteQuote(q.id, !q.is_active)}
+                        className="w-5 h-5 flex items-center justify-center bg-rose-50 text-rose-500 hover:bg-red-600 hover:text-white rounded transition-colors"
+                        title={q.is_active ? "Direct Delete" : "Permanent Delete"}
+                      >
+                        <Trash2 size={11} />
+                      </button>
+                    </div>
+                  </GridTableTd>
+                </GridTableTr>
+              );
+            })}
+          </GridTableTbody>
+        </GridTableContainer>
 
         {/* ── PAGINATION ─────────────────────────────────────── */}
         {totalPages > 1 && (
@@ -792,6 +785,7 @@ function DetailModal({
   const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState("details");
   const [previewScale, setPreviewScale] = useState(1);
+  const [hiddenCharacteristics, setHiddenCharacteristics] = useState([]);
   const previewViewportRef = useRef(null);
   const previewPageRef = useRef(null);
   const isPreviewTab = tab === "preview";
@@ -998,7 +992,7 @@ function DetailModal({
       onClose={onClose} 
       title={quote.quoteNumber || "Commercial Proposal"} 
       subtitle={`Operational ID: ${quote.id} • Issued ${fmtDate(quote.createdAt)}`}
-      size="full"
+      size="xl"
       maxHeightClass="max-h-[96vh]"
       contentScrollable={true}
       contentPaddingClass={isPreviewTab ? "p-4 lg:p-5" : "p-6"}
@@ -1374,13 +1368,69 @@ function DetailModal({
               </div>
             ) : (
               /* Preview tab */
-              <div
-                ref={previewViewportRef}
-                className="bg-slate-100/70 h-full min-h-0 rounded-xl border border-slate-200 overflow-auto p-3"
-              >
-                <div className="w-full min-h-full flex items-start justify-center">
-                  <div
-                    ref={previewPageRef}
+              <div className="flex h-full min-h-0 divide-x divide-slate-200 bg-white rounded-xl border border-slate-200 overflow-hidden">
+                {/* Left Display Controls Panel */}
+                <div className="w-80 flex-shrink-0 flex flex-col bg-slate-50/50 p-5 overflow-y-auto">
+                  <div className="mb-5">
+                    <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Document Display Controls</h4>
+                    <p className="text-[11px] text-slate-500">Configure which technical specifications are visible on the exported PDF document.</p>
+                  </div>
+
+                  <div className="space-y-5">
+                    <div>
+                      <h5 className="text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-2.5 flex items-center justify-between">
+                        <span>Characteristics / Properties</span>
+                        {previewCharacteristicKeys.length > 0 && (
+                          <span className="text-[9px] text-indigo-600 font-semibold lowercase">
+                            {previewCharacteristicKeys.filter(k => !hiddenCharacteristics.includes(k)).length} / {previewCharacteristicKeys.length} visible
+                          </span>
+                        )}
+                      </h5>
+                      {previewCharacteristicKeys.length === 0 ? (
+                        <p className="text-xs text-slate-400 italic bg-white p-3 rounded-lg border border-slate-200/60">No characteristic parameters found on the selected products.</p>
+                      ) : (
+                        <div className="bg-white rounded-lg border border-slate-200/60 divide-y divide-slate-100 overflow-hidden shadow-sm">
+                          {previewCharacteristicKeys.map((key) => {
+                            const isChecked = !hiddenCharacteristics.includes(key);
+                            return (
+                              <label key={key} className="flex items-start gap-3 p-3 hover:bg-slate-50 cursor-pointer transition-colors">
+                                <input
+                                  type="checkbox"
+                                  checked={isChecked}
+                                  onChange={() => {
+                                    setHiddenCharacteristics(prev =>
+                                      isChecked
+                                        ? [...prev, key]
+                                        : prev.filter(k => k !== key)
+                                    );
+                                  }}
+                                  className="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 transition-all cursor-pointer"
+                                />
+                                <div className="leading-tight">
+                                  <span className="text-xs font-semibold text-slate-700 block">
+                                    {formatCharacteristicLabel(key)}
+                                  </span>
+                                  <span className="text-[10px] font-mono text-slate-400 block mt-0.5">
+                                    Key: {key}
+                                  </span>
+                                </div>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Preview Viewport */}
+                <div
+                  ref={previewViewportRef}
+                  className="flex-1 bg-slate-100/70 h-full min-h-0 overflow-auto p-4 lg:p-6"
+                >
+                  <div className="w-full min-h-full flex items-start justify-center">
+                    <div
+                      ref={previewPageRef}
                     className="relative bg-white shadow-[0_30px_70px_rgba(0,0,0,0.08)] flex flex-col origin-top ring-1 ring-slate-200/50 overflow-hidden"
                     style={{
                       width: `${PREVIEW_PAGE_WIDTH}px`,
@@ -1570,7 +1620,9 @@ function DetailModal({
                             ))}
                           </tr>
                           {previewCharacteristicKeys.length > 0 ? (
-                            previewCharacteristicKeys.map((key) => (
+                            previewCharacteristicKeys
+                              .filter((key) => !hiddenCharacteristics.includes(key))
+                              .map((key) => (
                               <tr key={`char-${key}`}>
                                 <td className="border border-slate-700 px-2 py-1 font-semibold bg-slate-50">{formatCharacteristicLabel(key)}</td>
                                 {previewColumns.map((item, idx) => (
@@ -1775,7 +1827,8 @@ function DetailModal({
                 </div>
                 </div>
               </div>
-            )}
+            </div>
+          )}
           </div>
         </div>
       </div>
@@ -1919,7 +1972,7 @@ function BOMConfigurator({ bomId, boms, onComponentsResolved, onCancel }) {
 
   const bom = boms.find(b => String(b.id) === String(bomId));
   const configurableChars = useMemo(() => classData?.characteristics || [], [classData]);
-  const dependencyRules = useMemo(() => classData?.dependency_rules || [], [classData]);
+  const dependencyRules = useMemo(() => classData?.dependency_rules_v2 || classData?.dependency_rules || [], [classData]);
   const mandatoryChars = configurableChars.filter(ch => ch.is_mandatory);
   const selectedMandatoryCount = mandatoryChars.filter(ch => Boolean(selections[ch.char_code])).length;
   const canResolve = !classData?.is_configurable || mandatoryChars.length === 0 || selectedMandatoryCount === mandatoryChars.length;
@@ -1933,44 +1986,90 @@ function BOMConfigurator({ bomId, boms, onComponentsResolved, onCancel }) {
   }, [configurableChars]);
 
   const isRuleTriggered = useCallback((rule) => {
-    const sourceCode = norm(rule.source_characteristic_code || charById.get(rule.source_characteristic_id)?.char_code);
-    if (!sourceCode) return false;
-    const selectedValue = norm(selections[sourceCode]);
-    if (!selectedValue) return false;
-    const sourceValues = (rule.source_values || []).map(norm).filter(Boolean);
-    return sourceValues.length === 0 || sourceValues.includes(selectedValue);
+    if (!rule.conditions || rule.conditions.length === 0) return true;
+    return rule.conditions.every((cond) => {
+      const sourceCode = norm(charById.get(cond.source_characteristic_id)?.char_code);
+      if (!sourceCode) return false;
+      const selectedValue = norm(selections[sourceCode]);
+      if (!selectedValue) return false;
+
+      const condValues = (cond.values || []).map(norm).filter(Boolean);
+
+      if (cond.operator === "EQUALS" || cond.operator === "IN") {
+        if (condValues.length === 0) return true;
+        return condValues.includes(selectedValue);
+      } else if (cond.operator === "NOT_EQUALS" || cond.operator === "NOT_IN") {
+        if (condValues.length === 0) return false;
+        return !condValues.includes(selectedValue);
+      }
+      return false;
+    });
   }, [charById, selections]);
 
-  const allowedValuesByTarget = useMemo(() => {
+  const actionsByTarget = useMemo(() => {
     const byTarget = new Map();
-    dependencyRules
-      .filter(rule => rule.rule_type === "VALUE_FILTER" && rule.is_active !== false)
-      .forEach((rule) => {
-        if (!isRuleTriggered(rule)) return;
-        const targetCode = norm(rule.target_characteristic_code || charById.get(rule.target_characteristic_id)?.char_code);
+    dependencyRules.filter(r => r.is_active !== false).forEach(rule => {
+      const triggered = isRuleTriggered(rule);
+      if (!triggered) return;
+
+      (rule.actions || []).forEach(action => {
+        const targetCode = norm(charById.get(action.target_characteristic_id)?.char_code);
         if (!targetCode) return;
-        const allowed = new Set((rule.allowed_values || []).map(norm).filter(Boolean));
-        if (!allowed.size) return;
+
         if (!byTarget.has(targetCode)) {
-          byTarget.set(targetCode, allowed);
-          return;
+          byTarget.set(targetCode, { allowedValues: null, hidden: false, mandatory: null, defaultValue: null });
         }
-        const current = byTarget.get(targetCode);
-        const intersected = new Set([...current].filter(v => allowed.has(v)));
-        byTarget.set(targetCode, intersected);
+        const state = byTarget.get(targetCode);
+
+        if (action.action_type === "RESTRICT_VALUES") {
+          const allowed = new Set((action.target_values || []).map(norm).filter(Boolean));
+          if (allowed.size) {
+            if (state.allowedValues === null) {
+              state.allowedValues = allowed;
+            } else {
+              state.allowedValues = new Set([...state.allowedValues].filter(v => allowed.has(v)));
+            }
+          }
+        } else if (action.action_type === "HIDE") {
+          state.hidden = true;
+        } else if (action.action_type === "SHOW") {
+          state.hidden = false;
+        } else if (action.action_type === "MAKE_MANDATORY") {
+          state.mandatory = true;
+        } else if (action.action_type === "MAKE_OPTIONAL") {
+          state.mandatory = false;
+        } else if (action.action_type === "SET_DEFAULT") {
+          if (action.target_values && action.target_values.length > 0) {
+            state.defaultValue = action.target_values[0];
+          }
+        }
       });
+    });
     return byTarget;
   }, [charById, dependencyRules, isRuleTriggered]);
 
   const filteredCharacteristics = useMemo(() => {
     return configurableChars.map((ch) => {
       const targetCode = norm(ch.char_code);
-      const allowed = allowedValuesByTarget.get(targetCode);
-      if (!allowed || !ch.values?.length) return ch;
-      const filteredValues = ch.values.filter((v) => allowed.has(norm(v.value_code)));
-      return { ...ch, values: filteredValues };
+      const state = actionsByTarget.get(targetCode);
+      if (!state) return ch;
+      
+      let newCh = { ...ch };
+      if (state.hidden) {
+        newCh.isHidden = true;
+      }
+      if (state.mandatory !== null) {
+        newCh.is_mandatory = state.mandatory;
+      }
+      if (state.defaultValue !== null) {
+        newCh.defaultValue = state.defaultValue;
+      }
+      if (state.allowedValues) {
+        newCh.values = (ch.values || []).filter((v) => state.allowedValues.has(norm(v.value_code)));
+      }
+      return newCh;
     });
-  }, [configurableChars, allowedValuesByTarget]);
+  }, [configurableChars, actionsByTarget]);
 
   useEffect(() => {
     if (!classData?.is_configurable) return;
@@ -1978,6 +2077,28 @@ function BOMConfigurator({ bomId, boms, onComponentsResolved, onCancel }) {
     let changed = false;
 
     filteredCharacteristics.forEach((ch) => {
+      if (ch.isHidden) {
+        if (nextSelections[ch.char_code]) {
+          delete nextSelections[ch.char_code];
+          changed = true;
+        }
+        return;
+      }
+      
+      // Auto-select if there is exactly one allowed value AND it's mandatory
+      if (ch.is_mandatory && ch.values && ch.values.length === 1 && nextSelections[ch.char_code] !== ch.values[0].value_code) {
+        nextSelections[ch.char_code] = ch.values[0].value_code;
+        changed = true;
+        return;
+      }
+
+      // Apply default value if nothing is selected
+      if (ch.defaultValue && !nextSelections[ch.char_code]) {
+        nextSelections[ch.char_code] = ch.defaultValue;
+        changed = true;
+        return;
+      }
+
       const selected = nextSelections[ch.char_code];
       if (!selected || !ch.values?.length) return;
       const stillAllowed = ch.values.some((v) => norm(v.value_code) === norm(selected));
@@ -1997,34 +2118,21 @@ function BOMConfigurator({ bomId, boms, onComponentsResolved, onCancel }) {
     for (const rule of dependencyRules.filter(r => r.is_active !== false)) {
       if (!isRuleTriggered(rule)) continue;
 
-      const targetCode = norm(rule.target_characteristic_code || charById.get(rule.target_characteristic_id)?.char_code);
-      if (!targetCode) continue;
-      const targetValue = selections[targetCode];
-      if (!targetValue) continue;
+      for (const action of (rule.actions || [])) {
+        const targetCode = norm(charById.get(action.target_characteristic_id)?.char_code);
+        if (!targetCode) continue;
+        const targetValue = selections[targetCode];
 
-      if (rule.rule_type === "VALUE_FILTER") {
-        const allowed = (rule.allowed_values || []).map(norm).filter(Boolean);
-        if (allowed.length > 0 && !allowed.includes(norm(targetValue))) {
-          return rule.message || `Invalid selection for ${targetCode}. Allowed values: ${allowed.join(", ")}`;
-        }
-      }
-
-      if (rule.rule_type === "NUMERIC_CONSTRAINT") {
-        const left = Number(targetValue);
-        const right = Number(rule.numeric_value);
-        if (Number.isNaN(left) || Number.isNaN(right)) {
-          return rule.message || `${targetCode} requires a numeric value for dependency checks.`;
-        }
-        const op = norm(rule.numeric_operator);
-        const ok = (
-          (op === "LT" && left < right) ||
-          (op === "LTE" && left <= right) ||
-          (op === "GT" && left > right) ||
-          (op === "GTE" && left >= right) ||
-          (op === "EQ" && left === right)
-        );
-        if (!ok) {
-          return rule.message || `${targetCode} must satisfy ${op} ${right}.`;
+        if (action.action_type === "RESTRICT_VALUES") {
+          if (!targetValue) continue;
+          const allowed = (action.target_values || []).map(norm).filter(Boolean);
+          if (allowed.length > 0 && !allowed.includes(norm(targetValue))) {
+            return action.message || `Invalid selection for ${targetCode}. Allowed values: ${allowed.join(", ")}`;
+          }
+        } else if (action.action_type === "MAKE_MANDATORY") {
+          if (!targetValue) {
+            return action.message || `${targetCode} is required based on your selections.`;
+          }
         }
       }
     }
@@ -2164,7 +2272,7 @@ function BOMConfigurator({ bomId, boms, onComponentsResolved, onCancel }) {
             </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {filteredCharacteristics.map(ch => (
+            {filteredCharacteristics.filter(ch => !ch.isHidden).map(ch => (
               <div key={ch.char_code} className="space-y-1">
                 <label className="block text-xs font-semibold text-slate-600">
                   {ch.char_name}
@@ -2178,9 +2286,10 @@ function BOMConfigurator({ bomId, boms, onComponentsResolved, onCancel }) {
                       setSelections(s => ({ ...s, [ch.char_code]: e.target.value }));
                       setResolved(null);
                     }}
-                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent shadow-sm"
+                    disabled={ch.is_mandatory && ch.values.length === 1}
+                    className={`w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent shadow-sm ${ch.is_mandatory && ch.values.length === 1 ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-white'}`}
                   >
-                    <option value="">Select {ch.char_name}</option>
+                    {!(ch.is_mandatory && ch.values.length === 1) && <option value="">Select {ch.char_name}</option>}
                     {ch.values.map(v => (
                       <option key={v.value_code} value={v.value_code}>
                         {v.value_description}
@@ -2199,7 +2308,7 @@ function BOMConfigurator({ bomId, boms, onComponentsResolved, onCancel }) {
                     className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent shadow-sm"
                   />
                 )}
-                {allowedValuesByTarget.has(norm(ch.char_code)) && ch.values.length === 0 && (
+                {actionsByTarget.get(norm(ch.char_code))?.allowedValues && ch.values.length === 0 && (
                   <p className="text-[11px] text-amber-600">
                     No valid options available for current dependency conditions.
                   </p>

@@ -49,16 +49,14 @@ const CharacteristicClassManager = () => {
   const defaultDependencyRule = {
     name: '',
     description: '',
-    rule_type: 'VALUE_FILTER',
-    source_characteristic_id: '',
-    source_values: [],
-    target_characteristic_id: '',
-    allowed_values: [],
-    numeric_operator: 'LTE',
-    numeric_value: '',
-    message: '',
-    is_active: true,
     sequence: 0,
+    is_active: true,
+    conditions: [
+      { source_characteristic_id: '', operator: 'EQUALS', values: [], sequence: 0 }
+    ],
+    actions: [
+      { action_type: 'SHOW', target_characteristic_id: '', target_values: [], message: '', sequence: 0 }
+    ]
   };
 
   useEffect(() => {
@@ -263,7 +261,7 @@ const CharacteristicClassManager = () => {
 
   const fetchDependencyRules = async (classId) => {
     try {
-      const res = await api.get(`/config/characteristic-classes/${classId}/dependency-rules`);
+      const res = await api.get(`/config/characteristic-classes/${classId}/v2-dependency-rules`);
       setDependencyRulesByClass(prev => ({ ...prev, [classId]: res.data || [] }));
     } catch (err) {
       setError('Failed to load dependency rules: ' + (err.response?.data?.detail || err.message));
@@ -296,16 +294,14 @@ const CharacteristicClassManager = () => {
         ...defaultDependencyRule,
         name: rule.name || '',
         description: rule.description || '',
-        rule_type: rule.rule_type || 'VALUE_FILTER',
-        source_characteristic_id: rule.source_characteristic_id ? String(rule.source_characteristic_id) : '',
-        source_values: rule.source_values || [],
-        target_characteristic_id: rule.target_characteristic_id ? String(rule.target_characteristic_id) : '',
-        allowed_values: rule.allowed_values || [],
-        numeric_operator: rule.numeric_operator || 'LTE',
-        numeric_value: rule.numeric_value ?? '',
-        message: rule.message || '',
         is_active: rule.is_active ?? true,
         sequence: rule.sequence ?? 0,
+        conditions: rule.conditions?.length ? rule.conditions.map(c => ({
+          ...c, source_characteristic_id: String(c.source_characteristic_id)
+        })) : [{ source_characteristic_id: '', operator: 'EQUALS', values: [], sequence: 0 }],
+        actions: rule.actions?.length ? rule.actions.map(a => ({
+          ...a, target_characteristic_id: String(a.target_characteristic_id), target_values: a.target_values || []
+        })) : [{ action_type: 'SHOW', target_characteristic_id: '', target_values: [], message: '', sequence: 0 }]
       }
     }));
     setEditingDependencyRuleByClass(prev => ({ ...prev, [classId]: rule.id }));
@@ -328,27 +324,37 @@ const CharacteristicClassManager = () => {
       setError('Rule name is required');
       return;
     }
-    if (!form.source_characteristic_id || !form.target_characteristic_id) {
-      setError('Source and target characteristics are required');
+    if (!form.conditions?.[0]?.source_characteristic_id || !form.actions?.[0]?.target_characteristic_id) {
+      setError('At least one source and one target characteristic are required');
       return;
     }
 
     const payload = {
-      ...form,
-      source_characteristic_id: Number(form.source_characteristic_id),
-      target_characteristic_id: Number(form.target_characteristic_id),
-      source_values: (form.source_values || []).filter(Boolean),
-      allowed_values: form.rule_type === 'VALUE_FILTER' ? (form.allowed_values || []).filter(Boolean) : null,
-      numeric_operator: form.rule_type === 'NUMERIC_CONSTRAINT' ? form.numeric_operator : null,
-      numeric_value: form.rule_type === 'NUMERIC_CONSTRAINT' ? String(form.numeric_value || '') : null,
+      name: form.name,
+      description: form.description,
+      sequence: Number(form.sequence) || 0,
+      is_active: form.is_active,
+      conditions: form.conditions.map((c, i) => ({
+        source_characteristic_id: Number(c.source_characteristic_id),
+        operator: c.operator,
+        values: c.values || [],
+        sequence: Number(c.sequence) || i
+      })).filter(c => c.source_characteristic_id),
+      actions: form.actions.map((a, i) => ({
+        action_type: a.action_type,
+        target_characteristic_id: Number(a.target_characteristic_id),
+        target_values: a.target_values || [],
+        message: a.message || '',
+        sequence: Number(a.sequence) || i
+      })).filter(a => a.target_characteristic_id)
     };
 
     try {
       if (editingRuleId) {
-        await api.put(`/config/characteristic-classes/${classId}/dependency-rules/${editingRuleId}`, payload);
+        await api.put(`/config/characteristic-classes/${classId}/v2-dependency-rules/${editingRuleId}`, payload);
         setSuccess('Dependency rule updated successfully');
       } else {
-        await api.post(`/config/characteristic-classes/${classId}/dependency-rules`, payload);
+        await api.post(`/config/characteristic-classes/${classId}/v2-dependency-rules`, payload);
         setSuccess('Dependency rule added successfully');
       }
       resetDependencyRuleForm(classId);
@@ -363,7 +369,7 @@ const CharacteristicClassManager = () => {
   const handleDeleteDependencyRule = async (classId, ruleId) => {
     if (!(await confirmAction('Delete this dependency rule?'))) return;
     try {
-      await api.delete(`/config/characteristic-classes/${classId}/dependency-rules/${ruleId}`);
+      await api.delete(`/config/characteristic-classes/${classId}/v2-dependency-rules/${ruleId}`);
       setSuccess('Dependency rule deleted successfully');
       await fetchDependencyRules(classId);
       await fetchData();
@@ -764,19 +770,19 @@ const CharacteristicClassManager = () => {
                                   <div className="flex items-center gap-2 mb-1">
                                     <span className="font-semibold text-slate-900">{rule.name}</span>
                                     <span className="text-[11px] px-2 py-0.5 rounded bg-indigo-100 text-indigo-700">
-                                      {rule.rule_type}
+                                      {rule.actions?.[0]?.action_type || 'RULE'}
                                     </span>
                                   </div>
                                   {rule.description && <p className="text-xs text-slate-600 mb-1">{rule.description}</p>}
                                   <p className="text-xs text-slate-600">
-                                    If <span className="font-semibold">{rule.source_characteristic_code}</span>
-                                    {rule.source_values?.length ? ` in [${rule.source_values.join(', ')}]` : ' is selected'}
-                                    , then <span className="font-semibold">{rule.target_characteristic_code}</span>
-                                    {rule.rule_type === 'VALUE_FILTER'
-                                      ? ` allowed: ${rule.allowed_values?.join(', ') || '—'}`
-                                      : ` ${rule.numeric_operator || ''} ${rule.numeric_value || ''}`}
+                                    If <span className="font-semibold">{rule.conditions?.[0]?.source_characteristic_code}</span>
+                                    {rule.conditions?.[0]?.values?.length ? ` ${rule.conditions[0].operator.toLowerCase()} [${rule.conditions[0].values.join(', ')}]` : ` is provided`}
+                                    , then <span className="font-semibold">{rule.actions?.[0]?.target_characteristic_code}</span>
+                                    {rule.actions?.[0]?.action_type === 'RESTRICT_VALUES'
+                                      ? ` allowed: ${rule.actions[0].target_values?.join(', ') || '—'}`
+                                      : ` Action: ${rule.actions?.[0]?.action_type}`}
                                   </p>
-                                  {rule.message && <p className="text-[11px] text-amber-700 mt-1">Message: {rule.message}</p>}
+                                  {rule.actions?.[0]?.message && <p className="text-[11px] text-amber-700 mt-1">Message: {rule.actions[0].message}</p>}
                                 </div>
                                 <div className="flex items-center gap-1">
                                   <button
@@ -805,7 +811,7 @@ const CharacteristicClassManager = () => {
 
                         {showRuleFormForClass === classItem.id && (
                           <div className="p-4 bg-indigo-50 border border-indigo-200 rounded-lg space-y-3">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 gap-3">
                               <div>
                                 <label className="block text-xs font-semibold text-slate-700 mb-1">Rule Name *</label>
                                 <input
@@ -813,126 +819,143 @@ const CharacteristicClassManager = () => {
                                   value={getRuleForm(classItem.id).name}
                                   onChange={(e) => setRuleFormField(classItem.id, 'name', e.target.value)}
                                   className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                                  placeholder="e.g., No print side when non-printed"
+                                  placeholder="e.g., Hide print options if no printing"
                                 />
                               </div>
-                              <div>
-                                <label className="block text-xs font-semibold text-slate-700 mb-1">Rule Type</label>
-                                <select
-                                  value={getRuleForm(classItem.id).rule_type}
-                                  onChange={(e) => setRuleFormField(classItem.id, 'rule_type', e.target.value)}
-                                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                                >
-                                  <option value="VALUE_FILTER">VALUE_FILTER</option>
-                                  <option value="NUMERIC_CONSTRAINT">NUMERIC_CONSTRAINT</option>
-                                </select>
-                              </div>
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                              <div>
-                                <label className="block text-xs font-semibold text-slate-700 mb-1">Source Characteristic *</label>
-                                <select
-                                  value={getRuleForm(classItem.id).source_characteristic_id}
-                                  onChange={(e) => {
-                                    const charId = e.target.value;
-                                    setRuleFormField(classItem.id, 'source_characteristic_id', charId);
-                                    setRuleFormField(classItem.id, 'source_values', []);
-                                  }}
-                                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                                >
-                                  <option value="">-- Select Source --</option>
-                                  {getClassCharacteristics(classItem).map(char => (
-                                    <option key={char.id} value={char.id}>{char.name} ({char.code})</option>
-                                  ))}
-                                </select>
-                              </div>
-
-                              <div>
-                                <label className="block text-xs font-semibold text-slate-700 mb-1">Target Characteristic *</label>
-                                <select
-                                  value={getRuleForm(classItem.id).target_characteristic_id}
-                                  onChange={(e) => setRuleFormField(classItem.id, 'target_characteristic_id', e.target.value)}
-                                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                                >
-                                  <option value="">-- Select Target --</option>
-                                  {getClassCharacteristics(classItem).map(char => (
-                                    <option key={char.id} value={char.id}>{char.name} ({char.code})</option>
-                                  ))}
-                                </select>
-                              </div>
-                            </div>
-
-                            <div>
-                              <label className="block text-xs font-semibold text-slate-700 mb-1">Source Trigger Values</label>
-                              <select
-                                multiple
-                                value={getRuleForm(classItem.id).source_values}
-                                onChange={(e) => {
-                                  const values = Array.from(e.target.selectedOptions).map(opt => opt.value);
-                                  setRuleFormField(classItem.id, 'source_values', values);
-                                }}
-                                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm min-h-[88px]"
-                              >
-                                {(characteristics.find(c => c.id === Number(getRuleForm(classItem.id).source_characteristic_id))?.values || []).map(val => (
-                                  <option key={val.id} value={val.value}>{val.value}</option>
-                                ))}
-                              </select>
-                              <p className="text-[11px] text-slate-500 mt-1">Leave empty to trigger for any selected source value.</p>
-                            </div>
-
-                            {getRuleForm(classItem.id).rule_type === 'VALUE_FILTER' ? (
-                              <div>
-                                <label className="block text-xs font-semibold text-slate-700 mb-1">Allowed Target Values</label>
-                                <select
-                                  multiple
-                                  value={getRuleForm(classItem.id).allowed_values}
-                                  onChange={(e) => {
-                                    const values = Array.from(e.target.selectedOptions).map(opt => opt.value);
-                                    setRuleFormField(classItem.id, 'allowed_values', values);
-                                  }}
-                                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm min-h-[88px]"
-                                >
-                                  {(characteristics.find(c => c.id === Number(getRuleForm(classItem.id).target_characteristic_id))?.values || []).map(val => (
-                                    <option key={val.id} value={val.value}>{val.value}</option>
-                                  ))}
-                                </select>
-                              </div>
-                            ) : (
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div className="border-t border-indigo-100 pt-3 mt-3">
+                              <h5 className="font-semibold text-sm text-indigo-900 mb-2">Condition</h5>
+                              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                                 <div>
-                                  <label className="block text-xs font-semibold text-slate-700 mb-1">Numeric Operator</label>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">Source Characteristic *</label>
                                   <select
-                                    value={getRuleForm(classItem.id).numeric_operator}
-                                    onChange={(e) => setRuleFormField(classItem.id, 'numeric_operator', e.target.value)}
+                                    value={getRuleForm(classItem.id).conditions[0]?.source_characteristic_id || ''}
+                                    onChange={(e) => {
+                                      const newForm = { ...getRuleForm(classItem.id) };
+                                      newForm.conditions[0].source_characteristic_id = e.target.value;
+                                      newForm.conditions[0].values = [];
+                                      setRuleFormField(classItem.id, 'conditions', newForm.conditions);
+                                    }}
                                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
                                   >
-                                    <option value="LT">LT (&lt;)</option>
-                                    <option value="LTE">LTE (&le;)</option>
-                                    <option value="GT">GT (&gt;)</option>
-                                    <option value="GTE">GTE (&ge;)</option>
-                                    <option value="EQ">EQ (=)</option>
+                                    <option value="">-- Select Source --</option>
+                                    {getClassCharacteristics(classItem).map(char => (
+                                      <option key={char.id} value={char.id}>{char.name} ({char.code})</option>
+                                    ))}
                                   </select>
                                 </div>
                                 <div>
-                                  <label className="block text-xs font-semibold text-slate-700 mb-1">Numeric Value</label>
-                                  <input
-                                    type="number"
-                                    value={getRuleForm(classItem.id).numeric_value}
-                                    onChange={(e) => setRuleFormField(classItem.id, 'numeric_value', e.target.value)}
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">Operator</label>
+                                  <select
+                                    value={getRuleForm(classItem.id).conditions[0]?.operator || 'EQUALS'}
+                                    onChange={(e) => {
+                                      const newForm = { ...getRuleForm(classItem.id) };
+                                      newForm.conditions[0].operator = e.target.value;
+                                      setRuleFormField(classItem.id, 'conditions', newForm.conditions);
+                                    }}
                                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                                  />
+                                  >
+                                    <option value="EQUALS">Equals</option>
+                                    <option value="NOT_EQUALS">Not Equals</option>
+                                    <option value="IN">In</option>
+                                    <option value="NOT_IN">Not In</option>
+                                  </select>
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">Values</label>
+                                  <select
+                                    multiple
+                                    value={getRuleForm(classItem.id).conditions[0]?.values || []}
+                                    onChange={(e) => {
+                                      const values = Array.from(e.target.selectedOptions).map(opt => opt.value);
+                                      const newForm = { ...getRuleForm(classItem.id) };
+                                      newForm.conditions[0].values = values;
+                                      setRuleFormField(classItem.id, 'conditions', newForm.conditions);
+                                    }}
+                                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm min-h-[88px]"
+                                  >
+                                    {(characteristics.find(c => c.id === Number(getRuleForm(classItem.id).conditions[0]?.source_characteristic_id))?.values || []).map(val => (
+                                      <option key={val.id} value={val.value}>{val.value}</option>
+                                    ))}
+                                  </select>
                                 </div>
                               </div>
-                            )}
+                            </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div className="border-t border-indigo-100 pt-3 mt-3">
+                              <h5 className="font-semibold text-sm text-indigo-900 mb-2">Action</h5>
+                              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">Target Characteristic *</label>
+                                  <select
+                                    value={getRuleForm(classItem.id).actions[0]?.target_characteristic_id || ''}
+                                    onChange={(e) => {
+                                      const newForm = { ...getRuleForm(classItem.id) };
+                                      newForm.actions[0].target_characteristic_id = e.target.value;
+                                      newForm.actions[0].target_values = [];
+                                      setRuleFormField(classItem.id, 'actions', newForm.actions);
+                                    }}
+                                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                                  >
+                                    <option value="">-- Select Target --</option>
+                                    {getClassCharacteristics(classItem).map(char => (
+                                      <option key={char.id} value={char.id}>{char.name} ({char.code})</option>
+                                    ))}
+                                  </select>
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">Action Type</label>
+                                  <select
+                                    value={getRuleForm(classItem.id).actions[0]?.action_type || 'SHOW'}
+                                    onChange={(e) => {
+                                      const newForm = { ...getRuleForm(classItem.id) };
+                                      newForm.actions[0].action_type = e.target.value;
+                                      setRuleFormField(classItem.id, 'actions', newForm.actions);
+                                    }}
+                                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                                  >
+                                    <option value="SHOW">Show</option>
+                                    <option value="HIDE">Hide</option>
+                                    <option value="MAKE_MANDATORY">Make Mandatory</option>
+                                    <option value="MAKE_OPTIONAL">Make Optional</option>
+                                    <option value="RESTRICT_VALUES">Restrict Values</option>
+                                    <option value="SET_DEFAULT">Set Default</option>
+                                  </select>
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">Target Values</label>
+                                  <select
+                                    multiple
+                                    value={getRuleForm(classItem.id).actions[0]?.target_values || []}
+                                    onChange={(e) => {
+                                      const values = Array.from(e.target.selectedOptions).map(opt => opt.value);
+                                      const newForm = { ...getRuleForm(classItem.id) };
+                                      newForm.actions[0].target_values = values;
+                                      setRuleFormField(classItem.id, 'actions', newForm.actions);
+                                    }}
+                                    disabled={!['RESTRICT_VALUES', 'SET_DEFAULT'].includes(getRuleForm(classItem.id).actions[0]?.action_type)}
+                                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm min-h-[88px]"
+                                  >
+                                    {(characteristics.find(c => c.id === Number(getRuleForm(classItem.id).actions[0]?.target_characteristic_id))?.values || []).map(val => (
+                                      <option key={val.id} value={val.value}>{val.value}</option>
+                                    ))}
+                                  </select>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
                               <div>
                                 <label className="block text-xs font-semibold text-slate-700 mb-1">Validation Message</label>
                                 <input
                                   type="text"
-                                  value={getRuleForm(classItem.id).message}
-                                  onChange={(e) => setRuleFormField(classItem.id, 'message', e.target.value)}
+                                  value={getRuleForm(classItem.id).actions[0]?.message || ''}
+                                  onChange={(e) => {
+                                    const newForm = { ...getRuleForm(classItem.id) };
+                                    newForm.actions[0].message = e.target.value;
+                                    setRuleFormField(classItem.id, 'actions', newForm.actions);
+                                  }}
                                   className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
                                   placeholder="Shown when dependency fails"
                                 />
@@ -941,7 +964,7 @@ const CharacteristicClassManager = () => {
                                 <label className="block text-xs font-semibold text-slate-700 mb-1">Sequence (Priority)</label>
                                 <input
                                   type="number"
-                                  value={getRuleForm(classItem.id).sequence}
+                                  value={getRuleForm(classItem.id).sequence || 0}
                                   onChange={(e) => setRuleFormField(classItem.id, 'sequence', Number(e.target.value) || 0)}
                                   className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
                                 />

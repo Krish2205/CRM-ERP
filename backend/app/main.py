@@ -1689,11 +1689,12 @@ def get_bom_class_characteristics(bom_id: str, db: Session = Depends(get_crm_db)
     from app.models import (
         CharacteristicClass, CharacteristicClassItem,
         GlobalCharacteristic, GlobalCharacteristicValue,
-        CharacteristicDependencyRule
+        CharacteristicDependencyRule, DependencyRule
     )
     
     characteristics = []
     dependency_rules = []
+    dependency_rules_v2 = []
     is_configurable_flag = False
     
     # --- System B (v2) first: CharacteristicClass linked to Material ---
@@ -1755,6 +1756,14 @@ def get_bom_class_characteristics(bom_id: str, db: Session = Depends(get_crm_db)
                     "is_active": rule.is_active,
                     "sequence": rule.sequence,
                 })
+
+            rules_v2 = db.query(DependencyRule).filter(
+                DependencyRule.class_id == cls.id,
+                DependencyRule.is_active == True
+            ).order_by(DependencyRule.sequence, DependencyRule.id).all()
+            
+            from app.api.v1.endpoints.characteristics_v2 import _serialize_dependency_rule
+            dependency_rules_v2 = [_serialize_dependency_rule(r) for r in rules_v2]
     
     # --- System A (v1): ProductCharacteristic linked to Material (is_configurable=True) ---
     if not is_configurable_flag and getattr(material, 'is_configurable', False):
@@ -1803,6 +1812,7 @@ def get_bom_class_characteristics(bom_id: str, db: Session = Depends(get_crm_db)
         "is_configurable": is_configurable_flag,
         "characteristics": characteristics,
         "dependency_rules": dependency_rules,
+        "dependency_rules_v2": dependency_rules_v2,
         "components": components,  # All components (used for non-configurable or as base)
     }
 
@@ -1919,6 +1929,68 @@ def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm
                     target_label = tgt_char.name or tgt_char.code or "target"
                     detail = rule.message or f"{target_label} violates dependency constraint ({operator} {right_value})."
                     raise HTTPException(status_code=400, detail=detail)
+
+        # === Evaluate v2 ERP-style Dependency Rules ===
+        from app.models.characteristics_v2 import DependencyRule
+        rules_v2 = db.query(DependencyRule).filter(
+            DependencyRule.class_id == class_id,
+            DependencyRule.is_active == True
+        ).order_by(DependencyRule.sequence, DependencyRule.id).all()
+
+        for rule in rules_v2:
+            all_conditions_met = True
+            for cond in rule.conditions:
+                src_char = char_by_id.get(cond.source_characteristic_id)
+                if not src_char:
+                    all_conditions_met = False
+                    break
+                
+                src_selected = _selected_value_for_characteristic(src_char)
+                if src_selected is None:
+                    all_conditions_met = False
+                    break
+                
+                cond_values = {_norm(v) for v in (cond.values or []) if _norm(v)}
+                if cond.operator in ("EQUALS", "IN"):
+                    if not cond_values or src_selected not in cond_values:
+                        all_conditions_met = False
+                        break
+                elif cond.operator in ("NOT_EQUALS", "NOT_IN"):
+                    if cond_values and src_selected in cond_values:
+                        all_conditions_met = False
+                        break
+
+            if not all_conditions_met:
+                continue
+
+            for action in rule.actions:
+                tgt_char = char_by_id.get(action.target_characteristic_id)
+                if not tgt_char:
+                    continue
+
+                target_selected = _selected_value_for_characteristic(tgt_char)
+
+                if action.action_type == "RESTRICT_VALUES":
+                    if target_selected is None:
+                        continue
+                    allowed = {_norm(v) for v in (action.target_values or []) if _norm(v)}
+                    if allowed and target_selected not in allowed:
+                        target_label = tgt_char.name or tgt_char.code or "target"
+                        allowed_txt = ", ".join(sorted(allowed))
+                        detail = action.message or f"{target_label} must be one of: {allowed_txt}"
+                        raise HTTPException(status_code=400, detail=detail)
+
+                elif action.action_type == "MAKE_MANDATORY":
+                    if target_selected is None:
+                        target_label = tgt_char.name or tgt_char.code or "target"
+                        detail = action.message or f"{target_label} is required based on your selections."
+                        raise HTTPException(status_code=400, detail=detail)
+
+                elif action.action_type == "HIDE":
+                    if target_selected is not None:
+                        target_label = tgt_char.name or tgt_char.code or "target"
+                        detail = action.message or f"{target_label} should not be provided based on your selections."
+                        raise HTTPException(status_code=400, detail=detail)
     
     real_id = None
     bom_type = "standard"
@@ -2302,37 +2374,13 @@ def resolve_bom_components(data: dict = Body(...), db: Session = Depends(get_crm
 
 @app.get("/api/boms")
 def get_quotation_boms(db: Session = Depends(get_crm_db)):
-    # 1. Fetch from BOMHeader (Standard ERP)
-    boms_header = db.query(BOMHeader).filter(
-        BOMHeader.is_active == True,
-        BOMHeader.status == "Active"
-    ).all()
-    
-    # 2. Fetch from BOMSimple (Hierarchical BOMs)
+    # In this CRM, we only use BOMSimple for configurable BOMs
     boms_simple = db.query(BOMSimple).filter(
         BOMSimple.is_active == True,
-        BOMSimple.status == "Active"
     ).all()
-    
-    # 3. Fetch from SuperBOM (Rule-based Hierarchical BOMs)
-    boms_super = db.query(SuperBOM).filter(SuperBOM.status == "Active").all()
     
     res = []
     
-    # Process Standard BOMs
-    for b in boms_header:
-        res.append({
-            "id": f"hdr_{b.id}",
-            "original_id": b.id,
-            "type": "standard",
-            "bom_number": b.bom_number,
-            "bom_name": b.bom_name or f"BOM {b.bom_number}",
-            "material_id": b.material_id,
-            "material_name": b.material.name if b.material else "Unknown",
-            "material_code": b.material.code if b.material else "—",
-            "standard_cost": b.standard_cost or 0
-        })
-        
     # Process Hierarchical BOMs (Legacy Simple)
     for b in boms_simple:
         res.append({
@@ -2345,20 +2393,6 @@ def get_quotation_boms(db: Session = Depends(get_crm_db)):
             "material_name": b.finished_good.name if b.finished_good else "Unknown",
             "material_code": b.finished_good.code if b.finished_good else "—",
             "standard_cost": b.standard_cost or 0
-        })
-
-    # Process Super BOMs
-    for b in boms_super:
-        res.append({
-            "id": f"sup_{b.id}",
-            "original_id": b.id,
-            "type": "super",
-            "bom_number": b.super_bom_number,
-            "bom_name": b.description or f"Super BOM {b.super_bom_number}",
-            "material_id": b.product_id,
-            "material_name": b.product.name if b.product else "Unknown",
-            "material_code": b.product.code if b.product else "—",
-            "standard_cost": 0 # Evaluated dynamically
         })
         
     return res

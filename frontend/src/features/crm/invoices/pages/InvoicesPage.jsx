@@ -4,6 +4,7 @@ import { formatCurrency, formatDate } from "@/shared/lib/formatters.js";
 import { showError, showMessage } from "@/shared/lib/errors.js";
 import { downloadElementAsPdf } from "@/shared/lib/downloads.js";
 import Modal from "@/shared/ui/overlay/Modal.jsx";
+import { GridTableContainer, GridTableHeader, GridTableTh, GridTableTbody, GridTableTr, GridTableTd } from "@/shared/design/EnterpriseGrid.jsx";
 import {
   Receipt, CheckCircle2, Clock, XCircle,
   AlertCircle, Eye, Download, TrendingUp,
@@ -153,16 +154,16 @@ export default function InvoicesPage() {
   const fmtDate = (d) => formatDate(d);
 
   const statusColor = (s) => ({
-    Pending: "bg-amber-100 text-amber-700 border-amber-200",
-    Paid:    "bg-emerald-100 text-emerald-700 border-emerald-200",
-    Overdue: "bg-red-100 text-red-700 border-red-200",
-  }[s] || "bg-slate-100 text-slate-600 border-slate-200");
+    Pending: "bg-amber-50/80 text-amber-800 border-amber-200/50 shadow-[0_1px_2px_rgba(245,158,11,0.05)]",
+    Paid:    "bg-emerald-50/80 text-emerald-800 border-emerald-200/50 shadow-[0_1px_2px_rgba(16,185,129,0.05)]",
+    Overdue: "bg-rose-50/80 text-rose-800 border-rose-200/50 shadow-[0_1px_2px_rgba(244,63,94,0.05)]",
+  }[s] || "bg-slate-50/80 text-slate-700 border-slate-200/50");
 
   const statusIcon = (s) => ({
-    Pending: <Clock size={13} />,
-    Paid:    <CheckCircle2 size={13} />,
-    Overdue: <AlertCircle size={13} />,
-  }[s] || <XCircle size={13} />);
+    Pending: <Clock size={11} strokeWidth={2.5} className="animate-pulse" />,
+    Paid:    <CheckCircle2 size={11} strokeWidth={2.5} />,
+    Overdue: <AlertCircle size={11} strokeWidth={2.5} className="animate-[bounce_1.5s_infinite]" />,
+  }[s] || <XCircle size={11} strokeWidth={2.5} />);
 
   /* ─── Render ─────────────────────────────────────── */
   return (
@@ -222,81 +223,75 @@ export default function InvoicesPage() {
         </div>
 
         {/* Table */}
-        <div className="bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden">
-          <table className="w-full">
-            <thead className="bg-slate-50 border-b border-slate-200">
-              <tr className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                <th className="px-4 py-3">Invoice #</th>
-                <th className="px-4 py-3">Lead / Client</th>
-                <th className="px-4 py-3">Quote Ref</th>
-                <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3">Amount</th>
-                <th className="px-4 py-3">Status</th>
+        <GridTableContainer>
+          <GridTableHeader>
+            <GridTableTh>Invoice #</GridTableTh>
+            <GridTableTh>Lead / Client</GridTableTh>
+            <GridTableTh>Quote Ref</GridTableTh>
+            <GridTableTh>Date</GridTableTh>
+            <GridTableTh className="text-right">Amount</GridTableTh>
+            <GridTableTh className="text-center">Status</GridTableTh>
+          </GridTableHeader>
+          <GridTableTbody>
+            {paginated.length === 0 ? (
+              <tr>
+                <td colSpan="6" className="px-6 py-16 text-center">
+                  <div className="flex flex-col items-center gap-3 text-slate-400">
+                    <Receipt size={36} className="opacity-30" />
+                    <p className="text-sm">
+                      {searchTerm || statusFilter !== "All"
+                        ? "No invoices match your filters."
+                        : "No invoices yet. Convert an accepted quotation to create one."}
+                    </p>
+                    {!searchTerm && statusFilter === "All" && (
+                      <p className="text-xs text-slate-300">Go to Quotations → accept a quote → click "Convert to Invoice"</p>
+                    )}
+                  </div>
+                </td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {paginated.length === 0 ? (
-                <tr>
-                  <td colSpan="6" className="px-6 py-16 text-center">
-                    <div className="flex flex-col items-center gap-3 text-slate-400">
-                      <Receipt size={36} className="opacity-30" />
-                      <p className="text-sm">
-                        {searchTerm || statusFilter !== "All"
-                          ? "No invoices match your filters."
-                          : "No invoices yet. Convert an accepted quotation to create one."}
-                      </p>
-                      {!searchTerm && statusFilter === "All" && (
-                        <p className="text-xs text-slate-300">Go to Quotations → accept a quote → click "Convert to Invoice"</p>
+            ) : paginated.map(inv => {
+              const lead = leads.find(l => l.id === inv.leadId || l.name === inv.leadName);
+              return (
+                <GridTableTr key={inv.id} onClick={() => openDetail(inv)}>
+                  <GridTableTd>
+                    <button onClick={() => openDetail(inv)}
+                      className="font-semibold text-indigo-600 hover:text-indigo-700 text-xs font-mono">
+                      {inv.invoiceNumber}
+                    </button>
+                  </GridTableTd>
+                  <GridTableTd>
+                    <div className="flex items-center gap-1.5 truncate">
+                      <div className="w-4 h-4 rounded-full bg-emerald-500 flex items-center justify-center text-white text-[8px] font-bold shrink-0">
+                        {(inv.leadName || "?").charAt(0).toUpperCase()}
+                      </div>
+                      <span className="font-semibold text-slate-900 truncate" title={inv.leadName}>
+                        {inv.leadName || "—"}
+                      </span>
+                      {lead?.company && (
+                        <span className="text-[10px] text-slate-500 truncate" title={lead.company}>
+                          ({lead.company})
+                        </span>
                       )}
                     </div>
-                  </td>
-                </tr>
-              ) : paginated.map(inv => {
-                const lead = leads.find(l => l.id === inv.leadId || l.name === inv.leadName);
-                return (
-                  <tr key={inv.id} 
-                    onClick={() => openDetail(inv)}
-                    className="hover:bg-slate-50 transition-colors group cursor-pointer"
-                  >
-                    <td className="px-6 py-4">
-                      <button onClick={() => openDetail(inv)}
-                        className="font-semibold text-indigo-600 hover:text-indigo-700 text-sm">
-                        {inv.invoiceNumber}
-                      </button>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-emerald-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
-                          {(inv.leadName || "?").charAt(0).toUpperCase()}
-                        </div>
-                        <div>
-                          <p className="font-medium text-slate-900 text-sm">{inv.leadName || "—"}</p>
-                          {lead?.company && (
-                            <p className="text-xs text-slate-400 flex items-center gap-1">
-                              <Building2 size={10} />{lead.company}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className="text-xs font-medium bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-lg">
-                        {inv.quoteNumber || "—"}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-sm text-slate-500">{fmtDate(inv.createdAt)}</td>
-                    <td className="px-6 py-4 font-bold text-slate-900 text-sm">{fmt(inv.total)}</td>
-                    <td className="px-6 py-4">
-                      <span className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full border ${statusColor(inv.status)}`}>
-                        {statusIcon(inv.status)}{inv.status}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                  </GridTableTd>
+                  <GridTableTd>
+                    <span className="text-[10px] font-semibold bg-indigo-50 text-indigo-700 px-1.5 py-0.25 rounded border border-indigo-100">
+                      {inv.quoteNumber || "—"}
+                    </span>
+                  </GridTableTd>
+                  <GridTableTd className="text-xs text-slate-500">{fmtDate(inv.createdAt)}</GridTableTd>
+                  <GridTableTd className="text-right font-semibold text-slate-900 text-xs tabular-nums">{fmt(inv.total)}</GridTableTd>
+                  <GridTableTd className="text-center">
+                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.25 text-[10px] font-semibold rounded border ${statusColor(inv.status)}`}>
+                      {statusIcon(inv.status)}
+                      <span>{inv.status}</span>
+                    </span>
+                  </GridTableTd>
+                </GridTableTr>
+              );
+            })}
+          </GridTableTbody>
+        </GridTableContainer>
 
         {/* Pagination */}
         {totalPages > 1 && (
@@ -395,7 +390,7 @@ function InvoiceModal({ invoice, companyProfile, onClose, onMarkPaid, onMarkOver
       onClose={onClose}
       title={invoice.invoiceNumber}
       subtitle={`Billed to ${invoice.leadName || "Client"} • Issued ${fmtDate(invoice.createdAt)}`}
-      size="full"
+      size="xl"
       maxHeightClass="max-h-[96vh]"
       contentScrollable={false}
       contentPaddingClass="p-0"
