@@ -26,6 +26,9 @@ from werkzeug.security import generate_password_hash, check_password_hash
 
 # ReportLab for PDF generation
 from reportlab.lib.pagesizes import A4
+
+# ReportLab for PDF generation
+from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import inch
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Image
 from reportlab.lib import colors
@@ -34,7 +37,7 @@ from reportlab.lib.enums import TA_RIGHT, TA_CENTER
 
 # Existing ERP Imports
 from app.core.config import settings
-from app.core.security import decode_token_payload
+from app.core.security import decode_token_payload, get_current_user
 from app.core.access_control import (
     get_user_permission_codes,
     has_permission,
@@ -47,7 +50,7 @@ from app.db.base import Base as ERPBase
 from app.api.v1.endpoints.api import api_router
 from app.models import (
     Material, BOMHeader, User as ERPUser, BOMSimple,
-    CRMUser, CRMCampaign, CRMLead, CRMCompanyProfile, CRMQuotation, CRMQuotationItem, CRMInvoice,
+    CRMUser, CRMCampaign, CRMLead, CRMCompanyProfile, CRMQuotation, CRMQuotationItem, CRMQuotationVersion, CRMInvoice,
     GlobalCharacteristic, MaterialCharacteristicValue,
     SuperBOM, SuperBOMComponent
 )
@@ -540,6 +543,170 @@ def ensure_quotation_preview_meta_column():
     with erp_engine.begin() as conn:
         conn.execute(text("ALTER TABLE quotations ADD COLUMN preview_meta TEXT"))
 
+def ensure_quotation_version_columns():
+    inspector = inspect(erp_engine)
+    try:
+        quotation_columns = {column["name"] for column in inspector.get_columns("quotations")}
+    except Exception:
+        return
+
+    migration_statements = []
+    if "version_number" not in quotation_columns:
+        migration_statements.append("ALTER TABLE quotations ADD COLUMN version_number INTEGER DEFAULT 1")
+    
+    if not migration_statements:
+        return
+
+    with erp_engine.begin() as conn:
+        for statement in migration_statements:
+            conn.execute(text(statement))
+
+def ensure_quotation_name_column():
+    inspector = inspect(erp_engine)
+    try:
+        quotation_columns = {column["name"] for column in inspector.get_columns("quotations")}
+        version_columns = {column["name"] for column in inspector.get_columns("quotation_versions")}
+    except Exception:
+        return
+
+    with erp_engine.begin() as conn:
+        if "name" not in quotation_columns:
+            conn.execute(text("ALTER TABLE quotations ADD COLUMN name VARCHAR(150)"))
+        if "name" not in version_columns:
+            conn.execute(text("ALTER TABLE quotation_versions ADD COLUMN name VARCHAR(150)"))
+
+def seed_existing_quotations_versions(db: Session):
+    from app.models.crm import CRMQuotation, CRMQuotationVersion
+    import json
+    
+    quotes = db.query(CRMQuotation).all()
+    for q in quotes:
+        version_exists = db.query(CRMQuotationVersion).filter(CRMQuotationVersion.quotation_id == q.id).first()
+        if not version_exists:
+            # Create v1 snapshot
+            items_list = []
+            for item in q.items:
+                items_list.append({
+                    "name": item.name,
+                    "description": item.description,
+                    "quantity": item.quantity,
+                    "price": item.price,
+                    "total": item.total,
+                    "material_id": item.material_id,
+                    "bom_id": item.bom_id,
+                    "bom_type": item.bom_type,
+                    "characteristic_selections": json.loads(item.characteristic_selections) if item.characteristic_selections else {},
+                    "matched_variant_code": item.matched_variant_code
+                })
+            
+            if not q.name:
+                q.name = "Enterprise Proposal"
+            
+            v = CRMQuotationVersion(
+                quotation_id=q.id,
+                version_number=1,
+                version_label="v1",
+                status=q.status or "Draft",
+                reference_number=q.reference_number,
+                shipping_address=q.shipping_address,
+                contact_person=q.contact_person,
+                subtotal=q.subtotal or 0,
+                tax=q.tax or 0,
+                discount=q.discount or 0,
+                total=q.total or 0,
+                valid_from=q.valid_from,
+                valid_to=q.valid_to,
+                notes=q.notes,
+                preview_meta=q.preview_meta,
+                name=q.name,
+                items_data=json.dumps(items_list),
+                created_by=None,
+                created_at=q.created_at or datetime.datetime.utcnow(),
+                changes_summary="Initial migration version"
+            )
+            db.add(v)
+    db.commit()
+
+def generate_changes_summary(old_v, new_data, db: Session) -> str:
+    import json
+    changes = []
+    
+    # Compare simple fields
+    fields_to_compare = [
+        ("status", "Status"),
+        ("name", "Quotation Name"),
+        ("reference_number", "Reference Number"),
+        ("shipping_address", "Shipping Address"),
+        ("contact_person", "Contact Person"),
+        ("subtotal", "Subtotal"),
+        ("tax", "Tax (%)"),
+        ("discount", "Discount"),
+        ("total", "Total"),
+        ("valid_from", "Valid From"),
+        ("valid_to", "Valid To"),
+        ("notes", "Notes")
+    ]
+    
+    for field_key, field_name in fields_to_compare:
+        old_val = getattr(old_v, field_key, None)
+        new_val = new_data.get(field_key)
+        
+        # Normalize types for comparison (e.g. float vs int)
+        if isinstance(old_val, float) or isinstance(new_val, float):
+            try:
+                if float(old_val or 0) != float(new_val or 0):
+                    changes.append(f"Updated {field_name} from {old_val} to {new_val}")
+            except:
+                pass
+        else:
+            if old_val != new_val and (old_val or new_val):
+                changes.append(f"Updated {field_name} from '{old_val or ''}' to '{new_val or ''}'")
+                
+    # Compare items
+    try:
+        old_items = json.loads(old_v.items_data) if old_v.items_data else []
+    except:
+        old_items = []
+        
+    new_items = new_data.get("items", [])
+    
+    # Simple item count or item change check
+    old_names = [i.get("name") for i in old_items]
+    new_names = [i.get("name") for i in new_items]
+    
+    # Items added
+    for name in new_names:
+        if name not in old_names:
+            changes.append(f"Added item: '{name}'")
+            
+    # Items removed
+    for name in old_names:
+        if name not in new_names:
+            changes.append(f"Removed item: '{name}'")
+            
+    # Items changed
+    for i, new_item in enumerate(new_items):
+        if i < len(old_items):
+            old_item = old_items[i]
+            if old_item.get("name") == new_item.get("name"):
+                old_qty = old_item.get("quantity")
+                new_qty = new_item.get("quantity")
+                old_price = old_item.get("price")
+                new_price = new_item.get("price")
+                
+                item_changes = []
+                if old_qty != new_qty:
+                    item_changes.append(f"quantity from {old_qty} to {new_qty}")
+                if old_price != new_price:
+                    item_changes.append(f"price from {old_price} to {new_price}")
+                
+                if item_changes:
+                    changes.append(f"Updated item '{new_item.get('name')}': {', '.join(item_changes)}")
+                    
+    if not changes:
+        return "No changes recorded"
+    return "; ".join(changes)
+
 def ensure_default_company_profile(db: Session):
     profiles = db.query(CRMCompanyProfile).order_by(CRMCompanyProfile.id.asc()).all()
     if not profiles:
@@ -955,7 +1122,7 @@ def get_quotations(db: Session = Depends(get_crm_db)):
         res.append({
             "id": q.id, "quoteNumber": q.quote_number, "lead": lead.name if lead else None,
             "campaign": camp.name if camp else None, "status": q.status,
-            "referenceNumber": q.reference_number,
+            "referenceNumber": q.reference_number, "name": q.name or "Enterprise Proposal",
             "total": q.total, "createdAt": q.created_at.isoformat(), "is_active": q.is_active
         })
     return res
@@ -984,10 +1151,13 @@ def get_single_quote(id: int, request: Request, db: Session = Depends(get_crm_db
         "campaignName": camp.name if camp else None, "status": q.status,
         "subtotal": q.subtotal, "tax": q.tax, "discount": q.discount, "total": q.total,
         "validFrom": q.valid_from, "validTo": q.valid_to, "notes": q.notes, "createdAt": q.created_at.isoformat(),
-        "referenceNumber": q.reference_number,
+        "referenceNumber": q.reference_number, "name": q.name or "Enterprise Proposal",
         "shippingAddress": q.shipping_address, "contactPerson": q.contact_person,
         "previewMeta": preview_meta,
         **{key: preview_meta.get(key) for key in PREVIEW_META_KEYS},
+        "versionNumber": q.version_number or 1,
+        "versionLabel": f"v{q.version_number or 1}",
+        "isCurrent": True,
         "items": [{
             "id": i.id, "name": i.name, "description": i.description,
             "quantity": i.quantity, "price": i.price, "total": i.total,
@@ -999,7 +1169,11 @@ def get_single_quote(id: int, request: Request, db: Session = Depends(get_crm_db
     }
 
 @app.post("/api/quotations")
-def create_quote(data: dict = Body(...), db: Session = Depends(get_crm_db)):
+def create_quote(
+    data: dict = Body(...),
+    db: Session = Depends(get_crm_db),
+    current_user_id: int = Depends(get_current_user)
+):
     # Validate Lead ID
     lead_id_raw = data.get("leadId")
     if not lead_id_raw or str(lead_id_raw).strip() == "":
@@ -1024,13 +1198,15 @@ def create_quote(data: dict = Body(...), db: Session = Depends(get_crm_db)):
         lead_id=lead_id,
         campaign_id=campaign_id,
         status="Draft", 
+        name=data.get("name", "Enterprise Proposal"),
         valid_from=data.get("validFrom") if (data.get("validFrom") and str(data.get("validFrom")).strip() != "") else None,
         valid_to=data.get("validTo") if (data.get("validTo") and str(data.get("validTo")).strip() != "") else None,
         notes=data.get("notes") if data.get("notes") else None,
         reference_number=data.get("referenceNumber"),
         shipping_address=data.get("shippingAddress"),
         contact_person=data.get("contactPerson"),
-        preview_meta=None
+        preview_meta=None,
+        version_number=1
     )
     preview_meta = _extract_preview_meta_from_payload(data)
     if preview_meta:
@@ -1081,13 +1257,69 @@ def create_quote(data: dict = Body(...), db: Session = Depends(get_crm_db)):
     disc = float(data.get("discount", 0))
     q.subtotal, q.tax, q.discount, q.total = subtotal, tax_p, disc, (subtotal + tax_a - disc)
     db.add(q)
+    db.flush()
+    
+    # Save v1 version record
+    items_list = []
+    for item in q.items:
+        items_list.append({
+            "name": item.name,
+            "description": item.description,
+            "quantity": item.quantity,
+            "price": item.price,
+            "total": item.total,
+            "material_id": item.material_id,
+            "bom_id": item.bom_id,
+            "bom_type": item.bom_type,
+            "characteristic_selections": json.loads(item.characteristic_selections) if item.characteristic_selections else {},
+            "matched_variant_code": item.matched_variant_code
+        })
+        
+    v1 = CRMQuotationVersion(
+        quotation_id=q.id,
+        version_number=1,
+        version_label="v1",
+        status=q.status or "Draft",
+        reference_number=q.reference_number,
+        shipping_address=q.shipping_address,
+        contact_person=q.contact_person,
+        subtotal=q.subtotal or 0,
+        tax=q.tax or 0,
+        discount=q.discount or 0,
+        total=q.total or 0,
+        valid_from=q.valid_from,
+        valid_to=q.valid_to,
+        notes=q.notes,
+        preview_meta=q.preview_meta,
+        name=q.name,
+        items_data=json.dumps(items_list),
+        created_by=current_user_id,
+        changes_summary="Initial Version"
+    )
+    db.add(v1)
     db.commit()
-    return {"message": "Quotation created", "id": q.id, "quoteNumber": q.quote_number}
+    return {"message": "Quotation created", "id": q.id, "quoteNumber": q.quote_number, "version": "v1"}
 
 @app.put("/api/quotations/{id}")
-def update_quote(id: int, data: dict = Body(...), db: Session = Depends(get_crm_db)):
+def update_quote(
+    id: int,
+    data: dict = Body(...),
+    db: Session = Depends(get_crm_db),
+    current_user_id: int = Depends(get_current_user)
+):
+    print("DEBUG DATA RECEIVED:", data)
     q = db.query(CRMQuotation).get(id)
     if not q: raise HTTPException(404, "Quote not found")
+    
+    # Calculate next version number
+    max_v = db.query(func.max(CRMQuotationVersion.version_number)).filter(CRMQuotationVersion.quotation_id == id).scalar() or 0
+    next_v = max_v + 1
+    
+    # Retrieve previous version to generate changes summary
+    latest_v = db.query(CRMQuotationVersion).filter(
+        CRMQuotationVersion.quotation_id == id,
+        CRMQuotationVersion.version_number == q.version_number
+    ).first()
     
     # Validate Lead ID
     lead_id_raw = data.get("leadId")
@@ -1125,8 +1357,12 @@ def update_quote(id: int, data: dict = Body(...), db: Session = Depends(get_crm_
         q.preview_meta = json.dumps(incoming_preview_meta) if incoming_preview_meta else None
     
     if "status" in data: q.status = data["status"]
+    if "name" in data: q.name = data["name"]
     if "tax" in data: q.tax = float(data["tax"])
     if "discount" in data: q.discount = float(data["discount"])
+    
+    # Set parent version to the new version number
+    q.version_number = next_v
     
     if "items" in data:
         # Clear existing items and re-add
@@ -1176,8 +1412,83 @@ def update_quote(id: int, data: dict = Body(...), db: Session = Depends(get_crm_
         tax_a = (subtotal * q.tax) / 100
         q.total = subtotal + tax_a - q.discount
         
+    db.flush()  # Flush so q.items and other fields are populated
+    
+    # Generate changes summary comparing with latest_v
+    changes_summary = "Updated details"
+    if latest_v:
+        # Prepare new data for comparison
+        new_data_for_compare = {
+            "status": q.status,
+            "name": q.name,
+            "reference_number": q.reference_number,
+            "shipping_address": q.shipping_address,
+            "contact_person": q.contact_person,
+            "subtotal": q.subtotal,
+            "tax": q.tax,
+            "discount": q.discount,
+            "total": q.total,
+            "valid_from": q.valid_from,
+            "valid_to": q.valid_to,
+            "notes": q.notes,
+            "items": [
+                {
+                    "name": item.name,
+                    "description": item.description,
+                    "quantity": item.quantity,
+                    "price": item.price,
+                    "total": item.total,
+                    "material_id": item.material_id,
+                    "bom_id": item.bom_id,
+                    "bom_type": item.bom_type,
+                    "characteristic_selections": json.loads(item.characteristic_selections) if item.characteristic_selections else {},
+                    "matched_variant_code": item.matched_variant_code
+                }
+                for item in q.items
+            ]
+        }
+        changes_summary = generate_changes_summary(latest_v, new_data_for_compare, db)
+
+    # Save new version record
+    items_list = []
+    for item in q.items:
+        items_list.append({
+            "name": item.name,
+            "description": item.description,
+            "quantity": item.quantity,
+            "price": item.price,
+            "total": item.total,
+            "material_id": item.material_id,
+            "bom_id": item.bom_id,
+            "bom_type": item.bom_type,
+            "characteristic_selections": json.loads(item.characteristic_selections) if item.characteristic_selections else {},
+            "matched_variant_code": item.matched_variant_code
+        })
+        
+    new_v_record = CRMQuotationVersion(
+        quotation_id=q.id,
+        version_number=next_v,
+        version_label=f"v{next_v}",
+        status=q.status or "Draft",
+        name=q.name,
+        reference_number=q.reference_number,
+        shipping_address=q.shipping_address,
+        contact_person=q.contact_person,
+        subtotal=q.subtotal or 0,
+        tax=q.tax or 0,
+        discount=q.discount or 0,
+        total=q.total or 0,
+        valid_from=q.valid_from,
+        valid_to=q.valid_to,
+        notes=q.notes,
+        preview_meta=q.preview_meta,
+        items_data=json.dumps(items_list),
+        created_by=current_user_id,
+        changes_summary=changes_summary
+    )
+    db.add(new_v_record)
     db.commit()
-    return {"message": "Quotation updated"}
+    return {"message": "Quotation updated", "version": f"v{next_v}"}
 
 @app.delete("/api/quotations/{id}")
 def delete_quotation(id: int, permanent: bool = False, db: Session = Depends(get_crm_db)):
@@ -1214,6 +1525,204 @@ def update_quotation_status(id: int, data: dict = Body(...), db: Session = Depen
         q.status = data["status"]
         db.commit()
     return {"message": "Status updated"}
+
+# Versions API
+@app.get("/api/quotations/{id}/versions")
+def get_quotation_versions(id: int, db: Session = Depends(get_crm_db)):
+    q = db.query(CRMQuotation).get(id)
+    if not q:
+        raise HTTPException(404, "Quotation not found")
+    versions = db.query(CRMQuotationVersion).filter(
+        CRMQuotationVersion.quotation_id == id
+    ).order_by(CRMQuotationVersion.version_number.desc()).all()
+    
+    result = []
+    for v in versions:
+        creator_name = "System"
+        if v.creator:
+            creator_name = v.creator.full_name or v.creator.email
+        
+        is_current = (v.version_number == q.version_number)
+        result.append({
+            "id": v.id,
+            "versionNumber": v.version_number,
+            "versionLabel": v.version_label,
+            "status": "Current" if is_current else "Archived",
+            "createdAt": v.created_at.isoformat(),
+            "createdBy": creator_name,
+            "changesSummary": v.changes_summary or "",
+            "total": v.total
+        })
+    return result
+
+@app.get("/api/quotations/{id}/versions/{version_number}")
+def get_specific_version(id: int, version_number: int, request: Request, db: Session = Depends(get_crm_db)):
+    q = db.query(CRMQuotation).get(id)
+    if not q:
+        raise HTTPException(404, "Quotation not found")
+    
+    v = db.query(CRMQuotationVersion).filter(
+        CRMQuotationVersion.quotation_id == id,
+        CRMQuotationVersion.version_number == version_number
+    ).first()
+    if not v:
+        raise HTTPException(404, f"Version {version_number} not found for this quotation")
+    
+    lead = db.query(CRMLead).get(q.lead_id)
+    camp = db.query(CRMCampaign).get(q.campaign_id) if q.campaign_id else None
+    company_profile = get_global_company_profile(db)
+    
+    # Load items from JSON snapshot
+    items = json.loads(v.items_data) if v.items_data else []
+    
+    preview_meta = _parse_preview_meta(v.preview_meta)
+    
+    return {
+        "id": q.id,
+        "quoteNumber": q.quote_number,
+        "leadId": q.lead_id,
+        "leadName": lead.name if lead else None,
+        "campaignId": q.campaign_id,
+        "companyProfile": {
+            "id": company_profile.id,
+            "name": company_profile.name,
+            "address": company_profile.address,
+            "phone": company_profile.phone,
+            "email": company_profile.email,
+            "website": company_profile.website,
+            "logoUrl": _to_public_asset_url(request, company_profile.logo_url),
+            "is_default": company_profile.is_default,
+        } if company_profile else None,
+        "campaignName": camp.name if camp else None,
+        "status": v.status,
+        "subtotal": v.subtotal,
+        "tax": v.tax,
+        "discount": v.discount,
+        "total": v.total,
+        "validFrom": v.valid_from,
+        "validTo": v.valid_to,
+        "notes": v.notes,
+        "createdAt": v.created_at.isoformat(),
+        "referenceNumber": v.reference_number,
+        "name": v.name or "Enterprise Proposal",
+        "shippingAddress": v.shipping_address,
+        "contactPerson": v.contact_person,
+        "previewMeta": preview_meta,
+        **{key: preview_meta.get(key) for key in PREVIEW_META_KEYS},
+        "items": items,
+        "versionNumber": v.version_number,
+        "versionLabel": v.version_label,
+        "isCurrent": (v.version_number == q.version_number)
+    }
+
+@app.post("/api/quotations/{id}/versions/{version_number}/restore")
+def restore_version(
+    id: int,
+    version_number: int,
+    db: Session = Depends(get_crm_db),
+    current_user_id: int = Depends(get_current_user)
+):
+    q = db.query(CRMQuotation).get(id)
+    if not q:
+        raise HTTPException(404, "Quotation not found")
+    
+    v = db.query(CRMQuotationVersion).filter(
+        CRMQuotationVersion.quotation_id == id,
+        CRMQuotationVersion.version_number == version_number
+    ).first()
+    if not v:
+        raise HTTPException(404, f"Version {version_number} not found for this quotation")
+    
+    # Calculate next version number
+    max_v = db.query(func.max(CRMQuotationVersion.version_number)).filter(CRMQuotationVersion.quotation_id == id).scalar() or 0
+    next_v = max_v + 1
+    
+    # Restore parent quote fields
+    q.status = v.status
+    q.name = v.name
+    q.reference_number = v.reference_number
+    q.shipping_address = v.shipping_address
+    q.contact_person = v.contact_person
+    q.subtotal = v.subtotal
+    q.tax = v.tax
+    q.discount = v.discount
+    q.total = v.total
+    q.valid_from = v.valid_from
+    q.valid_to = v.valid_to
+    q.notes = v.notes
+    q.preview_meta = v.preview_meta
+    q.version_number = next_v
+    
+    # Delete current items and restore from snapshot
+    for item in q.items:
+        db.delete(item)
+    q.items = []
+    
+    items_list = json.loads(v.items_data) if v.items_data else []
+    for item in items_list:
+        q.items.append(CRMQuotationItem(
+            name=item.get("name", "Unnamed Item"), 
+            description=item.get("description", ""),
+            quantity=int(item.get("quantity", 1)), 
+            price=float(item.get("price", 0)), 
+            total=float(item.get("total", 0)),
+            material_id=item.get("material_id"),
+            bom_id=item.get("bom_id"),
+            bom_type=item.get("bom_type"),
+            characteristic_selections=json.dumps(item.get("characteristic_selections", {})) if item.get("characteristic_selections") else None,
+            matched_variant_code=item.get("matched_variant_code")
+        ))
+        
+    # Save restored version in CRMQuotationVersion
+    restored_v = CRMQuotationVersion(
+        quotation_id=q.id,
+        version_number=next_v,
+        version_label=f"v{next_v}",
+        status=q.status or "Draft",
+        name=q.name,
+        reference_number=q.reference_number,
+        shipping_address=q.shipping_address,
+        contact_person=q.contact_person,
+        subtotal=q.subtotal or 0,
+        tax=q.tax or 0,
+        discount=q.discount or 0,
+        total=q.total or 0,
+        valid_from=q.valid_from,
+        valid_to=q.valid_to,
+        notes=q.notes,
+        preview_meta=q.preview_meta,
+        items_data=v.items_data,
+        created_by=current_user_id,
+        changes_summary=f"Restored from version {v.version_label}"
+    )
+    db.add(restored_v)
+    db.commit()
+    return {"message": f"Restored quotation to version {v.version_label} (new version is {restored_v.version_label})"}
+
+@app.delete("/api/quotations/{id}/versions/{version_number}")
+def delete_quotation_version(
+    id: int,
+    version_number: int,
+    db: Session = Depends(get_crm_db),
+    current_user_id: int = Depends(get_current_user)
+):
+    q = db.query(CRMQuotation).get(id)
+    if not q:
+        raise HTTPException(404, "Quotation not found")
+    
+    v = db.query(CRMQuotationVersion).filter(
+        CRMQuotationVersion.quotation_id == id,
+        CRMQuotationVersion.version_number == version_number
+    ).first()
+    if not v:
+        raise HTTPException(404, f"Version {version_number} not found for this quotation")
+    
+    if q.version_number == version_number:
+        raise HTTPException(400, "Cannot delete the current active version of the quotation.")
+    
+    db.delete(v)
+    db.commit()
+    return {"message": f"Version {version_number} deleted successfully"}
 
 # PDF Generator (converted from Flask send_file)
 @app.get("/api/quotations/{id}/pdf")
@@ -2430,6 +2939,8 @@ def startup():
     ensure_lead_campaign_column()
     ensure_bom_item_characteristic_optional_column()
     ensure_quotation_preview_meta_column()
+    ensure_quotation_version_columns()
+    ensure_quotation_name_column()
     print("[SUCCESS] Integrated database tables ready!")
     
     # 2. Setup Default Users (ERP)
@@ -2474,7 +2985,9 @@ def startup():
             user = CRMUser(email="admin@test.com", password=generate_password_hash("admin123"))
             db_crm.add(user)
             db_crm.commit()
-    finally: db_crm.close()
+        seed_existing_quotations_versions(db_crm)
+    finally:
+        db_crm.close()
 
     print("=" * 80)
     print("SYSTEM READY")

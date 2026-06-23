@@ -43,6 +43,7 @@ export default function QuotationsPage() {
     validTo: "", notes: "",
     referenceNumber: "", contactPerson: "",
     shippingAddress: "",
+    name: "Enterprise Proposal",
     items: [{ name: "", description: "", quantity: 1, price: 0 }],
   });
 
@@ -296,6 +297,7 @@ export default function QuotationsPage() {
     referenceNumber: "", contactPerson: "",
     paymentTerms: "100% Advance", deliveryTerms: "EXW - Ex Works",
     leadTime: "2-4 Weeks", shippingAddress: "",
+    name: "Enterprise Proposal",
     items: [{ name: "", description: "", quantity: 1, price: 0 }],
   });
 
@@ -420,6 +422,7 @@ export default function QuotationsPage() {
               />
             </GridTableTh>
             <GridTableTh className="w-32">Quotation ID</GridTableTh>
+            <GridTableTh className="w-48">Proposal Name</GridTableTh>
             <GridTableTh className="w-64">Commercial Lead</GridTableTh>
             <GridTableTh className="w-48">Campaign / Ref</GridTableTh>
             <GridTableTh className="w-32">Date Issue</GridTableTh>
@@ -430,7 +433,7 @@ export default function QuotationsPage() {
           <GridTableTbody>
             {paginatedQuotes.length === 0 ? (
               <tr>
-                <td colSpan="8" className="px-12 py-32 text-center">
+                <td colSpan="9" className="px-12 py-32 text-center">
                   <div className="max-w-xs mx-auto space-y-4 opacity-40">
                     <FileText className="mx-auto text-slate-300" size={56} strokeWidth={1} />
                     <p className="text-[11px] font-black text-slate-400 uppercase tracking-[0.2em]">Registry Data Empty</p>
@@ -454,6 +457,11 @@ export default function QuotationsPage() {
                   </GridTableTd>
                   <GridTableTd>
                     <span className="text-xs font-semibold text-indigo-600 font-mono tracking-tight group-hover:underline underline-offset-4 decoration-indigo-300">{q.quoteNumber}</span>
+                  </GridTableTd>
+                  <GridTableTd>
+                    <span className="text-xs text-slate-700 truncate block max-w-[160px]" title={q.name || "Enterprise Proposal"}>
+                      {q.name || "Enterprise Proposal"}
+                    </span>
                   </GridTableTd>
                   <GridTableTd>
                     <div className="flex items-center gap-1.5 truncate">
@@ -565,6 +573,7 @@ export default function QuotationsPage() {
           onDuplicate={duplicateQuote} onConvert={convertToInvoice}
           onClose={() => setDetailOpen(false)}
           fmt={fmt} fmtDate={fmtDate}
+          fetchQuotes={fetchQuotes}
         />
       )}
     </div>
@@ -647,6 +656,13 @@ function CreateModal({ form, setForm, leads, campaigns, boms, subtotal, taxAmoun
           <div className="bg-slate-50 border border-slate-200 rounded-lg p-6 space-y-6">
             <p className="text-xs font-semibold text-slate-600 mb-2">Commercial & Logistics</p>
             <div className="grid grid-cols-2 gap-5">
+              <Field label="Quotation Name / Title" required>
+                <input type="text" value={form.name}
+                  onChange={e => setForm({ ...form, name: e.target.value })}
+                  placeholder="e.g. Enterprise Proposal"
+                  className="w-full h-11 border border-slate-300 rounded-lg px-3 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 text-sm"
+                />
+              </Field>
               <Field label="Customer Reference">
                 <input type="text" value={form.referenceNumber}
                   onChange={e => setForm({ ...form, referenceNumber: e.target.value })}
@@ -654,6 +670,8 @@ function CreateModal({ form, setForm, leads, campaigns, boms, subtotal, taxAmoun
                   className="w-full h-11 border border-slate-300 rounded-lg px-3 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 text-sm"
                 />
               </Field>
+            </div>
+            <div className="grid grid-cols-2 gap-5">
               <Field label="Contact Person">
                 <div className="space-y-2">
                   <select
@@ -778,7 +796,7 @@ function DetailModal({
   quote, setQuote, leads, campaigns, companyProfile,
   updateItem, addItem, removeItem,
   onUpdate, onDelete, onDuplicate, onConvert, onClose,
-  fmt, fmtDate, boms
+  fmt, fmtDate, boms, fetchQuotes
 }) {
   const PREVIEW_PAGE_WIDTH = 794;
   const PREVIEW_MIN_PAGE_HEIGHT = 1123;
@@ -786,14 +804,91 @@ function DetailModal({
   const [tab, setTab] = useState("details");
   const [previewScale, setPreviewScale] = useState(1);
   const [hiddenCharacteristics, setHiddenCharacteristics] = useState([]);
+  const [versions, setVersions] = useState([]);
+  const [loadingVersions, setLoadingVersions] = useState(false);
   const previewViewportRef = useRef(null);
   const previewPageRef = useRef(null);
-  const isPreviewTab = tab === "preview";
+  const isPreviewTab = tab === "terms";
+
+  const fetchVersions = async () => {
+    setLoadingVersions(true);
+    try {
+      const res = await api.get(`${API}/quotations/${quote.id}/versions`);
+      setVersions(res.data);
+    } catch (err) {
+      console.error("Error fetching versions:", err);
+    } finally {
+      setLoadingVersions(false);
+    }
+  };
+
+  const handleViewVersion = async (versionNumber) => {
+    try {
+      const res = await api.get(`${API}/quotations/${quote.id}/versions/${versionNumber}`);
+      setQuote(res.data);
+      setTab("details");
+      setEditing(false);
+    } catch (err) {
+      showError(err, "Unable to load historical version");
+    }
+  };
+
+  const handleRestoreVersion = async (versionNumber) => {
+    if (!(await confirmAction(`Are you sure you want to restore version v${versionNumber} as the active quotation?`))) {
+      return;
+    }
+    try {
+      await api.post(`${API}/quotations/${quote.id}/versions/${versionNumber}/restore`);
+      showMessage(`Version v${versionNumber} restored successfully.`);
+      const refreshed = await api.get(`${API}/quotations/${quote.id}`);
+      setQuote({
+        ...refreshed.data,
+        validFrom: refreshed.data.validFrom ?? refreshed.data.valid_from,
+        validTo: refreshed.data.validTo ?? refreshed.data.valid_to,
+      });
+      if (fetchQuotes) fetchQuotes();
+      setTab("details");
+    } catch (err) {
+      showError(err, "Unable to restore version");
+    }
+  };
+
+  const handleDeleteVersion = async (versionNumber) => {
+    if (!(await confirmAction(`Are you sure you want to permanently delete version v${versionNumber}? This action is irreversible.`))) {
+      return;
+    }
+    try {
+      await api.delete(`${API}/quotations/${quote.id}/versions/${versionNumber}`);
+      showMessage(`Version v${versionNumber} deleted successfully.`);
+      fetchVersions();
+      if (quote.versionNumber === versionNumber) {
+        const refreshed = await api.get(`${API}/quotations/${quote.id}`);
+        setQuote({
+          ...refreshed.data,
+          validFrom: refreshed.data.validFrom ?? refreshed.data.valid_from,
+          validTo: refreshed.data.validTo ?? refreshed.data.valid_to,
+        });
+      }
+      if (fetchQuotes) fetchQuotes();
+    } catch (err) {
+      showError(err, "Unable to delete version");
+    }
+  };
+
+  useEffect(() => {
+    if (quote.id && tab === "versions") {
+      fetchVersions();
+    }
+  }, [quote.id, tab]);
 
   const handleSave = async () => {
     try {
       await onUpdate();
       setEditing(false);
+      if (quote.id) {
+        const res = await api.get(`${API}/quotations/${quote.id}/versions`);
+        setVersions(res.data);
+      }
     } catch (err) {
       console.error("Save failed", err);
       showError(err, "Unable to save quotation edits");
@@ -801,9 +896,9 @@ function DetailModal({
   };
 
   const handleDownloadPreview = async () => {
-    if (tab !== "preview") {
-      setTab("preview");
-      showMessage("Switched to Preview tab. Click download again to export the preview PDF.");
+    if (tab !== "terms") {
+      setTab("terms");
+      showMessage("Switched to Terms & Preview tab. Click download again to export the preview PDF.");
       return;
     }
     try {
@@ -917,7 +1012,7 @@ function DetailModal({
     const resolveAll = async () => {
       let changed = false;
       const updatedItems = await Promise.all((quote.items || []).map(async (it) => {
-        const needsResolution = it.bom_id && (!it.components || it.components.length === 0 || tab === "bom");
+        const needsResolution = it.bom_id && (!it.components || it.components.length === 0 || tab === "items");
         if (needsResolution) {
           try {
             const fullBomId = (it.bom_type === "hierarchical" || it.bom_type === "Hierarchical")
@@ -959,7 +1054,7 @@ function DetailModal({
   }, [quote.id, quote.items, setQuote, tab]);
 
   useEffect(() => {
-    if (tab !== "preview") return;
+    if (tab !== "terms") return;
 
     const viewport = previewViewportRef.current;
     const page = previewPageRef.current;
@@ -991,7 +1086,21 @@ function DetailModal({
       isOpen={true} 
       onClose={onClose} 
       title={quote.quoteNumber || "Commercial Proposal"} 
-      subtitle={`Operational ID: ${quote.id} • Issued ${fmtDate(quote.createdAt)}`}
+      subtitle={
+        <div className="flex flex-wrap items-center gap-3 mt-1 text-slate-500 font-sans text-xs">
+          <span>Operational ID: {quote.id}</span>
+          <span>•</span>
+          <span>Issued {fmtDate(quote.createdAt)}</span>
+          <span>•</span>
+          <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+            quote.isCurrent !== false
+              ? "bg-indigo-50 text-indigo-800 border border-indigo-200"
+              : "bg-amber-50 text-amber-800 border border-amber-200"
+          }`}>
+            Version: {quote.versionLabel || `v${quote.versionNumber || 1}`} ({quote.isCurrent !== false ? "Current" : "Historical Version"})
+          </span>
+        </div>
+      }
       size="xl"
       maxHeightClass="max-h-[96vh]"
       contentScrollable={true}
@@ -1041,9 +1150,10 @@ function DetailModal({
         {/* Tab Navigation */}
         <div className="px-8 border-b border-slate-100 flex gap-8 bg-white flex-shrink-0">
             {[
-              { id: "details", label: "Overview & Configuration", icon: <Layers size={14} /> },
-              { id: "bom", label: "Technical BOM Breakdown", icon: <Package size={14} /> },
-              { id: "preview", label: "Document Preview", icon: <Eye size={14} /> }
+              { id: "details", label: "Details", icon: <Layers size={14} /> },
+              { id: "items", label: "Items", icon: <Package size={14} /> },
+              { id: "terms", label: "Terms & Preview", icon: <FileText size={14} /> },
+              { id: "versions", label: "Versions", icon: <RotateCcw size={14} /> }
             ].map((t) => (
               <button
                 key={t.id}
@@ -1060,179 +1170,175 @@ function DetailModal({
 
         {/* Modal Body */}
         <div className={`flex-1 bg-slate-50/40 ${isPreviewTab ? "min-h-0" : ""}`}>
-          <div className={isPreviewTab ? "h-full" : "max-w-6xl mx-auto p-4 lg:p-8"}>
-            {tab === "details" ? (
+          <div className={isPreviewTab ? "h-full" : "max-w-6xl mx-auto p-4 lg:p-8 space-y-6"}>
+            {editing && quote.isCurrent === false && (
+              <div className="bg-amber-50 border-l-4 border-amber-500 text-amber-800 p-4 rounded-r-lg shadow-sm">
+                <div className="flex items-center gap-2">
+                  <AlertCircle size={16} className="text-amber-600" />
+                  <p className="font-bold text-xs uppercase tracking-wider">Modifying Historical Version</p>
+                </div>
+                <p className="text-xs mt-1 leading-relaxed">
+                  You are editing version <strong>{quote.versionLabel || `v${quote.versionNumber}`}</strong>. Saving these changes will automatically create a new current version (v{quote.versionNumber + 1} or higher) as the active quotation, preserving this history.
+                </p>
+              </div>
+            )}
+
+            {(tab === "details" || tab === "items") ? (
               <div className="flex flex-col lg:flex-row gap-12 items-start relative">
-                {/* Left Side: General Info & Items */}
+                {/* Left Side: Details or Items */}
                 <div className="flex-1 min-w-0 overflow-hidden space-y-8">
 
-                  {/* Section 01: Core Info */}
-                  <div className="bg-white rounded-lg border border-slate-200 p-8 shadow-sm">
-                    <div className="flex items-center justify-between mb-8">
-                      <h3 className="text-sm font-display font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2">
-                        <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
-                        Quotation Specifics
-                      </h3>
-                      {editing && (
-                        <span className="text-[10px] text-indigo-600 font-bold bg-indigo-50 px-2 py-0.5 rounded">EDIT MODE</span>
-                      )}
-                    </div>
+                  {tab === "details" && (
+                    <>
+                      {/* Section 01: Core Info */}
+                      <div className="bg-white rounded-lg border border-slate-200 p-8 shadow-sm">
+                        <div className="flex items-center justify-between mb-8">
+                          <h3 className="text-sm font-display font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2">
+                            <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
+                            Quotation Specifics
+                          </h3>
+                          {editing && (
+                            <span className="text-[10px] text-indigo-600 font-bold bg-indigo-50 px-2 py-0.5 rounded">EDIT MODE</span>
+                          )}
+                        </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
-                      <Field label="Quotation Name">
-                        {editing
-                          ? <input className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-indigo-600 focus:bg-white outline-none text-sm font-semibold transition-all" value={quote.name} onChange={e => setQuote({ ...quote, name: e.target.value })} />
-                          : <p className="text-xl font-display font-bold text-slate-900">{quote.name || "Enterprise Proposal"}</p>
-                        }
-                      </Field>
-                      <Field label="Operational Status">
-                        {editing
-                          ? <select className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-indigo-600 focus:bg-white outline-none text-sm font-semibold" value={quote.status} onChange={e => setQuote({ ...quote, status: e.target.value })}>
-                            <option>Draft</option><option>Sent</option><option>Accepted</option><option>Rejected</option><option>Archived</option>
-                          </select>
-                          : <div className="flex items-center gap-2">
-                            <div className={`w-2 h-2 rounded-full ${quote.status === "Accepted" ? "bg-emerald-500" : "bg-indigo-500"}`}></div>
-                            <p className="text-sm font-bold text-slate-900 uppercase tracking-tight">{quote.status}</p>
-                          </div>
-                        }
-                      </Field>
-                    </div>
-
-                    {!editing && quote.notes && (
-                      <div className="mt-8 pt-8 border-t border-slate-50">
-                        <Field label="Client Mandate & Context">
-                          <p className="text-sm text-slate-600 font-medium leading-relaxed max-w-3xl italic">"{quote.notes}"</p>
-                        </Field>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Section 02: Logistics */}
-                  <div className="bg-white rounded-lg border border-slate-200 p-8 shadow-sm">
-                    <h3 className="text-sm font-display font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2 mb-8">
-                      <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
-                      Commercial & Logistics
-                    </h3>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                      <Field label="Client Reference">
-                        {editing
-                          ? <input className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white" value={quote.referenceNumber || ""} onChange={e => setQuote({ ...quote, referenceNumber: e.target.value })} />
-                          : <p className="text-sm font-bold text-slate-800">{quote.referenceNumber || "—"}</p>
-                        }
-                      </Field>
-                      <Field label="Point of Contact">
-                        {editing
-                          ? <div className="space-y-1.5">
-                            <select
-                              className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-1.5 text-[10px] font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white outline-none"
-                              value={lead && quote.contactPerson === lead.name ? "lead" : "custom"}
-                              onChange={(e) => {
-                                if (e.target.value === "lead") setQuote({ ...quote, contactPerson: lead?.name || "" });
-                                else setQuote({ ...quote, contactPerson: "" });
-                              }}
-                            >
-                              <option value="lead">Primary: {lead?.name || "N/A"}</option>
-                              <option value="custom">Use Custom Contact...</option>
-                            </select>
-                            {(quote.contactPerson !== lead?.name || !lead) && (
-                              <input className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white outline-none" value={quote.contactPerson || ""} onChange={e => setQuote({ ...quote, contactPerson: e.target.value })} placeholder="Contact name" />
-                            )}
-                          </div>
-                          : <p className="text-sm font-bold text-slate-800">{quote.contactPerson || "—"}</p>
-                        }
-                      </Field>
-                      <Field label="Valid From">
-                        {editing
-                          ? <input type="date" className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white" value={(quote.validFrom ?? quote.valid_from) || ""} onChange={e => setQuote({ ...quote, validFrom: e.target.value })} />
-                          : <p className="text-sm font-bold text-slate-800">{(quote.validFrom ?? quote.valid_from) || "—"}</p>
-                        }
-                      </Field>
-                      <Field label="Valid To">
-                        {editing
-                          ? <input type="date" className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white" value={(quote.validTo ?? quote.valid_to) || ""} onChange={e => setQuote({ ...quote, validTo: e.target.value })} />
-                          : <p className="text-sm font-bold text-slate-800">{(quote.validTo ?? quote.valid_to) || "—"}</p>
-                        }
-                      </Field>
-                      <div className="col-span-1"></div>
-                      <div className="col-span-3">
-                        <Field label="Destination Site">
-                          {editing
-                            ? <div className="space-y-2">
-                              <select
-                                className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-1.5 text-[10px] font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white outline-none"
-                                value={lead && quote.shippingAddress === lead.companyAddress ? "lead" : "custom"}
-                                onChange={(e) => {
-                                  if (e.target.value === "lead") setQuote({ ...quote, shippingAddress: lead?.companyAddress || "" });
-                                  else setQuote({ ...quote, shippingAddress: "" });
-                                }}
-                              >
-                                <option value="lead">Registered: {lead?.companyAddress ? (lead.companyAddress.substring(0, 40) + "...") : "N/A"}</option>
-                                <option value="custom">Specific Site / Custom...</option>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
+                          <Field label="Quotation Name">
+                            {editing
+                              ? <input className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-indigo-600 focus:bg-white outline-none text-sm font-semibold transition-all" value={quote.name} onChange={e => setQuote({ ...quote, name: e.target.value })} />
+                              : <p className="text-xl font-display font-bold text-slate-900">{quote.name || "Enterprise Proposal"}</p>
+                            }
+                          </Field>
+                          <Field label="Operational Status">
+                            {editing
+                              ? <select className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-indigo-600 focus:bg-white outline-none text-sm font-semibold" value={quote.status} onChange={e => setQuote({ ...quote, status: e.target.value })}>
+                                <option>Draft</option><option>Sent</option><option>Accepted</option><option>Rejected</option><option>Archived</option>
                               </select>
-                              {(quote.shippingAddress !== lead?.companyAddress || !lead) && (
-                                <textarea className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white outline-none" rows={2} value={quote.shippingAddress || ""} onChange={e => setQuote({ ...quote, shippingAddress: e.target.value })} placeholder="Site address" />
-                              )}
-                            </div>
-                            : quote.shippingAddress ? (
-                              <p className="text-xs text-slate-500 font-semibold leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-100">
-                                {quote.shippingAddress}
-                              </p>
-                            ) : <p className="text-xs text-slate-400 italic">No specific site address provided</p>
-                          }
-                        </Field>
-                      </div>
-                    </div>
-                  </div>
+                              : <div className="flex items-center gap-2">
+                                <div className={`w-2 h-2 rounded-full ${quote.status === "Accepted" ? "bg-emerald-500" : "bg-indigo-500"}`}></div>
+                                <p className="text-sm font-bold text-slate-900 uppercase tracking-tight">{quote.status}</p>
+                              </div>
+                            }
+                          </Field>
+                        </div>
 
-                  {/* Section 03: Items */}
-                  <div className="bg-white rounded-lg border border-slate-200 p-8 shadow-sm">
-                    <h3 className="text-sm font-display font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2 mb-8">
-                      <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
-                      Itemized Bill of Materials
-                    </h3>
-
-                    {editing ? (
-                      <div className="rounded-xl border border-slate-100 p-6 bg-slate-50/30">
-                        <LineItems
-                          items={quote.items || []}
-                          boms={boms}
-                          updateItem={(i, f, v) => updateItem(i, f, v, true)}
-                          addItem={() => addItem(true)}
-                          removeItem={i => removeItem(i, true)}
-                        />
+                        {!editing && quote.notes && (
+                          <div className="mt-8 pt-8 border-t border-slate-50">
+                            <Field label="Client Mandate & Context">
+                              <p className="text-sm text-slate-600 font-medium leading-relaxed max-w-3xl italic">"{quote.notes}"</p>
+                            </Field>
+                          </div>
+                        )}
                       </div>
-                    ) : (
-                      <div className="space-y-6">
-                        {(quote.items || []).map((it, idx) => (
-                          <div key={idx} className="group p-5 rounded-xl border border-slate-100 hover:border-indigo-200 transition-all bg-white hover:bg-indigo-50/10">
-                            <div className="flex justify-between items-start">
-                              <div className="space-y-1">
-                                <h4 className="text-base font-display font-bold text-slate-900 leading-tight">{it.name}</h4>
-                                <div className="flex flex-wrap gap-2 items-center">
-                                  <span className="text-[9px] text-slate-400 font-bold uppercase tracking-widest">
-                                    {it.matched_variant_code ? `SKU: ${it.matched_variant_code}` : "Custom Config"}
-                                  </span>
-                                  {it.characteristic_selections && Object.keys(it.characteristic_selections).length > 0 && (
-                                    <div className="flex gap-1">
-                                      {Object.entries(it.characteristic_selections).slice(0, 3).map(([k, v]) => (
-                                        <span key={k} className="text-[8px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-500 font-semibold">{k}: {v}</span>
-                                      ))}
-                                      {Object.keys(it.characteristic_selections).length > 3 && <span className="text-[8px] text-slate-400">...</span>}
-                                    </div>
+
+                      {/* Section 02: Logistics */}
+                      <div className="bg-white rounded-lg border border-slate-200 p-8 shadow-sm">
+                        <h3 className="text-sm font-display font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2 mb-8">
+                          <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
+                          Commercial & Logistics
+                        </h3>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                          <Field label="Client Reference">
+                            {editing
+                              ? <input className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white" value={quote.referenceNumber || ""} onChange={e => setQuote({ ...quote, referenceNumber: e.target.value })} />
+                              : <p className="text-sm font-bold text-slate-800">{quote.referenceNumber || "—"}</p>
+                            }
+                          </Field>
+                          <Field label="Point of Contact">
+                            {editing
+                              ? <div className="space-y-1.5">
+                                <select
+                                  className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-1.5 text-[10px] font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white outline-none"
+                                  value={lead && quote.contactPerson === lead.name ? "lead" : "custom"}
+                                  onChange={(e) => {
+                                    if (e.target.value === "lead") setQuote({ ...quote, contactPerson: lead?.name || "" });
+                                    else setQuote({ ...quote, contactPerson: "" });
+                                  }}
+                                >
+                                  <option value="lead">Primary: {lead?.name || "N/A"}</option>
+                                  <option value="custom">Use Custom Contact...</option>
+                                </select>
+                                {(quote.contactPerson !== lead?.name || !lead) && (
+                                  <input className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white outline-none" value={quote.contactPerson || ""} onChange={e => setQuote({ ...quote, contactPerson: e.target.value })} placeholder="Contact name" />
+                                )}
+                              </div>
+                              : <p className="text-sm font-bold text-slate-800">{quote.contactPerson || "—"}</p>
+                            }
+                          </Field>
+                          <Field label="Valid From">
+                            {editing
+                              ? <input type="date" className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white" value={(quote.validFrom ?? quote.valid_from) || ""} onChange={e => setQuote({ ...quote, validFrom: e.target.value })} />
+                              : <p className="text-sm font-bold text-slate-800">{(quote.validFrom ?? quote.valid_from) || "—"}</p>
+                            }
+                          </Field>
+                          <Field label="Valid To">
+                            {editing
+                              ? <input type="date" className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white" value={(quote.validTo ?? quote.valid_to) || ""} onChange={e => setQuote({ ...quote, validTo: e.target.value })} />
+                              : <p className="text-sm font-bold text-slate-800">{(quote.validTo ?? quote.valid_to) || "—"}</p>
+                            }
+                          </Field>
+                          <div className="col-span-1"></div>
+                          <div className="col-span-3">
+                            <Field label="Destination Site">
+                              {editing
+                                ? <div className="space-y-2">
+                                  <select
+                                    className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-1.5 text-[10px] font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white outline-none"
+                                    value={lead && quote.shippingAddress === lead.companyAddress ? "lead" : "custom"}
+                                    onChange={(e) => {
+                                      if (e.target.value === "lead") setQuote({ ...quote, shippingAddress: lead?.companyAddress || "" });
+                                      else setQuote({ ...quote, shippingAddress: "" });
+                                    }}
+                                  >
+                                    <option value="lead">Registered: {lead?.companyAddress ? (lead.companyAddress.substring(0, 40) + "...") : "N/A"}</option>
+                                    <option value="custom">Specific Site / Custom...</option>
+                                  </select>
+                                  {(quote.shippingAddress !== lead?.companyAddress || !lead) && (
+                                    <textarea className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-600 focus:bg-white outline-none" rows={2} value={quote.shippingAddress || ""} onChange={e => setQuote({ ...quote, shippingAddress: e.target.value })} placeholder="Site address" />
                                   )}
                                 </div>
-                              </div>
-                              <div className="text-right">
-                                <p className="text-lg font-display font-bold text-indigo-600 tracking-tight">{fmt(it.quantity * it.price)}</p>
-                                <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">{it.quantity} Unit(s) @ {fmt(it.price)}</p>
-                              </div>
-                            </div>
+                                : quote.shippingAddress ? (
+                                  <p className="text-xs text-slate-500 font-semibold leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-100">
+                                    {quote.shippingAddress}
+                                  </p>
+                                ) : <p className="text-xs text-slate-400 italic">No specific site address provided</p>
+                              }
+                            </Field>
                           </div>
-                        ))}
+                        </div>
                       </div>
-                    )}
-                  </div>
+                    </>
+                  )}
+
+                  {tab === "items" && (
+                    <div className="bg-white rounded-lg border border-slate-200 p-8 shadow-sm">
+                      <h3 className="text-sm font-display font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2 mb-8">
+                        <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
+                        Itemized Bill of Materials
+                      </h3>
+
+                      {editing ? (
+                        <div className="rounded-xl border border-slate-100 p-6 bg-slate-50/30">
+                          <LineItems
+                            items={quote.items || []}
+                            boms={boms}
+                            updateItem={(i, f, v) => updateItem(i, f, v, true)}
+                            addItem={() => addItem(true)}
+                            removeItem={i => removeItem(i, true)}
+                          />
+                        </div>
+                      ) : (
+                        <div className="rounded-xl border border-slate-100 p-6 bg-slate-50/30">
+                          <LineItems
+                            items={quote.items || []}
+                            boms={boms}
+                            readOnly={true}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* Right Side: Sidebar */}
@@ -1289,84 +1395,11 @@ function DetailModal({
                       </div>
                     )}
 
-                    {editing && (
-                      <div className="mt-8 space-y-3">
-                        <button onClick={handleSave} className="w-full py-4 bg-slate-800 text-white rounded-lg font-bold flex items-center justify-center gap-3 hover:bg-slate-900 shadow-lg shadow-slate-200 transition-all">
-                          Finalize Edits
-                        </button>
-                        <button onClick={() => setEditing(false)} className="w-full py-4 border border-slate-200 text-slate-500 rounded-lg text-xs font-bold hover:bg-slate-50 transition-all">
-                          Cancel & Discard
-                        </button>
-                      </div>
-                    )}
+
                   </div>
                 </div>
               </div>
-            ) : tab === "bom" ? (
-              <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-                <div className="p-10 space-y-12">
-                  <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-sm flex items-center justify-between border-b border-slate-100 pb-8 pt-2">
-                    <div>
-                      <h3 className="text-2xl font-display font-bold text-slate-900 tracking-tight">Technical Resolution</h3>
-                      <p className="text-xs text-slate-500 font-semibold uppercase tracking-widest mt-1 italic">Compiled BOM for Production Engineering</p>
-                    </div>
-                    <div className="flex gap-4">
-                      <div className="px-6 py-3 bg-slate-50 rounded-lg border border-slate-100 flex flex-col items-end">
-                        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">Items Resolved</p>
-                        <p className="text-xl font-display font-bold text-slate-900 leading-none">{quote.items?.length || 0}</p>
-                      </div>
-                      <div className="px-6 py-3 bg-slate-900 rounded-lg flex flex-col items-end text-white">
-                        <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">Production Est.</p>
-                        <p className="text-xl font-display font-bold leading-none">{fmt(localSubtotal)}</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {(quote.items || []).map((it, idx) => (
-                    <div key={idx} className="space-y-6">
-                      <div className="bg-slate-50/50 rounded-[2rem] border border-slate-100 p-8">
-                        <div className="flex items-center justify-between mb-8 pb-6 border-b border-white">
-                          <div className="flex items-center gap-4">
-                            <div className="w-12 h-12 rounded-xl bg-white border border-slate-100 flex items-center justify-center text-indigo-600 shadow-sm">
-                              <Package size={22} />
-                            </div>
-                            <div>
-                              <h4 className="text-lg font-display font-bold text-slate-900 leading-tight">{it.name}</h4>
-                              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5 font-mono">
-                                UID: {it.material_code || "FG-GENERIC"} • {it.matched_variant_code || "BASE CONFIG"}
-                              </p>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-10">
-                            <div className="text-right">
-                              <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">Resolution</p>
-                              <span className="px-2.5 py-0.5 bg-emerald-50 text-emerald-600 rounded-md text-[9px] font-black uppercase tracking-widest border border-emerald-100">Ready</span>
-                            </div>
-                            <div className="h-10 w-px bg-slate-200"></div>
-                            <div className="text-right">
-                              <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">Batch Qty</p>
-                              <p className="text-xl font-display font-bold text-slate-900 leading-none">{it.quantity} <span className="text-[10px] font-medium text-slate-400">UoM</span></p>
-                            </div>
-                          </div>
-                        </div>
-
-                        {it.components?.length > 0 ? (
-                          <ComponentTree tree={buildTree(it.components)} fmt={fmt} />
-                        ) : (
-                          <div className="flex flex-col items-center justify-center py-20 bg-white rounded-xl border border-dashed border-slate-200">
-                            <AlertCircle size={32} className="text-slate-300 mb-4" />
-                            <h5 className="text-lg font-display font-bold text-slate-900 mb-1 tracking-tight">Configuration Pending</h5>
-                            <p className="text-xs text-slate-400 max-w-sm text-center font-medium leading-relaxed">
-                              Run the component resolution to generate technical requirements for this item.
-                            </p>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : (
+            ) : tab === "terms" ? (
               /* Preview tab */
               <div className="flex h-full min-h-0 divide-x divide-slate-200 bg-white rounded-xl border border-slate-200 overflow-hidden">
                 {/* Left Display Controls Panel */}
@@ -1828,7 +1861,128 @@ function DetailModal({
                 </div>
               </div>
             </div>
-          )}
+            ) : (
+              /* Versions tab */
+              <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden animate-fade-in">
+                <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900 tracking-tight">Version Revisions & History</h3>
+                    <p className="text-xs text-slate-500 mt-0.5 font-medium">Track revisions, author audit changes, and restore previous snapshots.</p>
+                  </div>
+                  {loadingVersions && (
+                    <span className="text-xs text-indigo-600 font-semibold flex items-center gap-1.5 animate-pulse">
+                      <svg className="animate-spin h-3.5 w-3.5" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                      </svg>
+                      Syncing versions...
+                    </span>
+                  )}
+                </div>
+                
+                <div className="overflow-x-auto no-scrollbar">
+                  <table className="w-full text-left border-collapse table-fixed">
+                    <thead>
+                      <tr className="bg-slate-50/70 border-b border-slate-200 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                        <th className="px-4 py-3 w-[10%]">Version</th>
+                        <th className="px-4 py-3 w-[12%]">Status</th>
+                        <th className="px-4 py-3 w-[15%]">Date & Time</th>
+                        <th className="px-4 py-3 w-[15%]">Modified By</th>
+                        <th className="px-4 py-3 w-[12%]">Valuation</th>
+                        <th className="px-4 py-3 w-[16%]">Audit Change Log Summary</th>
+                        <th className="px-4 py-3 text-right w-[20%]">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-xs font-semibold text-slate-700">
+                      {versions.length === 0 ? (
+                        <tr>
+                          <td colSpan={7} className="px-4 py-12 text-center text-slate-400 italic font-medium bg-white">
+                            No version records found.
+                          </td>
+                        </tr>
+                      ) : (
+                        versions.map((v) => {
+                          const isCurrent = v.status === "Current";
+                          const isLoaded = v.versionNumber === quote.versionNumber;
+                          return (
+                            <tr key={v.id} className={`hover:bg-slate-50/50 transition-colors ${isLoaded ? "bg-indigo-50/10" : "bg-white"}`}>
+                              <td className="px-4 py-3">
+                                <span className="font-mono font-bold text-slate-900">{v.versionLabel}</span>
+                              </td>
+                              <td className="px-4 py-3">
+                                {isCurrent ? (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-800 border border-indigo-200">
+                                    Current
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-slate-50 text-slate-400 border border-slate-200">
+                                    Archived
+                                  </span>
+                                )}
+                              </td>
+                              <td className="px-4 py-3 text-slate-500 font-sans font-medium">
+                                <div className="truncate" title={fmtDate(v.createdAt)}>
+                                  {fmtDate(v.createdAt)}
+                                </div>
+                              </td>
+                              <td className="px-4 py-3 text-slate-600 font-sans font-medium">
+                                <div className="truncate" title={v.createdBy}>
+                                  {v.createdBy}
+                                </div>
+                              </td>
+                              <td className="px-4 py-3 text-slate-900 font-display">
+                                <div className="truncate" title={fmt(v.total)}>
+                                  {fmt(v.total)}
+                                </div>
+                              </td>
+                              <td className="px-4 py-3 text-slate-500 font-sans font-medium">
+                                <div className="truncate" title={v.changesSummary || "Initial version created"}>
+                                  {v.changesSummary || "Initial version created"}
+                                </div>
+                              </td>
+                              <td className="px-4 py-3 text-right">
+                                <div className="flex justify-end gap-1.5 flex-wrap">
+                                  {isLoaded ? (
+                                    <span className="text-[9px] text-slate-400 bg-slate-100 px-2 py-0.5 rounded font-bold uppercase tracking-wider">
+                                      Active View
+                                    </span>
+                                  ) : (
+                                    <button
+                                      onClick={() => handleViewVersion(v.versionNumber)}
+                                      className="px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-indigo-600 hover:bg-indigo-50 rounded border border-indigo-200 transition-colors cursor-pointer"
+                                    >
+                                      View
+                                    </button>
+                                  )}
+                                  
+                                  {!isCurrent && (
+                                    <button
+                                      onClick={() => handleRestoreVersion(v.versionNumber)}
+                                      className="px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-600 hover:bg-emerald-50 rounded border border-emerald-200 transition-colors cursor-pointer"
+                                    >
+                                      Restore
+                                    </button>
+                                  )}
+                                  
+                                  {!isCurrent && (
+                                    <button
+                                      onClick={() => handleDeleteVersion(v.versionNumber)}
+                                      className="px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-rose-600 hover:bg-rose-50 rounded border border-rose-200 transition-colors cursor-pointer"
+                                    >
+                                      Delete
+                                    </button>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -1840,7 +1994,7 @@ function DetailModal({
                 Discard Changes
               </button>
               <button onClick={handleSave} className="flex-[2] px-10 py-4 bg-indigo-600 text-white rounded-[1.25rem] text-[10px] font-black uppercase tracking-[0.2em] shadow-lg shadow-indigo-100 hover:bg-indigo-700 transition-all">
-                Commit Entry
+                Save Changes
               </button>
             </div>
           </div>
@@ -2402,18 +2556,21 @@ function BOMConfigurator({ bomId, boms, onComponentsResolved, onCancel }) {
    LINE ITEMS  (now BOM-selection → Configurator → Apply)
 ═══════════════════════════════════════════════════════════ */
 function LineItems({ items, updateItem, addItem, removeItem, readOnly, boms }) {
-  const navigate = useNavigate();
   // Track which item index is currently showing the configurator
   const [configuringIdx, setConfiguringIdx] = useState(null);
   const [pendingBomId, setPendingBomId] = useState(null);
+  // Inline BOM viewer state — simple toggle, no API call needed
+  // item.components already holds the resolved (user-configured) components
+  const [expandedBomIdx, setExpandedBomIdx] = useState(null);
 
-  const handleViewBOM = (bomId) => { if (bomId) navigate(`/bom/${bomId}`); };
+  const toggleViewBOM = (i) => {
+    setExpandedBomIdx(prev => prev === i ? null : i);
+  };
 
   // Called when user picks a BOM from the dropdown
   const handleBOMSelect = (i, unifiedId) => {
     const bom = boms.find(b => String(b.id) === String(unifiedId));
     if (!bom) {
-      // Clear the item
       updateItem(i, "bom_id", "");
       updateItem(i, "name", "");
       updateItem(i, "price", 0);
@@ -2423,30 +2580,25 @@ function LineItems({ items, updateItem, addItem, removeItem, readOnly, boms }) {
       setPendingBomId(null);
       return;
     }
-    // Set basic BOM info immediately
     updateItem(i, "bom_id", bom.id);
     updateItem(i, "name", bom.bom_name);
     updateItem(i, "price", bom.standard_cost || 0);
     updateItem(i, "material_id", bom.material_id);
     updateItem(i, "components", []);
-    updateItem(i, "characteristic_selections", {}); // Reset selections for new BOM
+    updateItem(i, "characteristic_selections", {});
     updateItem(i, "matched_variant_code", null);
-
-    // Open the configurator for this item
     setConfiguringIdx(i);
     setPendingBomId(bom.id);
+    setBomDetailData(prev => { const n = { ...prev }; delete n[i]; return n; });
   };
 
   // Called when the BOM Configurator resolves components
   const handleComponentsResolved = (i, { components, matched_variant, selections }) => {
-    // Store resolved components on the item
     updateItem(i, "components", components);
     updateItem(i, "characteristic_selections", selections);
     updateItem(i, "matched_variant_code", matched_variant?.variant_code || null);
-    // Compute price from component costs
     const totalCompCost = components.reduce((s, c) => s + (c.unit_cost || 0) * (c.quantity || 1), 0);
     if (totalCompCost > 0) updateItem(i, "price", totalCompCost);
-    // Close configurator
     setConfiguringIdx(null);
     setPendingBomId(null);
   };
@@ -2463,12 +2615,21 @@ function LineItems({ items, updateItem, addItem, removeItem, readOnly, boms }) {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between px-3 py-2 text-sm font-semibold text-slate-800 bg-white border border-slate-200 rounded-lg">
                       <span>{item.name}</span>
-                      {item.bom_id && (
+                      {item.bom_id && item.components?.length > 0 && (
                         <button
-                          onClick={() => handleViewBOM(item.bom_id)}
-                          className="flex items-center gap-1 text-[10px] bg-indigo-50 text-indigo-600 px-2 py-1 rounded border border-indigo-100 hover:bg-indigo-600 hover:text-white transition-all ml-2"
+                          onClick={() => toggleViewBOM(i)}
+                          className={`flex items-center gap-1 text-[10px] px-2 py-1 rounded border transition-all ml-2 font-semibold ${
+                            expandedBomIdx === i
+                              ? 'bg-indigo-600 text-white border-indigo-600'
+                              : 'bg-indigo-50 text-indigo-600 border-indigo-100 hover:bg-indigo-600 hover:text-white'
+                          }`}
                         >
-                          <Layers size={10} /> View BOM
+                          <Layers size={10} />
+                          {expandedBomIdx === i ? 'Hide BOM' : 'View BOM'}
+                          {expandedBomIdx === i
+                            ? <ChevronDown size={9} />
+                            : <ChevronRight size={9} />
+                          }
                         </button>
                       )}
                     </div>
@@ -2479,17 +2640,6 @@ function LineItems({ items, updateItem, addItem, removeItem, readOnly, boms }) {
                             {k}: {v}
                           </span>
                         ))}
-                      </div>
-                    )}
-                    {/* Show resolved components in a tree structure */}
-                    {item.components?.length > 0 && (
-                      <div className="border border-slate-100 rounded-xl overflow-hidden bg-white shadow-sm mt-4">
-                        <div className="px-4 py-2 bg-slate-50 border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
-                          <Layers size={12} /> BOM Architecture Breakdown
-                        </div>
-                        <div className="p-4">
-                          <ComponentTree tree={buildTree(item.components)} fmt={(n) => `₹${Number(n).toLocaleString("en-IN")}`} />
-                        </div>
                       </div>
                     )}
                   </div>
@@ -2507,7 +2657,6 @@ function LineItems({ items, updateItem, addItem, removeItem, readOnly, boms }) {
                         </option>
                       ))}
                     </select>
-                    {/* If BOM is selected but no characteristics yet, show a reminder/button */}
                     {item.bom_id && (!item.characteristic_selections || Object.keys(item.characteristic_selections).length === 0) && (
                       <div className="px-1">
                         <button
@@ -2518,8 +2667,6 @@ function LineItems({ items, updateItem, addItem, removeItem, readOnly, boms }) {
                         </button>
                       </div>
                     )}
-
-                    {/* Show applied characteristic selections as chips */}
                     {item.characteristic_selections && Object.keys(item.characteristic_selections).length > 0 && (
                       <div className="flex flex-wrap gap-1.5 px-1">
                         {Object.entries(item.characteristic_selections).map(([k, v]) => (
@@ -2535,7 +2682,6 @@ function LineItems({ items, updateItem, addItem, removeItem, readOnly, boms }) {
                         </button>
                       </div>
                     )}
-                    {/* Resolved components tree preview */}
                     {item.components?.length > 0 && (
                       <div className="border border-indigo-100 rounded-lg overflow-hidden bg-indigo-50/20 mt-4">
                         <div className="px-4 py-2 bg-indigo-50/50 border-b border-indigo-100 text-xs font-medium text-indigo-700 flex items-center justify-between gap-2">
@@ -2581,7 +2727,12 @@ function LineItems({ items, updateItem, addItem, removeItem, readOnly, boms }) {
             </div>
           </div>
 
-          {/* BOM Configurator panel – shows below the selected item row */}
+          {/* Inline BOM Viewer Panel (read-only, toggled by "View BOM" button) */}
+          {readOnly && expandedBomIdx === i && (
+            <InlineBOMViewer item={item} />
+          )}
+
+          {/* BOM Configurator panel */}
           {!readOnly && configuringIdx === i && (
             <BOMConfigurator
               bomId={pendingBomId || item.bom_id}
@@ -2598,6 +2749,196 @@ function LineItems({ items, updateItem, addItem, removeItem, readOnly, boms }) {
           + Add Line Item
         </button>
       )}
+    </div>
+  );
+}
+
+/* ==========================================================
+   INLINE BOM VIEWER
+   Shows ONLY the resolved (user-configured) components.
+   item.components is populated by the BOM configurator after
+   the user selects characteristics — it already contains only
+   the matched items, not the full unfiltered BOM tree.
+========================================================== */
+function InlineBOMViewer({ item }) {
+  const fmt = (n) => `\u20B9${Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  const components = item.components || [];
+  const totalCost  = components.reduce((s, c) => s + (c.unit_cost || 0) * (c.quantity || 1), 0);
+
+  if (components.length === 0) {
+    return (
+      <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-6 py-8 text-center">
+        <Layers size={28} className="text-slate-300 mx-auto mb-2" />
+        <p className="text-sm font-medium text-slate-400">No configured components to display.</p>
+      </div>
+    );
+  }
+
+  // Build tree hierarchy: assembly -> children components/sub-assemblies
+  const buildTree = (list) => {
+    const itemMap = {};
+    const roots = [];
+
+    list.forEach(c => {
+      itemMap[c.id] = { ...c, children: [] };
+    });
+
+    list.forEach(c => {
+      const mapped = itemMap[c.id];
+      if (c.parent_id && itemMap[c.parent_id]) {
+        itemMap[c.parent_id].children.push(mapped);
+      } else {
+        roots.push(mapped);
+      }
+    });
+
+    return roots;
+  };
+
+  const treeData = buildTree(components);
+
+  const renderNode = (node, isLast = false, depth = 0) => {
+    const isAssembly = node.item_type === 'ASSEMBLY';
+    const extCost = (node.unit_cost || 0) * (node.quantity || 1);
+
+    if (isAssembly) {
+      return (
+        <div key={node.id} className="space-y-3">
+          {/* Assembly Header Card */}
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex items-center justify-between shadow-sm relative group hover:border-slate-300 transition-all">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <ChevronDown size={14} className="text-slate-400" />
+              <div className="w-9 h-9 rounded-xl bg-orange-50 border border-orange-100 flex items-center justify-center text-orange-600 shadow-sm">
+                <Layers size={16} />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="font-semibold text-slate-800 text-sm">{node.material_name || node.name}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-orange-500 text-[8px] font-black text-white uppercase tracking-wider">ASY</span>
+                </div>
+                {node.code && (
+                  <span className="text-[10px] font-mono text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded mt-1 inline-block">{node.code}</span>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-6 text-right">
+              <div>
+                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Net Qty</p>
+                <p className="text-xs font-mono font-bold text-slate-700 mt-0.5">× {node.quantity || 1} <span className="text-[10px] text-slate-400 font-normal">{node.uom || 'EA'}</span></p>
+              </div>
+              <div>
+                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Cost Est.</p>
+                <p className="text-xs font-mono font-bold text-emerald-600 mt-0.5">{extCost > 0 ? fmt(extCost) : '₹0'}</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Children container with connecting lines */}
+          {node.children && node.children.length > 0 && (
+            <div className="pl-9 relative ml-5 border-l border-slate-200 space-y-3 pb-1">
+              {node.children.map((child, idx) => 
+                renderNode(child, idx === node.children.length - 1, depth + 1)
+              )}
+            </div>
+          )}
+        </div>
+      );
+    } else {
+      // Component item rendering
+      return (
+        <div key={node.id} className="relative flex items-center pl-4 py-1">
+          {/* Horizontal line connector from parent's vertical line */}
+          <div className="absolute left-0 top-1/2 -translate-y-1/2 w-4 border-t border-slate-200" />
+          
+          <div className="bg-white border border-slate-100 rounded-xl p-3 flex items-center justify-between shadow-sm flex-1 hover:border-slate-200 transition-all">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-500 shadow-sm">
+                <Package size={14} />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="font-medium text-slate-700 text-xs">{node.material_name || node.name}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-indigo-500 text-[8px] font-black text-white uppercase tracking-wider">PRT</span>
+                </div>
+                {node.code && (
+                  <span className="text-[9px] font-mono text-slate-400 bg-slate-50 px-1 py-0.2 rounded mt-1 inline-block">{node.code}</span>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-6 text-right">
+              <div>
+                <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Net Qty</p>
+                <p className="text-xs font-mono font-bold text-slate-600 mt-0.5">× {node.quantity || 1} <span className="text-[9px] text-slate-400 font-normal">{node.uom || 'EA'}</span></p>
+              </div>
+              <div>
+                <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Cost Est.</p>
+                <p className="text-xs font-mono font-bold text-emerald-600 mt-0.5">{extCost > 0 ? fmt(extCost) : '₹0'}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+  };
+
+  return (
+    <div className="rounded-xl border border-indigo-100 bg-white shadow-sm overflow-hidden">
+      {/* Header */}
+      <div className="flex items-center justify-between px-5 py-3.5 bg-gradient-to-r from-indigo-600 to-indigo-700">
+        <div className="flex items-center gap-3">
+          <div className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center">
+            <Layers size={14} className="text-white" />
+          </div>
+          <div>
+            <p className="text-xs font-black text-white uppercase tracking-widest">Configured BOM Structure</p>
+            <p className="text-[10px] text-indigo-200 font-medium mt-0.5">
+              Structured Assemblies & Components
+            </p>
+          </div>
+        </div>
+        {item.matched_variant_code && (
+          <span className="px-2.5 py-1 bg-white/20 text-white text-[10px] font-black uppercase tracking-wider rounded-lg">
+            Variant: {item.matched_variant_code}
+          </span>
+        )}
+      </div>
+
+      {/* Applied characteristic selections */}
+      {item.characteristic_selections && Object.keys(item.characteristic_selections).length > 0 && (
+        <div className="px-5 py-3 bg-indigo-50/40 border-b border-indigo-100">
+          <p className="text-[10px] font-black text-indigo-500 uppercase tracking-widest mb-2">Applied Configuration</p>
+          <div className="flex flex-wrap gap-1.5">
+            {Object.entries(item.characteristic_selections).map(([k, v]) => (
+              <span key={k} className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold rounded-lg bg-indigo-100 text-indigo-800">
+                {k}: <span className="text-indigo-600">{v}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Nested tree list */}
+      <div className="px-5 py-5 space-y-4">
+        <div className="space-y-4">
+          {treeData.map((rootNode, idx) => 
+            renderNode(rootNode, idx === treeData.length - 1)
+          )}
+        </div>
+
+        {totalCost > 0 && (
+          <div className="border-t border-slate-100 pt-4 flex justify-between items-center bg-slate-50 -mx-5 -mb-5 px-5 py-3.5">
+            <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
+              Total BOM Cost
+            </span>
+            <span className="font-mono font-black text-emerald-700 text-base">
+              {fmt(totalCost)}
+            </span>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -50,7 +50,7 @@ from app.models.access_control import (
 )
 from app.models.approval import ApprovalLog
 from app.models.crm import (
-    CRMUser, CRMCampaign, CRMLead, CRMCompanyProfile, CRMQuotation, CRMQuotationItem, CRMInvoice
+    CRMUser, CRMCampaign, CRMLead, CRMCompanyProfile, CRMQuotation, CRMQuotationItem, CRMQuotationVersion, CRMInvoice
 )
 
 __all__ = [
@@ -99,5 +99,6 @@ __all__ = [
     "CRMCompanyProfile",
     "CRMQuotation",
     "CRMQuotationItem",
+    "CRMQuotationVersion",
     "CRMInvoice"
 ]

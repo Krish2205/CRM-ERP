@@ -69,6 +69,18 @@ class ErrorHandlingTests(unittest.TestCase):
     self.assertIn("detail", payload)
     self.assertIn("Missing bearer token", str(payload["detail"]))
 
+  def test_crm_delete_version_endpoint_requires_authentication(self):
+    response = self.request(
+      "DELETE",
+      "/api/quotations/1/versions/1",
+    )
+    self.assertEqual(response.status_code, 401)
+    payload = response.json()
+    self.assertIn("error", payload)
+    self.assertEqual(payload["error"].get("code"), "unauthorized")
+    self.assertIn("detail", payload)
+    self.assertIn("Missing bearer token", str(payload["detail"]))
+
 
 if __name__ == "__main__":
   unittest.main(verbosity=2)

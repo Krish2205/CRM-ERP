@@ -73,7 +73,6 @@ class CRMQuotationItem(Base):
     characteristic_selections = Column(Text, nullable=True) # JSON string of selections
     matched_variant_code = Column(String(100), nullable=True)
 
-
     quotation = relationship("CRMQuotation", back_populates="items")
     material = relationship("Material", foreign_keys=[material_id])
 
@@ -99,11 +98,44 @@ class CRMQuotation(Base):
     notes = Column(Text)
     # Stores quotation preview customization fields as JSON text.
     preview_meta = Column(Text, nullable=True)
+    version_number = Column(Integer, default=1)
+    name = Column(String(150), nullable=True)
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
     is_active = Column(Boolean, default=True)
     
     items = relationship("CRMQuotationItem", back_populates="quotation", cascade="all, delete-orphan")
+    versions = relationship("CRMQuotationVersion", back_populates="quotation", cascade="all, delete-orphan")
+
+class CRMQuotationVersion(Base):
+    __tablename__ = "quotation_versions"
+    id = Column(Integer, primary_key=True)
+    quotation_id = Column(Integer, ForeignKey("quotations.id", ondelete="CASCADE"), nullable=False)
+    version_number = Column(Integer, nullable=False)
+    version_label = Column(String(20), nullable=False)
+    status = Column(String(50), nullable=False)
+    
+    reference_number = Column(String(100), nullable=True)
+    shipping_address = Column(Text, nullable=True)
+    contact_person = Column(String(150), nullable=True)
+    
+    subtotal = Column(Float, default=0)
+    tax = Column(Float, default=0)
+    discount = Column(Float, default=0)
+    total = Column(Float, default=0)
+    valid_from = Column(String(20), nullable=True)
+    valid_to = Column(String(20), nullable=True)
+    notes = Column(Text, nullable=True)
+    preview_meta = Column(Text, nullable=True)
+    name = Column(String(150), nullable=True)
+    
+    items_data = Column(Text, nullable=False)  # Snapshot of items JSON
+    created_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    changes_summary = Column(Text, nullable=True)
+
+    quotation = relationship("CRMQuotation", back_populates="versions")
+    creator = relationship("User", foreign_keys=[created_by])
 
 class CRMInvoice(Base):
     __tablename__ = "invoices"

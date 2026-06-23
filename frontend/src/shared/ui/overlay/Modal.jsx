@@ -76,7 +76,7 @@ export default function Modal({
         )}
 
         {/* Content */}
-        <div className={`${contentPaddingClass} ${contentScrollable ? 'overflow-y-auto' : 'overflow-hidden'} flex-1 min-h-0 ${contentClassName}`}>
+        <div className={`${contentPaddingClass} ${contentScrollable ? 'overflow-y-auto overflow-x-hidden' : 'overflow-hidden'} flex-1 min-h-0 ${contentClassName}`}>
           {children}
         </div>
       </div>

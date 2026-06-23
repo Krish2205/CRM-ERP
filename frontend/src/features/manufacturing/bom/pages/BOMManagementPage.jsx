@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Plus, X, Layers, Package, Loader, AlertCircle, ChevronLeft, Edit2, Trash2, ChevronRight, Maximize2, Search } from 'lucide-react';
 import api from '@/shared/api/httpClient.js';
 import BOMTreeView from '@/features/manufacturing/bom/components/BOMTreeView.jsx';
@@ -43,11 +44,26 @@ export default function BOMManagementPage() {
   const [, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const [searchParams] = useSearchParams();
+
   // Load BOMs on mount
   useEffect(() => {
     loadBOMs();
     loadAllCharacteristics();
   }, []);
+
+  // Auto-open BOM from ?open=<id> query param (e.g. from View BOM in quotations)
+  useEffect(() => {
+    const openId = searchParams.get('open');
+    if (!openId || boms.length === 0) return;
+    const targetId = parseInt(openId, 10);
+    const match = boms.find(b => b.id === targetId);
+    if (match) {
+      setSelectedBOM(match.id);
+      loadBOMTree(match.id);
+      setShowFullScreen(true);
+    }
+  }, [searchParams, boms]);
 
   const loadAllCharacteristics = async () => {
     try {
@@ -311,9 +327,16 @@ export default function BOMManagementPage() {
                    <Layers size={20} />
                 </div>
                 <div>
-                  <h2 className="text-xl font-bold tracking-tight text-slate-900">
-                    {bomTree.bom_name || 'BOM Specification'}
-                  </h2>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-xl font-bold tracking-tight text-slate-900">
+                      {bomTree.bom_name || 'BOM Specification'}
+                    </h2>
+                    {searchParams.get('open') && (
+                      <span className="px-2 py-0.5 text-[9px] font-black uppercase tracking-wider bg-indigo-600 text-white rounded-md">
+                        Linked via Quotation
+                      </span>
+                    )}
+                  </div>
                   <p className="text-[11px] text-slate-500 font-medium">
                     {bomTree.finished_good_code} — {bomTree.finished_good_name}
                     {bomTree.finished_good_characteristic_class_code && (
