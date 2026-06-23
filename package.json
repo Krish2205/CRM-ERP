@@ -4,7 +4,9 @@
   "private": true,
   "scripts": {
     "start": "concurrently \"npm run dev --prefix frontend\" \"wait-on http://localhost:5173 && npm run electron\"",
-    "electron": "cross-env NODE_ENV=development electron electron"
+    "electron": "cross-env NODE_ENV=development electron electron",
+    "ci:frontend": "npm run lint --prefix frontend && npm run build --prefix frontend",
+    "ci:backend": "python -m compileall backend/app"
   },
   "devDependencies": {
     "concurrently": "^8.2.0",

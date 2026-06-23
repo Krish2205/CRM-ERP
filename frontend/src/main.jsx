@@ -1,16 +1,19 @@
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import { BrowserRouter } from "react-router-dom";
-import { AuthProvider } from "./context/AuthContext";
-import App from "./App";
-import "./index.css";
+import React from 'react'
+import ReactDOM from 'react-dom/client'
+import { HashRouter } from 'react-router-dom'
+import App from '@/app/router/AppRouter.jsx'
+import ToastProvider from '@/shared/ui/feedback/ToastProvider.jsx'
+import ConfirmDialogProvider from '@/shared/ui/feedback/ConfirmDialogProvider.jsx'
+import './index.css'
 
-createRoot(document.getElementById("root")).render(
-  <StrictMode>
-    <BrowserRouter>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
-    </BrowserRouter>
-  </StrictMode>
-);
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <HashRouter>
+      <ConfirmDialogProvider>
+        <ToastProvider>
+          <App />
+        </ToastProvider>
+      </ConfirmDialogProvider>
+    </HashRouter>
+  </React.StrictMode>,
+)
