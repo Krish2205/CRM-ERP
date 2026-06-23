@@ -730,6 +730,73 @@ function LeadDetailModal({
 }) {
   if (!selectedLead) return null;
 
+  const [followUps, setFollowUps] = useState([]);
+  const [activeTab, setActiveTab] = useState("overview");
+  const [loading, setLoading] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [newFollowUp, setNewFollowUp] = useState({
+    activityType: "Call",
+    notes: "",
+    followUpDate: new Date().toISOString().slice(0, 16),
+    nextFollowUpDate: ""
+  });
+
+  const fetchFollowUps = async () => {
+    setLoading(true);
+    try {
+      const res = await api.get(`/api/leads/${selectedLead.id}/followups`);
+      setFollowUps(res.data || []);
+    } catch (e) {
+      console.error(e);
+      showError(e, "Failed to load follow-up activities");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (selectedLead?.id) {
+      fetchFollowUps();
+    }
+  }, [selectedLead?.id]);
+
+  const handleAddFollowUp = async (e) => {
+    e.preventDefault();
+    if (!newFollowUp.notes?.trim()) return;
+    setAdding(true);
+    try {
+      await api.post(`/api/leads/${selectedLead.id}/followups`, {
+        activityType: newFollowUp.activityType,
+        notes: newFollowUp.notes,
+        followUpDate: newFollowUp.followUpDate ? new Date(newFollowUp.followUpDate).toISOString() : null,
+        nextFollowUpDate: newFollowUp.nextFollowUpDate ? new Date(newFollowUp.nextFollowUpDate).toISOString() : null
+      });
+      setNewFollowUp({
+        activityType: "Call",
+        notes: "",
+        followUpDate: new Date().toISOString().slice(0, 16),
+        nextFollowUpDate: ""
+      });
+      fetchFollowUps();
+    } catch (err) {
+      console.error(err);
+      showError(err, "Failed to record follow-up activity");
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  const handleDeleteFollowUp = async (fuId) => {
+    if (!window.confirm("Are you sure you want to delete this follow-up record?")) return;
+    try {
+      await api.delete(`/api/leads/followups/${fuId}`);
+      fetchFollowUps();
+    } catch (err) {
+      console.error(err);
+      showError(err, "Failed to delete follow-up activity");
+    }
+  };
+
   return (
     <Modal
       isOpen={true}
@@ -810,77 +877,241 @@ function LeadDetailModal({
         ) : (
           <div className="p-8 max-w-6xl mx-auto">
             <div className="flex flex-col lg:flex-row gap-8 items-stretch">
-              {/* Left Side: Cards */}
+              {/* Left Side: Tab Content */}
               <div className="flex-1 space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* Primary Contact */}
-                  <div className="bg-white border border-slate-200/80 rounded-xl p-6 shadow-sm space-y-5">
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                      <span className="w-1.5 h-3 bg-indigo-600 rounded-full"></span>
-                      Contact Identity
-                    </p>
-                    <div className="space-y-4">
-                      <InfoItem icon={<Mail size={14} className="text-slate-400" />} label="Email Address" value={selectedLead.email} />
-                      <InfoItem icon={<Phone size={14} className="text-slate-400" />} label="Phone Number" value={selectedLead.phone} />
-                      <InfoItem icon={<Briefcase size={14} className="text-slate-400" />} label="Job Title" value={selectedLead.jobTitle} />
-                    </div>
-                  </div>
-
-                  {/* Corporate Address */}
-                  <div className="bg-white border border-slate-200/80 rounded-xl p-6 shadow-sm space-y-5">
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                      <span className="w-1.5 h-3 bg-slate-400 rounded-full"></span>
-                      Corporate HQ
-                    </p>
-                    <div className="space-y-4">
-                      <InfoItem icon={<Building2 size={14} className="text-slate-400" />} label="HQ Address" value={selectedLead.companyAddress} />
-                      <InfoItem icon={<Tag size={14} className="text-slate-400" />} label="Pincode / Zip Code" value={selectedLead.pincode} />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Strategic Notes */}
-                <div className="bg-white border border-slate-200/80 rounded-xl p-6 shadow-sm">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
-                    <span className="w-1.5 h-3 bg-slate-400 rounded-full"></span>
-                    Assessment / Strategic Notes
-                  </p>
-                  <div className="relative bg-slate-50 border-l-4 border-slate-300 rounded-r-lg p-4">
-                    <p className="text-slate-700 italic leading-relaxed text-sm whitespace-pre-wrap">
-                      {selectedLead.description || "No qualitative assessment data has been recorded for this lead profile."}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Lifecycle Timeline */}
-                <div className="bg-white border border-slate-200/80 rounded-xl p-6 shadow-sm space-y-4">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                    <span className="w-1.5 h-3 bg-purple-600 rounded-full"></span>
-                    Lifecycle Timeline
-                  </p>
-                  <div className="relative border-l border-slate-200 pl-6 space-y-4 ml-2">
-                    <div className="relative">
-                      <span className="absolute -left-[30px] top-0.5 bg-indigo-50 border border-indigo-200 text-indigo-600 rounded-full p-1 shadow-sm">
-                        <Plus size={10} strokeWidth={2.5} />
+                {/* Tab Header Navigation */}
+                <div className="flex border-b border-slate-200 mb-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("overview")}
+                    className={`pb-3 px-4 text-xs font-bold uppercase tracking-wider border-b-2 transition-all ${
+                      activeTab === "overview"
+                        ? "border-indigo-600 text-indigo-600 font-black"
+                        : "border-transparent text-slate-400 hover:text-slate-600"
+                    }`}
+                  >
+                    Overview
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("followup")}
+                    className={`pb-3 px-4 text-xs font-bold uppercase tracking-wider border-b-2 transition-all flex items-center gap-2 ${
+                      activeTab === "followup"
+                        ? "border-indigo-600 text-indigo-600 font-black"
+                        : "border-transparent text-slate-400 hover:text-slate-600"
+                    }`}
+                  >
+                    Follow-up Log & Activities
+                    {followUps.length > 0 && (
+                      <span className="bg-slate-100 text-slate-600 rounded-full px-1.5 py-0.25 text-[10px] font-bold">
+                        {followUps.length}
                       </span>
-                      <p className="text-xs font-bold text-slate-800">Lead Created</p>
-                      <p className="text-[10px] text-slate-500 mt-0.5">
-                        {selectedLead.createdAt ? new Date(selectedLead.createdAt).toLocaleString('en-IN') : "—"}
-                      </p>
+                    )}
+                  </button>
+                </div>
+
+                {activeTab === "overview" ? (
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {/* Primary Contact */}
+                      <div className="bg-white border border-slate-200/80 rounded-xl p-6 shadow-sm space-y-5">
+                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                          <span className="w-1.5 h-3 bg-indigo-600 rounded-full"></span>
+                          Contact Identity
+                        </p>
+                        <div className="space-y-4">
+                          <InfoItem icon={<Mail size={14} className="text-slate-400" />} label="Email Address" value={selectedLead.email} />
+                          <InfoItem icon={<Phone size={14} className="text-slate-400" />} label="Phone Number" value={selectedLead.phone} />
+                          <InfoItem icon={<Briefcase size={14} className="text-slate-400" />} label="Job Title" value={selectedLead.jobTitle} />
+                        </div>
+                      </div>
+
+                      {/* Corporate Address */}
+                      <div className="bg-white border border-slate-200/80 rounded-xl p-6 shadow-sm space-y-5">
+                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                          <span className="w-1.5 h-3 bg-slate-400 rounded-full"></span>
+                          Corporate HQ
+                        </p>
+                        <div className="space-y-4">
+                          <InfoItem icon={<Building2 size={14} className="text-slate-400" />} label="HQ Address" value={selectedLead.companyAddress} />
+                          <InfoItem icon={<Tag size={14} className="text-slate-400" />} label="Pincode / Zip Code" value={selectedLead.pincode} />
+                        </div>
+                      </div>
                     </div>
-                    {selectedLead.updatedAt && (
-                      <div className="relative">
-                        <span className="absolute -left-[30px] top-0.5 bg-amber-50 border border-amber-200 text-amber-600 rounded-full p-1 shadow-sm">
-                          <Pencil size={10} strokeWidth={2.5} />
-                        </span>
-                        <p className="text-xs font-bold text-slate-800">Lead Profile Updated</p>
-                        <p className="text-[10px] text-slate-500 mt-0.5">
-                          {new Date(selectedLead.updatedAt).toLocaleString('en-IN')}
+
+                    {/* Strategic Notes */}
+                    <div className="bg-white border border-slate-200/80 rounded-xl p-6 shadow-sm">
+                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                        <span className="w-1.5 h-3 bg-slate-400 rounded-full"></span>
+                        Assessment / Strategic Notes
+                      </p>
+                      <div className="relative bg-slate-50 border-l-4 border-slate-300 rounded-r-lg p-4">
+                        <p className="text-slate-700 italic leading-relaxed text-sm whitespace-pre-wrap">
+                          {selectedLead.description || "No qualitative assessment data has been recorded for this lead profile."}
                         </p>
                       </div>
-                    )}
+                    </div>
+
+                    {/* Lifecycle Timeline */}
+                    <div className="bg-white border border-slate-200/80 rounded-xl p-6 shadow-sm space-y-4">
+                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                        <span className="w-1.5 h-3 bg-purple-600 rounded-full"></span>
+                        Lifecycle Timeline
+                      </p>
+                      <div className="relative border-l border-slate-200 pl-6 space-y-4 ml-2">
+                        <div className="relative">
+                          <span className="absolute -left-[30px] top-0.5 bg-indigo-50 border border-indigo-200 text-indigo-600 rounded-full p-1 shadow-sm">
+                            <Plus size={10} strokeWidth={2.5} />
+                          </span>
+                          <p className="text-xs font-bold text-slate-800">Lead Created</p>
+                          <p className="text-[10px] text-slate-500 mt-0.5">
+                            {selectedLead.createdAt ? new Date(selectedLead.createdAt).toLocaleString('en-IN') : "—"}
+                          </p>
+                        </div>
+                        {selectedLead.updatedAt && (
+                          <div className="relative">
+                            <span className="absolute -left-[30px] top-0.5 bg-amber-50 border border-amber-200 text-amber-600 rounded-full p-1 shadow-sm">
+                              <Pencil size={10} strokeWidth={2.5} />
+                            </span>
+                            <p className="text-xs font-bold text-slate-800">Lead Profile Updated</p>
+                            <p className="text-[10px] text-slate-500 mt-0.5">
+                              {new Date(selectedLead.updatedAt).toLocaleString('en-IN')}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div className="space-y-6">
+                    {/* Follow-up Section */}
+                    <div className="bg-white border border-slate-200/80 rounded-xl p-6 shadow-sm space-y-6">
+                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                        <span className="w-1.5 h-3 bg-violet-600 rounded-full"></span>
+                        Follow-up Log & Activities
+                      </p>
+                      
+                      {/* Add Follow-Up Form */}
+                      <form onSubmit={handleAddFollowUp} className="bg-slate-50/50 border border-slate-100 rounded-xl p-4 space-y-4">
+                        <p className="text-xs font-bold text-slate-700">Record New Activity</p>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                          <div>
+                            <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Activity Type</label>
+                            <select
+                              value={newFollowUp.activityType}
+                              onChange={(e) => setNewFollowUp({ ...newFollowUp, activityType: e.target.value })}
+                              className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs outline-none bg-white focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                            >
+                              <option value="Call">Call</option>
+                              <option value="Email">Email</option>
+                              <option value="Meeting">Meeting</option>
+                              <option value="Other">Other</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Activity Date</label>
+                            <input
+                              type="datetime-local"
+                              value={newFollowUp.followUpDate}
+                              onChange={(e) => setNewFollowUp({ ...newFollowUp, followUpDate: e.target.value })}
+                              className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs outline-none bg-white focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Next Follow-up Date (Optional)</label>
+                            <input
+                              type="datetime-local"
+                              value={newFollowUp.nextFollowUpDate}
+                              onChange={(e) => setNewFollowUp({ ...newFollowUp, nextFollowUpDate: e.target.value })}
+                              className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs outline-none bg-white focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Conversation Notes / Summary</label>
+                          <textarea
+                            rows={2}
+                            value={newFollowUp.notes}
+                            onChange={(e) => setNewFollowUp({ ...newFollowUp, notes: e.target.value })}
+                            placeholder="Write a brief summary of the conversation..."
+                            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs outline-none bg-white focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                            required
+                          />
+                        </div>
+                        <div className="flex justify-end">
+                          <button
+                            type="submit"
+                            disabled={adding || !newFollowUp.notes?.trim()}
+                            className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-50"
+                          >
+                            {adding ? "Recording..." : "Record Activity"}
+                          </button>
+                        </div>
+                      </form>
+
+                      {/* Follow-up Timeline */}
+                      <div className="space-y-4">
+                        <p className="text-xs font-bold text-slate-700">Follow-up History</p>
+                        {loading ? (
+                          <p className="text-xs text-slate-500 italic">Loading activities...</p>
+                        ) : followUps.length === 0 ? (
+                          <p className="text-xs text-slate-500 italic bg-slate-50 border border-dashed border-slate-200 rounded-xl p-4 text-center">No follow-up activities recorded yet.</p>
+                        ) : (
+                          <div className="max-h-[360px] overflow-y-auto pr-2 custom-scrollbar">
+                            <div className="relative border-l border-slate-200 pl-6 space-y-6 ml-3.5 mr-1 py-1">
+                              {followUps.map((fu) => {
+                                let activityIcon = <FileText size={12} />;
+                                let iconBg = "bg-slate-100 text-slate-600 border-slate-200";
+                                if (fu.activityType === "Call") {
+                                  activityIcon = <Phone size={12} />;
+                                  iconBg = "bg-blue-50 text-blue-600 border-blue-200";
+                                } else if (fu.activityType === "Email") {
+                                  activityIcon = <Mail size={12} />;
+                                  iconBg = "bg-amber-50 text-amber-600 border-amber-200";
+                                } else if (fu.activityType === "Meeting") {
+                                  activityIcon = <Calendar size={12} />;
+                                  iconBg = "bg-emerald-50 text-emerald-600 border-emerald-200";
+                                }
+
+                                return (
+                                  <div key={fu.id} className="relative group">
+                                    {/* Connector line dot */}
+                                    <span className={`absolute -left-[32px] top-0.5 border rounded-full p-1.5 shadow-sm ${iconBg}`}>
+                                      {activityIcon}
+                                    </span>
+                                    <div className="flex justify-between items-start">
+                                      <div>
+                                        <span className="text-xs font-bold text-slate-800">{fu.activityType}</span>
+                                        <span className="text-[10px] text-slate-400 ml-2">
+                                          {fu.followUpDate ? new Date(fu.followUpDate).toLocaleString('en-IN') : "—"}
+                                        </span>
+                                      </div>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteFollowUp(fu.id)}
+                                        className="text-slate-400 hover:text-red-500 transition-all opacity-0 group-hover:opacity-100"
+                                      >
+                                        <Trash2 size={13} />
+                                      </button>
+                                    </div>
+                                    <p className="text-xs text-slate-600 mt-1 whitespace-pre-wrap bg-slate-50 border border-slate-100 rounded-lg p-2.5">
+                                      {fu.notes}
+                                    </p>
+                                    {fu.nextFollowUpDate && (
+                                      <p className="text-[10px] font-semibold text-purple-600 mt-1 flex items-center gap-1">
+                                        <Calendar size={10} /> Next Action: {new Date(fu.nextFollowUpDate).toLocaleString('en-IN')}
+                                      </p>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Right Side: Quick Action Sidebar Card */}

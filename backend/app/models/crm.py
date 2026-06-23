@@ -44,6 +44,8 @@ class CRMLead(Base):
     updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
     is_active = Column(Boolean, default=True)
 
+    follow_ups = relationship("CRMLeadFollowUp", back_populates="lead", cascade="all, delete-orphan")
+
 class CRMCompanyProfile(Base):
     __tablename__ = "company_profiles"
     id = Column(Integer, primary_key=True)
@@ -145,3 +147,15 @@ class CRMInvoice(Base):
     total = Column(Float)
     status = Column(String(50), default="Pending")
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+class CRMLeadFollowUp(Base):
+    __tablename__ = "lead_follow_ups"
+    id = Column(Integer, primary_key=True)
+    lead_id = Column(Integer, ForeignKey("leads.id", ondelete="CASCADE"), nullable=False)
+    activity_type = Column(String(50), nullable=False)
+    follow_up_date = Column(DateTime, default=datetime.datetime.utcnow)
+    notes = Column(Text)
+    next_follow_up_date = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+    lead = relationship("CRMLead", back_populates="follow_ups")

@@ -51,7 +51,7 @@ from app.db.base import Base as ERPBase
 from app.api.v1.endpoints.api import api_router
 from app.models import (
     Material, BOMHeader, User as ERPUser, BOMSimple,
-    CRMUser, CRMCampaign, CRMLead, CRMCompanyProfile, CRMQuotation, CRMQuotationItem, CRMQuotationVersion, CRMInvoice,
+    CRMUser, CRMCampaign, CRMLead, CRMCompanyProfile, CRMQuotation, CRMQuotationItem, CRMQuotationVersion, CRMInvoice, CRMLeadFollowUp,
     GlobalCharacteristic, MaterialCharacteristicValue,
     SuperBOM, SuperBOMComponent
 )
@@ -1111,6 +1111,66 @@ def delete_lead(id: int, permanent: bool = False, db: Session = Depends(get_crm_
         l.is_active = False
     db.commit()
     return {"message": "Lead " + ("deleted permanently" if permanent else "soft deleted")}
+
+# Lead Follow-ups
+@app.get("/api/leads/{id}/followups")
+def get_lead_followups(id: int, db: Session = Depends(get_crm_db)):
+    lead = db.query(CRMLead).get(id)
+    if not lead:
+        raise HTTPException(404, "Lead not found")
+    follow_ups = db.query(CRMLeadFollowUp).filter(CRMLeadFollowUp.lead_id == id).order_by(CRMLeadFollowUp.follow_up_date.desc()).all()
+    return [{
+        "id": f.id,
+        "leadId": f.lead_id,
+        "activityType": f.activity_type,
+        "followUpDate": f.follow_up_date.isoformat() if f.follow_up_date else None,
+        "notes": f.notes,
+        "nextFollowUpDate": f.next_follow_up_date.isoformat() if f.next_follow_up_date else None,
+        "createdAt": f.created_at.isoformat() if f.created_at else None
+    } for f in follow_ups]
+
+@app.post("/api/leads/{id}/followups")
+def add_lead_followup(id: int, data: dict = Body(...), db: Session = Depends(get_crm_db)):
+    lead = db.query(CRMLead).get(id)
+    if not lead:
+        raise HTTPException(404, "Lead not found")
+    
+    # Parse dates if provided, else default to utcnow
+    fu_date = None
+    if data.get("followUpDate"):
+        try:
+            fu_date = datetime.datetime.fromisoformat(data["followUpDate"].replace("Z", "+00:00"))
+        except Exception:
+            fu_date = datetime.datetime.utcnow()
+    else:
+        fu_date = datetime.datetime.utcnow()
+        
+    next_fu_date = None
+    if data.get("nextFollowUpDate"):
+        try:
+            next_fu_date = datetime.datetime.fromisoformat(data["nextFollowUpDate"].replace("Z", "+00:00"))
+        except Exception:
+            pass
+
+    f = CRMLeadFollowUp(
+        lead_id=id,
+        activity_type=data.get("activityType", "Call"),
+        follow_up_date=fu_date,
+        notes=data.get("notes"),
+        next_follow_up_date=next_fu_date
+    )
+    db.add(f)
+    db.commit()
+    return {"message": "Follow-up added", "id": f.id}
+
+@app.delete("/api/leads/followups/{followup_id}")
+def delete_lead_followup(followup_id: int, db: Session = Depends(get_crm_db)):
+    f = db.query(CRMLeadFollowUp).get(followup_id)
+    if not f:
+        raise HTTPException(404, "Follow-up activity not found")
+    db.delete(f)
+    db.commit()
+    return {"message": "Follow-up activity deleted"}
 
 # Quotations
 @app.get("/api/quotations")
