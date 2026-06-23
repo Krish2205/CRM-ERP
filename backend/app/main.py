@@ -1,4 +1,5 @@
 import os
+import re
 import jwt
 import datetime
 from typing import List, Optional
@@ -1194,7 +1195,7 @@ def create_quote(
             pass # Ignore invalid campaign ID
             
     q = CRMQuotation(
-        quote_number=generate_crm_quote_number(db),
+        quote_number=generate_crm_quote_number(db) + "-01",
         lead_id=lead_id,
         campaign_id=campaign_id,
         status="Draft", 
@@ -1363,6 +1364,17 @@ def update_quote(
     
     # Set parent version to the new version number
     q.version_number = next_v
+    
+    # Update quote number with new version suffix
+    if q.quote_number:
+        parts = q.quote_number.split("-")
+        if len(parts) >= 4:
+            base_number = "-".join(parts[:3])
+        else:
+            base_number = "-".join(parts)
+    else:
+        base_number = ""
+    q.quote_number = f"{base_number}-{str(next_v).zfill(2)}"
     
     if "items" in data:
         # Clear existing items and re-add
@@ -1652,6 +1664,17 @@ def restore_version(
     q.notes = v.notes
     q.preview_meta = v.preview_meta
     q.version_number = next_v
+    
+    # Update quote number with new version suffix
+    if q.quote_number:
+        parts = q.quote_number.split("-")
+        if len(parts) >= 4:
+            base_number = "-".join(parts[:3])
+        else:
+            base_number = "-".join(parts)
+    else:
+        base_number = ""
+    q.quote_number = f"{base_number}-{str(next_v).zfill(2)}"
     
     # Delete current items and restore from snapshot
     for item in q.items:
