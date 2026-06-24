@@ -39,7 +39,7 @@ export default function CompanyProfilesManagerPage() {
 
   useEffect(() => {
     loadProfile();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleSave = async () => {
     if (!form.name.trim()) {

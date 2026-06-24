@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useCallback } from "react";
 import Modal from "@/shared/ui/overlay/Modal.jsx";
 import SimpleStatCard from "@/shared/ui/cards/SimpleStatCard.jsx";
 import api from "@/shared/api/httpClient.js";
@@ -67,7 +67,6 @@ export default function LeadsPage() {
   const leadSources = ["Website", "LinkedIn", "Referral", "Cold Call", "Event", "Partner"];
   const stages = ["New", "Contacted", "Qualified", "Negotiation", "Won", "Lost"];
   const [teamMembers, setTeamMembers] = useState(["Krish", "Rahul", "Priya", "Amit", "Sneha"]);
-  const leadTypes = ["Cold", "Warm", "Hot"];
 
   async function fetchLeads() {
     try {
@@ -313,15 +312,6 @@ export default function LeadsPage() {
       Lost: "bg-red-100 text-red-700 border-red-200",
     };
     return colors[status] || "bg-gray-100 text-gray-700";
-  };
-
-  const getTypeColor = (type) => {
-    const colors = {
-      Hot: "bg-red-100 text-red-700",
-      Warm: "bg-orange-100 text-orange-700",
-      Cold: "bg-blue-100 text-blue-700",
-    };
-    return colors[type] || "bg-gray-100 text-gray-700";
   };
 
   return (
@@ -728,8 +718,6 @@ function LeadDetailModal({
   getStatusColor,
   getStatusIcon,
 }) {
-  if (!selectedLead) return null;
-
   const [followUps, setFollowUps] = useState([]);
   const [activeTab, setActiveTab] = useState("overview");
   const [loading, setLoading] = useState(false);
@@ -741,7 +729,8 @@ function LeadDetailModal({
     nextFollowUpDate: ""
   });
 
-  const fetchFollowUps = async () => {
+  const fetchFollowUps = useCallback(async () => {
+    if (!selectedLead?.id) return;
     setLoading(true);
     try {
       const res = await api.get(`/api/leads/${selectedLead.id}/followups`);
@@ -752,13 +741,13 @@ function LeadDetailModal({
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedLead?.id]);
 
   useEffect(() => {
     if (selectedLead?.id) {
       fetchFollowUps();
     }
-  }, [selectedLead?.id]);
+  }, [selectedLead?.id, fetchFollowUps]);
 
   const handleAddFollowUp = async (e) => {
     e.preventDefault();
@@ -796,6 +785,8 @@ function LeadDetailModal({
       showError(err, "Failed to delete follow-up activity");
     }
   };
+
+  if (!selectedLead) return null;
 
   return (
     <Modal

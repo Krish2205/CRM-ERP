@@ -1,4 +1,5 @@
-import { useEffect, useState, useMemo, useRef } from "react";
+/* eslint-disable react-hooks/set-state-in-effect */
+import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "@/shared/api/httpClient.js";
 import { formatCurrency, formatDate } from "@/shared/lib/formatters.js";
@@ -20,7 +21,6 @@ export default function SalesOrdersPage() {
   const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
   const [leads, setLeads] = useState([]);
-  const [quotes, setQuotes] = useState([]);
   const [companyProfile, setCompanyProfile] = useState(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [selected, setSelected] = useState(null);
@@ -32,7 +32,7 @@ export default function SalesOrdersPage() {
 
   async function fetchAll() {
     try {
-      const [so, ld, qt, cp] = await Promise.all([
+      const [so, ld, , cp] = await Promise.all([
         api.get(`${API}/sales-orders`),
         api.get(`${API}/leads`),
         api.get(`${API}/quotations`),
@@ -40,7 +40,6 @@ export default function SalesOrdersPage() {
       ]);
       setOrders(so.data);
       setLeads(ld.data);
-      setQuotes(qt.data);
       setCompanyProfile(cp.data || null);
     } catch (e) {
       console.error("Error fetching sales orders:", e);

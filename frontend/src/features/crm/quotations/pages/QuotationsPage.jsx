@@ -21,6 +21,7 @@ const API = "/api";
    MAIN COMPONENT
 ═══════════════════════════════════════════════════════════ */
 export default function QuotationsPage() {
+  const navigate = useNavigate();
   const [quotes, setQuotes] = useState([]);
   const [leads, setLeads] = useState([]);
   const [campaigns, setCampaigns] = useState([]);
@@ -813,7 +814,7 @@ function DetailModal({
   const previewPageRef = useRef(null);
   const isPreviewTab = tab === "terms";
 
-  const fetchVersions = async () => {
+  const fetchVersions = useCallback(async () => {
     setLoadingVersions(true);
     try {
       const res = await api.get(`${API}/quotations/${quote.id}/versions`);
@@ -823,7 +824,7 @@ function DetailModal({
     } finally {
       setLoadingVersions(false);
     }
-  };
+  }, [quote.id]);
 
   const handleViewVersion = async (versionNumber) => {
     try {
@@ -882,7 +883,7 @@ function DetailModal({
     if (quote.id && tab === "versions") {
       fetchVersions();
     }
-  }, [quote.id, tab]);
+  }, [quote.id, tab, fetchVersions]);
 
   const handleSave = async () => {
     try {
@@ -2584,7 +2585,6 @@ function LineItems({ items, updateItem, addItem, removeItem, readOnly, boms }) {
     updateItem(i, "matched_variant_code", null);
     setConfiguringIdx(i);
     setPendingBomId(bom.id);
-    setBomDetailData(prev => { const n = { ...prev }; delete n[i]; return n; });
   };
 
   // Called when the BOM Configurator resolves components
@@ -2793,7 +2793,7 @@ function InlineBOMViewer({ item }) {
 
   const treeData = buildTree(components);
 
-  const renderNode = (node, isLast = false, depth = 0) => {
+  const renderNode = (node, depth = 0) => {
     const isAssembly = node.item_type === 'ASSEMBLY';
     const extCost = (node.unit_cost || 0) * (node.quantity || 1);
 
@@ -2833,8 +2833,8 @@ function InlineBOMViewer({ item }) {
           {/* Children container with connecting lines */}
           {node.children && node.children.length > 0 && (
             <div className="pl-9 relative ml-5 border-l border-slate-200 space-y-3 pb-1">
-              {node.children.map((child, idx) => 
-                renderNode(child, idx === node.children.length - 1, depth + 1)
+              {node.children.map((child) => 
+                renderNode(child, depth + 1)
               )}
             </div>
           )}
@@ -2918,8 +2918,8 @@ function InlineBOMViewer({ item }) {
       {/* Nested tree list */}
       <div className="px-5 py-5 space-y-4 max-h-[380px] overflow-y-auto no-scrollbar">
         <div className="space-y-4">
-          {treeData.map((rootNode, idx) => 
-            renderNode(rootNode, idx === treeData.length - 1)
+          {treeData.map((rootNode) => 
+            renderNode(rootNode)
           )}
         </div>
 
