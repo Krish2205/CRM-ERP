@@ -10,7 +10,7 @@ import {
   Send, Copy, Receipt, Building2,
   CheckCircle2, Clock, XCircle, AlertCircle, TrendingUp,
   ArrowUpRight, FileText, Layers, Package,
-  ChevronRight, ChevronDown, RotateCcw, Archive, Phone, Mail, Globe
+  ChevronRight, ChevronDown, RotateCcw, Archive, Phone, Mail, Globe, ShoppingCart
 } from "lucide-react";
 
 import Modal from "@/shared/ui/overlay/Modal.jsx";
@@ -225,17 +225,20 @@ export default function QuotationsPage() {
     } catch (e) { showError(e, "Error duplicating quote"); }
   };
 
-  const convertToInvoice = async (id) => {
+  const convertToSalesOrder = async (id) => {
     const quoteId = Number(id);
     if (!Number.isInteger(quoteId) || quoteId <= 0) {
-      showMessage("Please open a valid quotation before converting to invoice.");
+      showMessage("Please open a valid quotation before converting to Sales Order.");
       return;
     }
-    if (!(await confirmAction("Convert this accepted quote to an invoice?"))) return;
+    if (!(await confirmAction("Convert this accepted quote to a Sales Order?"))) return;
     try {
-      const r = await api.post(`${API}/quotations/${quoteId}/convert`);
-      showMessage(`Invoice created: ${r.data.invoiceNumber}`); fetchQuotes();
-    } catch (e) { showError(e, "Error converting to invoice"); }
+      const r = await api.post(`${API}/quotations/${quoteId}/convert-to-so`);
+      showMessage(`Sales Order created: ${r.data.salesOrderNumber}`);
+      fetchQuotes();
+      if (detailOpen) setDetailOpen(false);
+      navigate("/sales-orders");
+    } catch (e) { showError(e, "Error converting to Sales Order"); }
   };
 
   /* ─── BULK ───────────────────────────────────────────────── */
@@ -570,7 +573,7 @@ export default function QuotationsPage() {
           leads={leads} campaigns={campaigns} boms={boms} companyProfile={companyProfile}
           updateItem={updateItem} addItem={addItem} removeItem={removeItem}
           onUpdate={updateQuote} onDelete={deleteQuote}
-          onDuplicate={duplicateQuote} onConvert={convertToInvoice}
+          onDuplicate={duplicateQuote} onConvert={convertToSalesOrder}
           onClose={() => setDetailOpen(false)}
           fmt={fmt} fmtDate={fmtDate}
           fetchQuotes={fetchQuotes}
@@ -1103,11 +1106,19 @@ function DetailModal({
       }
       size="xl"
       maxHeightClass="max-h-[96vh]"
-      contentScrollable={true}
-      contentPaddingClass={isPreviewTab ? "p-4 lg:p-5" : "p-6"}
-      contentClassName={isPreviewTab ? "bg-slate-50/70" : ""}
+      contentScrollable={false}
+      contentPaddingClass="p-0"
+      contentClassName="flex flex-col bg-slate-50/70"
       actions={
         <div className="flex gap-2">
+          {!editing && quote.status === "Accepted" && (
+            <button
+              onClick={() => onConvert(quote.id)}
+              className="h-12 px-6 bg-indigo-600 text-white rounded-lg text-[10px] font-black uppercase tracking-[0.2em] shadow-md shadow-indigo-200 hover:bg-indigo-700 transition-all flex items-center gap-2"
+            >
+              <ShoppingCart size={14} /> Convert
+            </button>
+          )}
           {!editing && (
             <button
               onClick={() => setEditing(true)}
@@ -1143,12 +1154,10 @@ function DetailModal({
         </div>
       }
     >
-      <div className={`flex flex-col ${isPreviewTab ? "h-full min-h-0" : ""}`}>
-
-        <div className={`flex-1 ${isPreviewTab ? "min-h-0" : ""}`}>
-
-        {/* Tab Navigation */}
-        <div className="px-8 border-b border-slate-100 flex gap-8 bg-white flex-shrink-0">
+      <div className="flex flex-col h-full min-h-0">
+        <div className="flex-1 min-h-0 flex flex-col">
+          {/* Tab Navigation */}
+          <div className="px-8 border-b border-slate-100 flex gap-8 bg-white flex-shrink-0">
             {[
               { id: "details", label: "Details", icon: <Layers size={14} /> },
               { id: "items", label: "Items", icon: <Package size={14} /> },
@@ -1168,9 +1177,9 @@ function DetailModal({
             ))}
           </div>
 
-        {/* Modal Body */}
-        <div className={`flex-1 bg-slate-50/40 ${isPreviewTab ? "min-h-0" : ""}`}>
-          <div className={isPreviewTab ? "h-full" : "max-w-6xl mx-auto p-4 lg:p-8 space-y-6"}>
+          {/* Modal Body */}
+          <div className="flex-1 min-h-0 overflow-y-auto bg-slate-50/40 p-6">
+            <div className={isPreviewTab ? "h-full" : "max-w-6xl mx-auto space-y-6"}>
             {editing && quote.isCurrent === false && (
               <div className="bg-amber-50 border-l-4 border-amber-500 text-amber-800 p-4 rounded-r-lg shadow-sm">
                 <div className="flex items-center gap-2">
@@ -1191,7 +1200,7 @@ function DetailModal({
                   {tab === "details" && (
                     <>
                       {/* Section 01: Core Info */}
-                      <div className="bg-white rounded-lg border border-slate-200 p-8 shadow-sm">
+                      <div className="bg-white rounded-lg border border-slate-200 p-6 shadow-sm">
                         <div className="flex items-center justify-between mb-8">
                           <h3 className="text-sm font-display font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2">
                             <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
@@ -1232,7 +1241,7 @@ function DetailModal({
                       </div>
 
                       {/* Section 02: Logistics */}
-                      <div className="bg-white rounded-lg border border-slate-200 p-8 shadow-sm">
+                      <div className="bg-white rounded-lg border border-slate-200 p-6 shadow-sm">
                         <h3 className="text-sm font-display font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2 mb-8">
                           <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
                           Commercial & Logistics
@@ -1312,14 +1321,14 @@ function DetailModal({
                   )}
 
                   {tab === "items" && (
-                    <div className="bg-white rounded-lg border border-slate-200 p-8 shadow-sm">
+                    <div className="bg-white rounded-lg border border-slate-200 p-6 shadow-sm">
                       <h3 className="text-sm font-display font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2 mb-8">
                         <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
                         Itemized Bill of Materials
                       </h3>
 
                       {editing ? (
-                        <div className="rounded-xl border border-slate-100 p-6 bg-slate-50/30">
+                        <div className="rounded-xl border border-slate-100 p-5 bg-slate-50/30">
                           <LineItems
                             items={quote.items || []}
                             boms={boms}
@@ -1329,7 +1338,7 @@ function DetailModal({
                           />
                         </div>
                       ) : (
-                        <div className="rounded-xl border border-slate-100 p-6 bg-slate-50/30">
+                        <div className="rounded-xl border border-slate-100 p-5 bg-slate-50/30">
                           <LineItems
                             items={quote.items || []}
                             boms={boms}
@@ -1344,7 +1353,7 @@ function DetailModal({
                 {/* Right Side: Sidebar */}
                 <div className="w-full lg:w-[320px] flex-shrink-0 space-y-8 lg:sticky lg:top-6 z-20">
                   {/* Client Information */}
-                  <div className="bg-white rounded-lg border border-slate-200 p-8 shadow-sm">
+                  <div className="bg-white rounded-lg border border-slate-200 p-6 shadow-sm">
                     <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-6">Partner Relations</h3>
                     <div className="flex items-center gap-4 mb-6">
                       <div className="w-14 h-14 rounded-lg bg-indigo-600 flex items-center justify-center text-white text-2xl font-display font-bold shadow-lg shadow-indigo-100">
@@ -1376,26 +1385,6 @@ function DetailModal({
                       setDiscount={v => setQuote({ ...quote, discount: v })}
                       readOnly={!editing}
                     />
-
-                    {!editing && (
-                      <div className="mt-8 space-y-3">
-                        {quote.status === "Accepted" && (
-                          <button onClick={() => onConvert(quote.id)} className="w-full py-4 bg-emerald-600 text-white rounded-lg font-bold flex items-center justify-center gap-3 hover:bg-emerald-700 transition-all shadow-md shadow-emerald-100 group">
-                            <CheckCircle2 size={18} /> Generate Final Invoice
-                          </button>
-                        )}
-                        <div className="grid grid-cols-2 gap-3">
-                          <button onClick={() => onDuplicate(quote)} className="h-14 border border-slate-200 bg-white text-slate-600 rounded-lg text-[10px] font-bold uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-slate-50 hover:text-slate-900 transition-all font-sans">
-                            <Copy size={16} /> Duplicate
-                          </button>
-                          <button onClick={() => onDelete(quote.id)} className="h-14 border border-red-100 bg-white text-red-400 rounded-lg text-[10px] font-bold uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-red-50 hover:text-red-600 transition-all font-sans">
-                            <Trash2 size={16} /> Purge
-                          </button>
-                        </div>
-                      </div>
-                    )}
-
-
                   </div>
                 </div>
               </div>
@@ -1502,8 +1491,14 @@ function DetailModal({
 
                   <div className="relative z-10 px-10 pb-8 text-[13px] text-slate-800">
                     <div className="mt-4 space-y-0.5 leading-5">
-                      <p className="text-[12px]">{fmtDate(quote.createdAt) || "Date"}</p>
-                      <p>To,</p>
+                      <div className="flex justify-between items-start mb-2">
+                        <div>
+                          <p className="text-[12px] text-slate-500">Date: {fmtDate(quote.createdAt) || "Date"}</p>
+                          <p className="text-xs text-slate-500 mt-1">Ref: <span className="font-mono font-bold text-slate-900">{quote.quoteNumber || "—"}</span></p>
+                          <p className="text-xs text-slate-500">Version: <span className="font-mono font-bold text-slate-900">{quote.versionLabel || `v${quote.versionNumber || 1}`}</span></p>
+                        </div>
+                      </div>
+                      <p className="mt-2">To,</p>
                       {editing ? (
                         <input
                           className="w-full border border-slate-300 rounded px-2 py-1 text-[12px] font-bold uppercase"
@@ -1880,7 +1875,7 @@ function DetailModal({
                   )}
                 </div>
                 
-                <div className="overflow-x-auto no-scrollbar">
+                <div className="overflow-auto max-h-[420px] border border-slate-100 rounded-b-xl shadow-inner">
                   <table className="w-full text-left border-collapse table-fixed">
                     <thead>
                       <tr className="bg-slate-50/70 border-b border-slate-200 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
@@ -2921,7 +2916,7 @@ function InlineBOMViewer({ item }) {
       )}
 
       {/* Nested tree list */}
-      <div className="px-5 py-5 space-y-4">
+      <div className="px-5 py-5 space-y-4 max-h-[380px] overflow-y-auto no-scrollbar">
         <div className="space-y-4">
           {treeData.map((rootNode, idx) => 
             renderNode(rootNode, idx === treeData.length - 1)
@@ -2929,7 +2924,7 @@ function InlineBOMViewer({ item }) {
         </div>
 
         {totalCost > 0 && (
-          <div className="border-t border-slate-100 pt-4 flex justify-between items-center bg-slate-50 -mx-5 -mb-5 px-5 py-3.5">
+          <div className="border-t border-slate-100 pt-4 flex justify-between items-center bg-slate-50 -mx-5 -mb-5 px-5 py-3.5 sticky bottom-0">
             <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
               Total BOM Cost
             </span>

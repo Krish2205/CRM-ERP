@@ -17,6 +17,7 @@ const LeadsPage = lazy(() => import('@/features/crm/leads/pages/LeadsPage.jsx'))
 const CampaignsPage = lazy(() => import('@/features/crm/campaigns/pages/CampaignsPage.jsx'));
 const QuotationsPage = lazy(() => import('@/features/crm/quotations/pages/QuotationsPage.jsx'));
 const InvoicesPage = lazy(() => import('@/features/crm/invoices/pages/InvoicesPage.jsx'));
+const SalesOrdersPage = lazy(() => import('@/features/crm/sales-orders/pages/SalesOrdersPage.jsx'));
 
 const MaterialMasterPage = lazy(() => import('@/features/manufacturing/materials/pages/MaterialMasterPage.jsx'));
 const BOMManagementPage = lazy(() => import('@/features/manufacturing/bom/pages/BOMManagementPage.jsx'));
@@ -88,6 +89,7 @@ function App() {
               <Route path="leads" element={<ProtectedRoute requiredPermission="leads:read">{withBoundary(<LeadsPage />)}</ProtectedRoute>} />
               <Route path="campaigns" element={<ProtectedRoute requiredPermission="campaigns:read">{withBoundary(<CampaignsPage />)}</ProtectedRoute>} />
               <Route path="quotations" element={<ProtectedRoute requiredPermission="quotations:read">{withBoundary(<QuotationsPage />)}</ProtectedRoute>} />
+              <Route path="sales-orders" element={<ProtectedRoute requiredPermission="quotations:read">{withBoundary(<SalesOrdersPage />)}</ProtectedRoute>} />
               <Route path="invoices" element={<ProtectedRoute requiredPermission="invoices:read">{withBoundary(<InvoicesPage />)}</ProtectedRoute>} />
 
               {/* BOM/ERP Routes */}

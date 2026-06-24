@@ -143,10 +143,71 @@ class CRMInvoice(Base):
     __tablename__ = "invoices"
     id = Column(Integer, primary_key=True)
     invoice_number = Column(String(50), unique=True)
-    quotation_id = Column(Integer, ForeignKey("quotations.id"))
+    quotation_id = Column(Integer, ForeignKey("quotations.id"), nullable=True)
+    sales_order_id = Column(Integer, ForeignKey("sales_orders.id"), nullable=True)
     total = Column(Float)
     status = Column(String(50), default="Pending")
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+    sales_order = relationship("CRMSalesOrder", foreign_keys=[sales_order_id])
+
+class CRMSalesOrder(Base):
+    __tablename__ = "sales_orders"
+    id = Column(Integer, primary_key=True)
+    sales_order_number = Column(String(50), unique=True)
+    quotation_id = Column(Integer, ForeignKey("quotations.id"), nullable=True)
+    lead_id = Column(Integer, ForeignKey("leads.id"), nullable=False)
+    order_type = Column(String(50), default="OR") # OR - Standard Order
+    purchase_order_number = Column(String(100), nullable=True)
+    purchase_order_date = Column(String(20), nullable=True)
+    requested_delivery_date = Column(String(20), nullable=True)
+    payment_terms = Column(String(100), nullable=True)
+    incoterms = Column(String(100), nullable=True)
+    sales_organization = Column(String(50), default="SO01")
+    distribution_channel = Column(String(50), default="WH")
+    division = Column(String(50), default="01")
+    status = Column(String(50), default="Open") # Open, In Process, Completed, Rejected
+    
+    # Address and Contact
+    shipping_address = Column(Text, nullable=True)
+    contact_person = Column(String(150), nullable=True)
+    
+    # Financials
+    subtotal = Column(Float, default=0)
+    tax = Column(Float, default=0)
+    discount = Column(Float, default=0)
+    total = Column(Float, default=0)
+    
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+    is_active = Column(Boolean, default=True)
+    
+    items = relationship("CRMSalesOrderItem", back_populates="sales_order", cascade="all, delete-orphan")
+    quotation = relationship("CRMQuotation", foreign_keys=[quotation_id])
+    lead = relationship("CRMLead", foreign_keys=[lead_id])
+
+class CRMSalesOrderItem(Base):
+    __tablename__ = "sales_order_items"
+    id = Column(Integer, primary_key=True)
+    sales_order_id = Column(Integer, ForeignKey("sales_orders.id"))
+    material_id = Column(Integer, ForeignKey("materials.id"), nullable=True)
+    bom_id = Column(Integer, nullable=True)
+    bom_type = Column(String(20), nullable=True)
+    item_number = Column(Integer, default=10) # 10, 20, 30...
+    name = Column(String(150))
+    description = Column(Text, nullable=True)
+    quantity = Column(Integer)
+    uom = Column(String(10), default="PC")
+    price = Column(Float)
+    total = Column(Float)
+    plant = Column(String(50), default="PL01")
+    shipping_point = Column(String(50), default="SP01")
+    characteristic_selections = Column(Text, nullable=True)
+    matched_variant_code = Column(String(100), nullable=True)
+    
+    sales_order = relationship("CRMSalesOrder", back_populates="items")
+    material = relationship("Material", foreign_keys=[material_id])
 
 class CRMLeadFollowUp(Base):
     __tablename__ = "lead_follow_ups"
@@ -159,3 +220,4 @@ class CRMLeadFollowUp(Base):
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
     lead = relationship("CRMLead", back_populates="follow_ups")
+

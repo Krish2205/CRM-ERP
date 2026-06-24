@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo, useRef } from "react";
 import api from "@/shared/api/httpClient.js";
 import { formatCurrency, formatDate } from "@/shared/lib/formatters.js";
-import { showError, showMessage } from "@/shared/lib/errors.js";
+import { showError, showMessage, confirmAction } from "@/shared/lib/errors.js";
 import { downloadElementAsPdf } from "@/shared/lib/downloads.js";
 import Modal from "@/shared/ui/overlay/Modal.jsx";
 import { GridTableContainer, GridTableHeader, GridTableTh, GridTableTbody, GridTableTr, GridTableTd } from "@/shared/design/EnterpriseGrid.jsx";
@@ -9,7 +9,7 @@ import {
   Receipt, CheckCircle2, Clock, XCircle,
   AlertCircle, Eye, Download, TrendingUp,
   Building2, FileText, IndianRupee,
-  Hash, Calendar, Info, Phone, Mail, Globe
+  Hash, Calendar, Info, Phone, Mail, Globe, Trash2
 } from "lucide-react";
 
 const API = "/api";
@@ -128,6 +128,28 @@ export default function InvoicesPage() {
       if (selected?.id === id) setSelected(prev => ({ ...prev, status: "Overdue" }));
     } catch (error) {
       showError(error, "Error updating invoice");
+    }
+  };
+
+  const deleteInvoice = async (id) => {
+    const confirmed = await confirmAction(
+      "Are you sure you want to permanently delete this invoice? If it is linked to a sales order, the sales order status will revert to In Process.",
+      {
+        title: "Delete Invoice?",
+        confirmLabel: "Delete",
+        variant: "danger"
+      }
+    );
+    if (!confirmed) return;
+
+    try {
+      await api.delete(`${API}/invoices/${id}`);
+      setDetailOpen(false);
+      setSelected(null);
+      fetchAll();
+      showMessage("Invoice deleted successfully", { type: "success" });
+    } catch (error) {
+      showError(error, "Error deleting invoice");
     }
   };
 
@@ -313,6 +335,7 @@ export default function InvoicesPage() {
           onClose={() => setDetailOpen(false)}
           onMarkPaid={() => markPaid(selected.id)}
           onMarkOverdue={() => markOverdue(selected.id)}
+          onDelete={() => deleteInvoice(selected.id)}
           statusColor={statusColor}
           statusIcon={statusIcon}
           fmt={fmt}
@@ -324,7 +347,7 @@ export default function InvoicesPage() {
 }
 
 /* ── Invoice Detail Modal ─────────────────────────────── */
-function InvoiceModal({ invoice, companyProfile, onClose, onMarkPaid, onMarkOverdue, statusColor, statusIcon, fmt, fmtDate }) {
+function InvoiceModal({ invoice, companyProfile, onClose, onMarkPaid, onMarkOverdue, onDelete, statusColor, statusIcon, fmt, fmtDate }) {
   const [tab, setTab] = useState("details");
   const previewPageRef = useRef(null);
   const lead  = invoice.lead;
@@ -419,6 +442,12 @@ function InvoiceModal({ invoice, companyProfile, onClose, onMarkPaid, onMarkOver
               <AlertCircle size={14} strokeWidth={3} /> Mark Overdue
             </button>
           )}
+          <button
+            onClick={onDelete}
+            className="h-12 px-4 bg-rose-50 text-rose-600 border border-rose-200 rounded-lg text-[10px] font-black uppercase tracking-[0.2em] hover:bg-rose-100 transition-all flex items-center gap-1.5"
+          >
+            <Trash2 size={13} /> Delete
+          </button>
           <div className={`h-12 px-4 inline-flex items-center gap-1.5 rounded-lg border text-[10px] font-black uppercase tracking-[0.2em] ${statusColor(invoice.status)} bg-white shadow-sm`}>
             {statusIcon(invoice.status)}
             {invoice.status}
@@ -577,6 +606,12 @@ function InvoiceModal({ invoice, companyProfile, onClose, onMarkPaid, onMarkOver
                             <AlertCircle size={14} /> Mark Overdue
                           </button>
                         )}
+                        <button
+                          onClick={onDelete}
+                          className="w-full h-12 border border-rose-100 bg-rose-50 text-rose-600 rounded-lg text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-rose-100 transition-all"
+                        >
+                          <Trash2 size={14} /> Delete Invoice
+                        </button>
                       </div>
                     </div>
 

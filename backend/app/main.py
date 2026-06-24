@@ -52,6 +52,7 @@ from app.api.v1.endpoints.api import api_router
 from app.models import (
     Material, BOMHeader, User as ERPUser, BOMSimple,
     CRMUser, CRMCampaign, CRMLead, CRMCompanyProfile, CRMQuotation, CRMQuotationItem, CRMQuotationVersion, CRMInvoice, CRMLeadFollowUp,
+    CRMSalesOrder, CRMSalesOrderItem,
     GlobalCharacteristic, MaterialCharacteristicValue,
     SuperBOM, SuperBOMComponent
 )
@@ -430,6 +431,23 @@ def generate_crm_invoice_number(db: Session):
 
     return f"{prefix}{str(max_seq + 1).zfill(4)}"
 
+def generate_crm_sales_order_number(db: Session):
+    year = datetime.datetime.utcnow().year
+    prefix = f"SO-{year}-"
+    rows = db.query(CRMSalesOrder.sales_order_number).filter(
+        CRMSalesOrder.sales_order_number.like(f"{prefix}%")
+    ).all()
+
+    max_seq = 0
+    for (so_number,) in rows:
+        if not so_number or not str(so_number).startswith(prefix):
+            continue
+        suffix = str(so_number)[len(prefix):]
+        if suffix.isdigit():
+            max_seq = max(max_seq, int(suffix))
+
+    return f"{prefix}{str(max_seq + 1).zfill(4)}"
+
 def generate_crm_bom_number(db: Session):
     year = datetime.datetime.utcnow().year
     count = db.query(BOMHeader).count() + 1
@@ -575,6 +593,19 @@ def ensure_quotation_name_column():
             conn.execute(text("ALTER TABLE quotations ADD COLUMN name VARCHAR(150)"))
         if "name" not in version_columns:
             conn.execute(text("ALTER TABLE quotation_versions ADD COLUMN name VARCHAR(150)"))
+
+def ensure_invoice_sales_order_column():
+    inspector = inspect(erp_engine)
+    try:
+        invoice_columns = {column["name"] for column in inspector.get_columns("invoices")}
+    except Exception:
+        return
+
+    if "sales_order_id" in invoice_columns:
+        return
+
+    with erp_engine.begin() as conn:
+        conn.execute(text("ALTER TABLE invoices ADD COLUMN sales_order_id INTEGER"))
 
 def seed_existing_quotations_versions(db: Session):
     from app.models.crm import CRMQuotation, CRMQuotationVersion
@@ -1376,11 +1407,74 @@ def update_quote(
     max_v = db.query(func.max(CRMQuotationVersion.version_number)).filter(CRMQuotationVersion.quotation_id == id).scalar() or 0
     next_v = max_v + 1
     
-    # Retrieve previous version to generate changes summary
+    # Retrieve previous version to generate changes summary / comparison
     latest_v = db.query(CRMQuotationVersion).filter(
         CRMQuotationVersion.quotation_id == id,
         CRMQuotationVersion.version_number == q.version_number
     ).first()
+
+    # Determine if items/components changed
+    items_changed = False
+    if not latest_v:
+        items_changed = True
+    elif "items" in data:
+        try:
+            old_items = json.loads(latest_v.items_data) if latest_v.items_data else []
+        except:
+            old_items = []
+        
+        new_items_compare = []
+        for item in data["items"]:
+            raw_bom_id = item.get("bom_id") or item.get("bomId")
+            clean_bom_id = None
+            bom_type = None
+            if isinstance(raw_bom_id, str):
+                if str(raw_bom_id).strip() != "":
+                    if raw_bom_id.startswith("hdr_"): 
+                        clean_bom_id = int(raw_bom_id.replace("hdr_", ""))
+                        bom_type = "standard"
+                    elif raw_bom_id.startswith("smp_"): 
+                        clean_bom_id = int(raw_bom_id.replace("smp_", ""))
+                        bom_type = "hierarchical"
+                    elif raw_bom_id.startswith("sup_"):
+                        clean_bom_id = int(raw_bom_id.replace("sup_", ""))
+                        bom_type = "super"
+                    else:
+                        try: clean_bom_id = int(raw_bom_id)
+                        except: pass
+            elif isinstance(raw_bom_id, int):
+                clean_bom_id = raw_bom_id
+                bom_type = item.get("bom_type") or item.get("bomType") or "standard"
+
+            new_items_compare.append({
+                "name": item.get("name", "Unnamed Item"),
+                "description": item.get("description", ""),
+                "quantity": int(float(item.get("quantity", 1))),
+                "price": float(item.get("price", 0)),
+                "material_id": int(item["material_id"]) if (item.get("material_id") and str(item["material_id"]).strip() != "") else None,
+                "bom_id": clean_bom_id,
+                "bom_type": bom_type,
+                "characteristic_selections": item.get("characteristic_selections") or {},
+                "matched_variant_code": item.get("matched_variant_code")
+            })
+
+        if len(old_items) != len(new_items_compare):
+            items_changed = True
+        else:
+            for old_i, new_i in zip(old_items, new_items_compare):
+                old_char = old_i.get("characteristic_selections") or {}
+                new_char = new_i.get("characteristic_selections") or {}
+                if (old_i.get("name") != new_i.get("name") or
+                    old_i.get("description") != new_i.get("description") or
+                    old_i.get("quantity") != new_i.get("quantity") or
+                    old_i.get("price") != new_i.get("price") or
+                    old_i.get("material_id") != new_i.get("material_id") or
+                    old_i.get("bom_id") != new_i.get("bom_id") or
+                    old_i.get("bom_type") != new_i.get("bom_type") or
+                    old_char != new_char or
+                    old_i.get("matched_variant_code") != new_i.get("matched_variant_code")):
+                    items_changed = True
+                    break
     
     # Validate Lead ID
     lead_id_raw = data.get("leadId")
@@ -1422,19 +1516,21 @@ def update_quote(
     if "tax" in data: q.tax = float(data["tax"])
     if "discount" in data: q.discount = float(data["discount"])
     
-    # Set parent version to the new version number
-    q.version_number = next_v
-    
-    # Update quote number with new version suffix
-    if q.quote_number:
-        parts = q.quote_number.split("-")
-        if len(parts) >= 4:
-            base_number = "-".join(parts[:3])
+    target_version = q.version_number
+    if items_changed:
+        target_version = next_v
+        q.version_number = target_version
+        
+        # Update quote number with new version suffix
+        if q.quote_number:
+            parts = q.quote_number.split("-")
+            if len(parts) >= 4:
+                base_number = "-".join(parts[:3])
+            else:
+                base_number = "-".join(parts)
         else:
-            base_number = "-".join(parts)
-    else:
-        base_number = ""
-    q.quote_number = f"{base_number}-{str(next_v).zfill(2)}"
+            base_number = ""
+        q.quote_number = f"{base_number}-{str(target_version).zfill(2)}"
     
     if "items" in data:
         # Clear existing items and re-add
@@ -1486,42 +1582,7 @@ def update_quote(
         
     db.flush()  # Flush so q.items and other fields are populated
     
-    # Generate changes summary comparing with latest_v
-    changes_summary = "Updated details"
-    if latest_v:
-        # Prepare new data for comparison
-        new_data_for_compare = {
-            "status": q.status,
-            "name": q.name,
-            "reference_number": q.reference_number,
-            "shipping_address": q.shipping_address,
-            "contact_person": q.contact_person,
-            "subtotal": q.subtotal,
-            "tax": q.tax,
-            "discount": q.discount,
-            "total": q.total,
-            "valid_from": q.valid_from,
-            "valid_to": q.valid_to,
-            "notes": q.notes,
-            "items": [
-                {
-                    "name": item.name,
-                    "description": item.description,
-                    "quantity": item.quantity,
-                    "price": item.price,
-                    "total": item.total,
-                    "material_id": item.material_id,
-                    "bom_id": item.bom_id,
-                    "bom_type": item.bom_type,
-                    "characteristic_selections": json.loads(item.characteristic_selections) if item.characteristic_selections else {},
-                    "matched_variant_code": item.matched_variant_code
-                }
-                for item in q.items
-            ]
-        }
-        changes_summary = generate_changes_summary(latest_v, new_data_for_compare, db)
-
-    # Save new version record
+    # Save/update version record
     items_list = []
     for item in q.items:
         items_list.append({
@@ -1536,31 +1597,68 @@ def update_quote(
             "characteristic_selections": json.loads(item.characteristic_selections) if item.characteristic_selections else {},
             "matched_variant_code": item.matched_variant_code
         })
-        
-    new_v_record = CRMQuotationVersion(
-        quotation_id=q.id,
-        version_number=next_v,
-        version_label=f"v{next_v}",
-        status=q.status or "Draft",
-        name=q.name,
-        reference_number=q.reference_number,
-        shipping_address=q.shipping_address,
-        contact_person=q.contact_person,
-        subtotal=q.subtotal or 0,
-        tax=q.tax or 0,
-        discount=q.discount or 0,
-        total=q.total or 0,
-        valid_from=q.valid_from,
-        valid_to=q.valid_to,
-        notes=q.notes,
-        preview_meta=q.preview_meta,
-        items_data=json.dumps(items_list),
-        created_by=current_user_id,
-        changes_summary=changes_summary
-    )
-    db.add(new_v_record)
+
+    if items_changed:
+        changes_summary = "Updated details"
+        if latest_v:
+            new_data_for_compare = {
+                "status": q.status,
+                "name": q.name,
+                "reference_number": q.reference_number,
+                "shipping_address": q.shipping_address,
+                "contact_person": q.contact_person,
+                "subtotal": q.subtotal,
+                "tax": q.tax,
+                "discount": q.discount,
+                "total": q.total,
+                "valid_from": q.valid_from,
+                "valid_to": q.valid_to,
+                "notes": q.notes,
+                "items": items_list
+            }
+            changes_summary = generate_changes_summary(latest_v, new_data_for_compare, db)
+
+        new_v_record = CRMQuotationVersion(
+            quotation_id=q.id,
+            version_number=target_version,
+            version_label=f"v{target_version}",
+            status=q.status or "Draft",
+            name=q.name,
+            reference_number=q.reference_number,
+            shipping_address=q.shipping_address,
+            contact_person=q.contact_person,
+            subtotal=q.subtotal or 0,
+            tax=q.tax or 0,
+            discount=q.discount or 0,
+            total=q.total or 0,
+            valid_from=q.valid_from,
+            valid_to=q.valid_to,
+            notes=q.notes,
+            preview_meta=q.preview_meta,
+            items_data=json.dumps(items_list),
+            created_by=current_user_id,
+            changes_summary=changes_summary
+        )
+        db.add(new_v_record)
+    else:
+        if latest_v:
+            latest_v.status = q.status or "Draft"
+            latest_v.name = q.name
+            latest_v.reference_number = q.reference_number
+            latest_v.shipping_address = q.shipping_address
+            latest_v.contact_person = q.contact_person
+            latest_v.subtotal = q.subtotal or 0
+            latest_v.tax = q.tax or 0
+            latest_v.discount = q.discount or 0
+            latest_v.total = q.total or 0
+            latest_v.valid_from = q.valid_from
+            latest_v.valid_to = q.valid_to
+            latest_v.notes = q.notes
+            latest_v.preview_meta = q.preview_meta
+            latest_v.items_data = json.dumps(items_list)
+
     db.commit()
-    return {"message": "Quotation updated", "version": f"v{next_v}"}
+    return {"message": "Quotation updated", "version": f"v{q.version_number}"}
 
 @app.delete("/api/quotations/{id}")
 def delete_quotation(id: int, permanent: bool = False, db: Session = Depends(get_crm_db)):
@@ -2005,6 +2103,449 @@ def convert_to_invoice(id: int, db: Session = Depends(get_crm_db)):
 
     raise HTTPException(500, "Could not generate a unique invoice number. Please retry.")
 
+# Sales Orders
+@app.get("/api/sales-orders")
+def get_sales_orders(db: Session = Depends(get_crm_db)):
+    orders = db.query(CRMSalesOrder).order_by(CRMSalesOrder.created_at.desc()).all()
+    res = []
+    for o in orders:
+        lead = db.query(CRMLead).get(o.lead_id)
+        q = db.query(CRMQuotation).get(o.quotation_id) if o.quotation_id else None
+        res.append({
+            "id": o.id,
+            "salesOrderNumber": o.sales_order_number,
+            "quoteNumber": q.quote_number if q else None,
+            "quotationId": o.quotation_id,
+            "leadName": lead.name if lead else None,
+            "leadId": o.lead_id,
+            "orderType": o.order_type,
+            "purchaseOrderNumber": o.purchase_order_number,
+            "purchaseOrderDate": o.purchase_order_date,
+            "requestedDeliveryDate": o.requested_delivery_date,
+            "paymentTerms": o.payment_terms,
+            "incoterms": o.incoterms,
+            "salesOrganization": o.sales_organization,
+            "distributionChannel": o.distribution_channel,
+            "division": o.division,
+            "status": o.status,
+            "total": o.total,
+            "createdAt": o.created_at.isoformat()
+        })
+    return res
+
+@app.get("/api/sales-orders/{id}")
+def get_single_sales_order(id: int, request: Request, db: Session = Depends(get_crm_db)):
+    o = db.query(CRMSalesOrder).get(id)
+    if not o:
+        raise HTTPException(404, "Sales order not found")
+    lead = db.query(CRMLead).get(o.lead_id)
+    q = db.query(CRMQuotation).get(o.quotation_id) if o.quotation_id else None
+    company_profile = get_global_company_profile(db)
+    
+    return {
+        "id": o.id,
+        "salesOrderNumber": o.sales_order_number,
+        "quotationId": o.quotation_id,
+        "quoteNumber": q.quote_number if q else None,
+        "leadId": o.lead_id,
+        "leadName": lead.name if lead else None,
+        "companyProfile": {
+            "id": company_profile.id,
+            "name": company_profile.name,
+            "address": company_profile.address,
+            "phone": company_profile.phone,
+            "email": company_profile.email,
+            "website": company_profile.website,
+            "logoUrl": _to_public_asset_url(request, company_profile.logo_url),
+        } if company_profile else None,
+        "orderType": o.order_type,
+        "purchaseOrderNumber": o.purchase_order_number,
+        "purchaseOrderDate": o.purchase_order_date,
+        "requestedDeliveryDate": o.requested_delivery_date,
+        "paymentTerms": o.payment_terms,
+        "incoterms": o.incoterms,
+        "salesOrganization": o.sales_organization,
+        "distributionChannel": o.distribution_channel,
+        "division": o.division,
+        "status": o.status,
+        "shippingAddress": o.shipping_address,
+        "contactPerson": o.contact_person,
+        "subtotal": o.subtotal,
+        "tax": o.tax,
+        "discount": o.discount,
+        "total": o.total,
+        "notes": o.notes,
+        "createdAt": o.created_at.isoformat(),
+        "items": [{
+            "id": i.id,
+            "itemNumber": i.item_number,
+            "name": i.name,
+            "description": i.description,
+            "quantity": i.quantity,
+            "uom": i.uom,
+            "price": i.price,
+            "total": i.total,
+            "material_id": i.material_id,
+            "bom_id": i.bom_id,
+            "bom_type": i.bom_type,
+            "plant": i.plant,
+            "shippingPoint": i.shipping_point,
+            "characteristic_selections": json.loads(i.characteristic_selections) if i.characteristic_selections else {},
+            "matched_variant_code": i.matched_variant_code
+        } for i in o.items]
+    }
+
+@app.post("/api/sales-orders")
+def create_sales_order(data: dict = Body(...), db: Session = Depends(get_crm_db)):
+    lead_id_raw = data.get("leadId")
+    if not lead_id_raw:
+        raise HTTPException(400, "Lead is required")
+    
+    lead_id = int(lead_id_raw)
+    so = CRMSalesOrder(
+        sales_order_number=generate_crm_sales_order_number(db),
+        quotation_id=data.get("quotationId"),
+        lead_id=lead_id,
+        order_type=data.get("orderType", "OR"),
+        purchase_order_number=data.get("purchaseOrderNumber"),
+        purchase_order_date=data.get("purchaseOrderDate"),
+        requested_delivery_date=data.get("requestedDeliveryDate"),
+        payment_terms=data.get("paymentTerms"),
+        incoterms=data.get("incoterms"),
+        sales_organization=data.get("salesOrganization", "SO01"),
+        distribution_channel=data.get("distributionChannel", "WH"),
+        division=data.get("division", "01"),
+        status=data.get("status", "Open"),
+        shipping_address=data.get("shippingAddress"),
+        contact_person=data.get("contactPerson"),
+        notes=data.get("notes"),
+        subtotal=0,
+        tax=float(data.get("tax", 0)),
+        discount=float(data.get("discount", 0)),
+        total=0
+    )
+    
+    subtotal = 0
+    for idx, item in enumerate(data.get("items", [])):
+        qty = int(float(item.get("quantity", 1)))
+        price = float(item.get("price", 0))
+        lt = qty * price
+        subtotal += lt
+        
+        so.items.append(CRMSalesOrderItem(
+            item_number=(idx + 1) * 10,
+            name=item.get("name", "Unnamed Item"),
+            description=item.get("description", ""),
+            quantity=qty,
+            uom=item.get("uom", "PC"),
+            price=price,
+            total=lt,
+            material_id=item.get("material_id") or item.get("materialId"),
+            bom_id=item.get("bom_id") or item.get("bomId"),
+            bom_type=item.get("bom_type") or item.get("bomType"),
+            plant=item.get("plant", "PL01"),
+            shipping_point=item.get("shippingPoint", "SP01"),
+            characteristic_selections=json.dumps(item.get("characteristic_selections", {})) if item.get("characteristic_selections") else None,
+            matched_variant_code=item.get("matched_variant_code")
+        ))
+        
+    so.subtotal = subtotal
+    tax_amt = (subtotal * so.tax) / 100
+    so.total = subtotal + tax_amt - so.discount
+    
+    db.add(so)
+    db.commit()
+    db.refresh(so)
+    return {"message": "Sales Order created", "id": so.id, "salesOrderNumber": so.sales_order_number}
+
+@app.post("/api/quotations/{id}/convert-to-so")
+def convert_quote_to_so(id: int, db: Session = Depends(get_crm_db)):
+    q = db.query(CRMQuotation).get(id)
+    if not q:
+        raise HTTPException(404, "Quote not found")
+        
+    quote_status = str(q.status or "").strip().lower()
+    if quote_status not in {"accepted", "approved"}:
+        raise HTTPException(400, "Only accepted quotations can be converted to Sales Orders")
+        
+    existing_so = db.query(CRMSalesOrder).filter(CRMSalesOrder.quotation_id == q.id).first()
+    if existing_so:
+        return {
+            "message": "Sales Order already exists for this quotation",
+            "salesOrderNumber": existing_so.sales_order_number,
+            "salesOrderId": existing_so.id,
+            "alreadyExists": True
+        }
+        
+    # Create SO
+    so = CRMSalesOrder(
+        sales_order_number=generate_crm_sales_order_number(db),
+        quotation_id=q.id,
+        lead_id=q.lead_id,
+        order_type="OR",
+        payment_terms=q.notes or "Net 30",
+        shipping_address=q.shipping_address,
+        contact_person=q.contact_person,
+        subtotal=q.subtotal,
+        tax=q.tax,
+        discount=q.discount,
+        total=q.total,
+        status="Open",
+        notes=q.notes
+    )
+    
+    for idx, item in enumerate(q.items):
+        so.items.append(CRMSalesOrderItem(
+            item_number=(idx + 1) * 10,
+            name=item.name,
+            description=item.description,
+            quantity=item.quantity,
+            price=item.price,
+            total=item.total,
+            material_id=item.material_id,
+            bom_id=item.bom_id,
+            bom_type=item.bom_type,
+            plant="PL01",
+            shipping_point="SP01",
+            characteristic_selections=item.characteristic_selections,
+            matched_variant_code=item.matched_variant_code
+        ))
+        
+    db.add(so)
+    db.commit()
+    db.refresh(so)
+    return {
+        "message": "Converted to Sales Order",
+        "salesOrderNumber": so.sales_order_number,
+        "salesOrderId": so.id,
+        "alreadyExists": False
+    }
+
+@app.post("/api/sales-orders/{id}/convert-to-invoice")
+def convert_so_to_invoice(id: int, db: Session = Depends(get_crm_db)):
+    so = db.query(CRMSalesOrder).get(id)
+    if not so:
+        raise HTTPException(404, "Sales Order not found")
+        
+    existing_invoice = db.query(CRMInvoice).filter(CRMInvoice.sales_order_id == so.id).first()
+    if existing_invoice:
+        return {
+            "message": "Invoice already exists for this Sales Order",
+            "invoiceNumber": existing_invoice.invoice_number,
+            "invoiceId": existing_invoice.id,
+            "alreadyExists": True
+        }
+        
+    for _ in range(3):
+        inv = CRMInvoice(
+            invoice_number=generate_crm_invoice_number(db),
+            sales_order_id=so.id,
+            quotation_id=so.quotation_id,
+            total=so.total,
+            status="Pending"
+        )
+        db.add(inv)
+        try:
+            db.commit()
+            db.refresh(inv)
+            
+            # Update SO status
+            so.status = "Completed"
+            db.commit()
+            
+            return {
+                "message": "Converted to invoice",
+                "invoiceNumber": inv.invoice_number,
+                "invoiceId": inv.id,
+                "alreadyExists": False
+            }
+        except IntegrityError:
+            db.rollback()
+            continue
+            
+    raise HTTPException(500, "Could not generate a unique invoice number. Please retry.")
+
+@app.patch("/api/sales-orders/{id}/status")
+def update_sales_order_status(id: int, data: dict = Body(...), db: Session = Depends(get_crm_db)):
+    so = db.query(CRMSalesOrder).get(id)
+    if not so:
+        raise HTTPException(404, "Sales order not found")
+    if "status" in data:
+        so.status = data["status"]
+        db.commit()
+    return {"message": "Status updated"}
+
+@app.patch("/api/sales-orders/{id}")
+def update_sales_order(id: int, data: dict = Body(...), db: Session = Depends(get_crm_db)):
+    so = db.query(CRMSalesOrder).get(id)
+    if not so:
+        raise HTTPException(404, "Sales order not found")
+    
+    if "orderType" in data:
+        so.order_type = data["orderType"]
+    if "requestedDeliveryDate" in data:
+        so.requested_delivery_date = data["requestedDeliveryDate"]
+    if "tax" in data:
+        so.tax = float(data["tax"])
+    if "discount" in data:
+        so.discount = float(data["discount"])
+    
+    if "items" in data:
+        for item_data in data["items"]:
+            item_id = item_data.get("id")
+            new_qty = item_data.get("quantity")
+            if item_id is not None and new_qty is not None:
+                # Find the line item
+                for item in so.items:
+                    if item.id == item_id:
+                        item.quantity = int(new_qty)
+                        item.total = item.quantity * item.price
+                        break
+                        
+    # Recalculate totals
+    subtotal = sum(item.total for item in so.items)
+    so.subtotal = subtotal
+    tax_amt = (subtotal * so.tax) / 100
+    so.total = subtotal + tax_amt - so.discount
+        
+    db.commit()
+    db.refresh(so)
+    return {"message": "Sales order updated successfully"}
+
+@app.delete("/api/sales-orders/{id}")
+def delete_sales_order(id: int, db: Session = Depends(get_crm_db)):
+    so = db.query(CRMSalesOrder).get(id)
+    if not so:
+        raise HTTPException(404, "Sales Order not found")
+    
+    linked_invoice = db.query(CRMInvoice).filter(CRMInvoice.sales_order_id == so.id).first()
+    if linked_invoice:
+        raise HTTPException(409, f"Delete blocked: this Sales Order is linked to invoice '{linked_invoice.invoice_number}'.")
+        
+    db.delete(so)
+    db.commit()
+    return {"message": "Sales Order deleted"}
+
+@app.get("/api/sales-orders/{id}/pdf")
+def get_sales_order_pdf(id: int, db: Session = Depends(get_crm_db)):
+    so = db.query(CRMSalesOrder).get(id)
+    if not so:
+        raise HTTPException(404, "Sales Order not found")
+    lead = db.query(CRMLead).get(so.lead_id)
+    company_profile = get_global_company_profile(db)
+    
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=A4, topMargin=0.5*inch, bottomMargin=0.5*inch, leftMargin=0.75*inch, rightMargin=0.75*inch)
+    elements = []
+    styles = getSampleStyleSheet()
+    
+    title_style = ParagraphStyle('Title', parent=styles['Heading1'], fontSize=22, textColor=colors.HexColor('#0f172a'), spaceAfter=20)
+    header_style = ParagraphStyle('Header', parent=styles['Heading2'], fontSize=12, textColor=colors.HexColor('#334155'), spaceAfter=10)
+    
+    company_name = company_profile.name if company_profile else "YOUR COMPANY NAME"
+    company_address = company_profile.address if company_profile and company_profile.address else "123 Business Street, City, State 12345"
+    company_contact = " | ".join([v for v in [
+        company_profile.phone if company_profile else None,
+        company_profile.email if company_profile else None,
+        company_profile.website if company_profile else None
+    ] if v])
+
+    elements.append(Paragraph("SAP STANDARD SALES ORDER", title_style))
+    logo_img = build_logo_image(company_profile.logo_url if company_profile else None)
+    header_text = [
+        Paragraph(xml_escape(str(company_name)), styles['Heading3']),
+        Paragraph(xml_escape(str(company_address)), styles['Normal']),
+    ]
+    if company_contact:
+        header_text.append(Paragraph(xml_escape(str(company_contact)), styles['Normal']))
+
+    if logo_img:
+        header_table = Table([[header_text, logo_img]], colWidths=[(A4[0] - 1.5 * inch) - 1.2 * inch, 1.2 * inch])
+        header_table.setStyle(TableStyle([
+            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+            ('LEFTPADDING', (0, 0), (-1, -1), 0),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+            ('ALIGN', (1, 0), (1, 0), 'RIGHT'),
+        ]))
+        elements.append(header_table)
+    else:
+        elements.extend(header_text)
+    elements.append(Spacer(1, 0.3*inch))
+    
+    # Grid Table for SAP Header Fields
+    col_w = (A4[0] - 1.5*inch) / 2
+    header_data_left = [
+        [Paragraph("<b>Sold-to Party:</b>", styles['Normal']), Paragraph(xml_escape(str(lead.name if lead else "")), styles['Normal'])],
+        [Paragraph("<b>Ship-to Party:</b>", styles['Normal']), Paragraph(xml_escape(str(so.shipping_address or (lead.company_address if lead else ""))), styles['Normal'])],
+        [Paragraph("<b>Sales Organization:</b>", styles['Normal']), Paragraph(so.sales_organization, styles['Normal'])],
+        [Paragraph("<b>Distribution Channel:</b>", styles['Normal']), Paragraph(so.distribution_channel, styles['Normal'])],
+        [Paragraph("<b>Division:</b>", styles['Normal']), Paragraph(so.division, styles['Normal'])],
+    ]
+    header_data_right = [
+        [Paragraph("<b>Sales Order #:</b>", styles['Normal']), Paragraph(so.sales_order_number, styles['Normal'])],
+        [Paragraph("<b>Document Date:</b>", styles['Normal']), Paragraph(so.created_at.strftime('%B %d, %Y'), styles['Normal'])],
+        [Paragraph("<b>Order Type:</b>", styles['Normal']), Paragraph(f"{so.order_type} (Standard Order)", styles['Normal'])],
+        [Paragraph("<b>PO Number / Date:</b>", styles['Normal']), Paragraph(f"{so.purchase_order_number or '-'} / {so.purchase_order_date or '-'}", styles['Normal'])],
+        [Paragraph("<b>Requested Delivery Date:</b>", styles['Normal']), Paragraph(so.requested_delivery_date or "-", styles['Normal'])],
+        [Paragraph("<b>Payment Terms:</b>", styles['Normal']), Paragraph(so.payment_terms or "-", styles['Normal'])],
+    ]
+    
+    left_table = Table(header_data_left, colWidths=[1.5*inch, col_w - 1.5*inch])
+    left_table.setStyle(TableStyle([('VALIGN', (0,0), (-1,-1), 'TOP'), ('LEFTPADDING', (0,0), (-1,-1), 0)]))
+    
+    right_table = Table(header_data_right, colWidths=[1.8*inch, col_w - 1.8*inch])
+    right_table.setStyle(TableStyle([('VALIGN', (0,0), (-1,-1), 'TOP'), ('LEFTPADDING', (0,0), (-1,-1), 0)]))
+    
+    top_table = Table([[left_table, right_table]], colWidths=[col_w, col_w])
+    top_table.setStyle(TableStyle([('VALIGN', (0,0), (-1,-1), 'TOP'), ('LEFTPADDING', (0,0), (-1,-1), 0), ('RIGHTPADDING', (0,0), (-1,-1), 0)]))
+    elements.append(top_table)
+    elements.append(Spacer(1, 0.4*inch))
+    
+    # Item Overview Table
+    table_data = [["Item", "Description", "Order Qty", "UoM", "Net Price", "Plant", "Ship Pt", "Net Value"]]
+    for item in so.items:
+        desc = f"{item.name}\n{item.description or ''}".strip()
+        table_data.append([
+            str(item.item_number),
+            Paragraph(desc, styles['Normal']),
+            str(item.quantity),
+            item.uom or "PC",
+            f"{item.price:,.2f}",
+            item.plant or "PL01",
+            item.shipping_point or "SP01",
+            f"{item.total:,.2f}"
+        ])
+        
+    for _ in range(2): table_data.append(["", "", "", "", "", "", "", ""])
+    table_data.append(["", "", "", "", "", "", "Subtotal:", f"{so.subtotal:,.2f}"])
+    tax_amt = (so.subtotal * so.tax) / 100
+    table_data.append(["", "", "", "", "", "", f"Tax ({so.tax}%):", f"{tax_amt:,.2f}"])
+    table_data.append(["", "", "", "", "", "", "Net Value:", f"{so.total:,.2f}"])
+    
+    item_table = Table(table_data, colWidths=[0.4*inch, 2.0*inch, 0.7*inch, 0.4*inch, 0.9*inch, 0.7*inch, 0.9*inch, 1.2*inch], repeatRows=1)
+    item_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#334155')),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+        ('ALIGN', (0, 0), (-1, 0), 'CENTER'),
+        ('GRID', (0, 0), (-1, -4), 0.5, colors.HexColor('#cbd5e1')),
+        ('ALIGN', (2, 0), (2, -1), 'RIGHT'),
+        ('ALIGN', (4, 0), (4, -1), 'RIGHT'),
+        ('ALIGN', (7, 0), (7, -1), 'RIGHT'),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('FONTNAME', (6, -3), (-1, -1), 'Helvetica-Bold'),
+    ]))
+    elements.append(item_table)
+    
+    if so.notes:
+        elements.append(Spacer(1, 0.4*inch))
+        elements.append(Paragraph("TERMS & CONDITIONS / NOTES", header_style))
+        elements.append(Paragraph(xml_escape(str(so.notes)), styles['Normal']))
+        
+    doc.build(elements)
+    pdf_out = buffer.getvalue()
+    buffer.close()
+    return StreamingResponse(BytesIO(pdf_out), media_type="application/pdf", headers={"Content-Disposition": f"attachment; filename=SalesOrder_{so.sales_order_number}.pdf"})
+
 # Invoices
 @app.get("/api/invoices")
 def get_invoices(db: Session = Depends(get_crm_db)):
@@ -2029,6 +2570,22 @@ def update_invoice_status(id: int, data: dict = Body(...), db: Session = Depends
         inv.status = data["status"]
         db.commit()
     return {"message": "Status updated"}
+
+@app.delete("/api/invoices/{id}")
+def delete_invoice(id: int, db: Session = Depends(get_crm_db)):
+    inv = db.query(CRMInvoice).get(id)
+    if not inv:
+        raise HTTPException(404, "Invoice not found")
+    
+    # Revert sales order status if applicable
+    if inv.sales_order_id:
+        so = db.query(CRMSalesOrder).get(inv.sales_order_id)
+        if so:
+            so.status = "In Process"
+            
+    db.delete(inv)
+    db.commit()
+    return {"message": "Invoice deleted"}
 
 @app.get("/api/invoices/{id}/pdf")
 def get_invoice_pdf(id: int, db: Session = Depends(get_crm_db)):
@@ -3024,6 +3581,7 @@ def startup():
     ensure_quotation_preview_meta_column()
     ensure_quotation_version_columns()
     ensure_quotation_name_column()
+    ensure_invoice_sales_order_column()
     print("[SUCCESS] Integrated database tables ready!")
     
     # 2. Setup Default Users (ERP)

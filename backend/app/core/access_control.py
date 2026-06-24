@@ -217,6 +217,7 @@ def route_permission_from_request(path: str, method: str) -> Optional[str]:
         ("/api/campaigns", "campaigns"),
         ("/api/leads", "leads"),
         ("/api/quotations", "quotations"),
+        ("/api/sales-orders", "quotations"),
         ("/api/invoices", "invoices"),
         ("/api/materials", "materials"),
         ("/api/boms", "bom"),

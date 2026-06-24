@@ -2,7 +2,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { 
   LayoutDashboard, Users, Megaphone, FileText, Receipt,
   Package, Layers,
-  LogOut, ChevronLeft, ChevronRight, Sliders, Shield
+  LogOut, ChevronLeft, ChevronRight, Sliders, Shield, ShoppingCart
 } from 'lucide-react';
 import { useState } from 'react';
 import { preloadRoute } from '@/app/router/routePreloaders.js';
@@ -23,6 +23,7 @@ export default function Sidebar() {
     { to: "/campaigns", label: "Campaigns", icon: Megaphone, permission: "campaigns:read" },
     { to: "/leads", label: "Leads", icon: Users, permission: "leads:read" },
     { to: "/quotations", label: "Quotations", icon: FileText, permission: "quotations:read" },
+    { to: "/sales-orders", label: "Sales Orders", icon: ShoppingCart, permission: "quotations:read" },
     { to: "/invoices", label: "Invoices", icon: Receipt, permission: "invoices:read" },
     
     // BOM/ERP Section
