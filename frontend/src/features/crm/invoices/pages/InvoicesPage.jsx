@@ -420,34 +420,6 @@ function InvoiceModal({ invoice, companyProfile, onClose, onMarkPaid, onMarkOver
       contentClassName="bg-slate-50/70"
       actions={
         <div className="flex gap-2">
-          <button
-            onClick={handleDownloadPreview}
-            className="h-12 px-5 bg-white border border-slate-200 rounded-lg text-[10px] font-black uppercase tracking-[0.2em] text-indigo-600 hover:bg-indigo-50 transition-all flex items-center gap-2 shadow-sm"
-          >
-            <Download size={14} strokeWidth={2.5} />
-          </button>
-          {invoice.status !== "Paid" && (
-            <button
-              onClick={onMarkPaid}
-              className="h-12 px-6 bg-emerald-600 text-white rounded-lg text-[10px] font-black uppercase tracking-[0.2em] shadow-md shadow-emerald-200 hover:bg-emerald-700 transition-all flex items-center gap-2"
-            >
-              <CheckCircle2 size={14} strokeWidth={3} /> Mark Paid
-            </button>
-          )}
-          {invoice.status === "Pending" && (
-            <button
-              onClick={onMarkOverdue}
-              className="h-12 px-6 bg-white border border-red-100 rounded-lg text-[10px] font-black uppercase tracking-[0.2em] text-red-500 hover:bg-red-50 transition-all flex items-center gap-2 shadow-sm"
-            >
-              <AlertCircle size={14} strokeWidth={3} /> Mark Overdue
-            </button>
-          )}
-          <button
-            onClick={onDelete}
-            className="h-12 px-4 bg-rose-50 text-rose-600 border border-rose-200 rounded-lg text-[10px] font-black uppercase tracking-[0.2em] hover:bg-rose-100 transition-all flex items-center gap-1.5"
-          >
-            <Trash2 size={13} /> Delete
-          </button>
           <div className={`h-12 px-4 inline-flex items-center gap-1.5 rounded-lg border text-[10px] font-black uppercase tracking-[0.2em] ${statusColor(invoice.status)} bg-white shadow-sm`}>
             {statusIcon(invoice.status)}
             {invoice.status}
