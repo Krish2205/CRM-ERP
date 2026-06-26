@@ -85,11 +85,11 @@ export default function MaterialMasterPage() {
   };
 
   return (
-    <div className="page-shell text-slate-900 font-sans antialiased p-6">
-      <div className="max-w-[1680px] mx-auto">
+    <div className="flex-1 min-h-0 flex flex-col text-slate-900 font-sans antialiased">
+      <div className="max-w-[1680px] mx-auto w-full flex-1 flex flex-col min-h-0">
         
         {/* Condensed Header */}
-        <div className="flex items-center justify-between mb-8 border-b border-slate-100 pb-6">
+        <div className="flex items-center justify-between mb-8 border-b border-slate-100 pb-6 shrink-0">
           <div className="flex items-center gap-4">
             <div className="w-10 h-10 bg-slate-900 rounded-xl flex items-center justify-center text-white shadow-lg shadow-slate-200">
                <Package size={20} />
@@ -121,7 +121,7 @@ export default function MaterialMasterPage() {
         </div>
 
         {/* Tailored Analytics Bar */}
-        <div className="grid grid-cols-4 gap-6 mb-10">
+        <div className="grid grid-cols-4 gap-6 mb-10 shrink-0">
           <AccentStatCard label="Total Registry" value={materials.filter(m => m.is_active).length} sub="Active" icon={<Package className="text-slate-500" size={16}/>} accent="slate" />
           <AccentStatCard label="Raw Materials" value={materials.filter(m => m.is_active && m.material_type === 'RM').length} sub="Input" icon={<Zap className="text-amber-500" size={16}/>} accent="amber" />
           <AccentStatCard label="Semi-Finished" value={materials.filter(m => m.is_active && m.material_type === 'SF').length} sub="Assembly" icon={<Layers className="text-indigo-500" size={16}/>} accent="indigo" />
@@ -129,8 +129,8 @@ export default function MaterialMasterPage() {
         </div>
 
         {/* Sophisticated Data View */}
-        <div className="bg-white border border-slate-200 rounded-lg shadow-[0_4px_20px_rgba(0,0,0,0.02)] overflow-hidden">
-          <div className="bg-slate-50/50 border-b border-slate-100 px-6 py-4 flex items-center justify-between">
+        <div className="bg-white border border-slate-200 rounded-lg shadow-[0_4px_20px_rgba(0,0,0,0.02)] overflow-hidden flex-1 min-h-0 flex flex-col">
+          <div className="bg-slate-50/50 border-b border-slate-100 px-6 py-4 flex items-center justify-between shrink-0">
             <div className="flex bg-white p-1 rounded-xl border border-slate-200 shadow-sm gap-1">
               {[
                 { id: 'ALL', label: 'All records', color: 'slate' },
@@ -156,9 +156,10 @@ export default function MaterialMasterPage() {
             </div>
           </div>
 
-          <GridTableContainer>
-            <GridTableHeader>
-              <GridTableTh className="w-[12%]">Material Code</GridTableTh>
+          <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+            <GridTableContainer className="border-0">
+              <GridTableHeader>
+                <GridTableTh className="w-[12%]">Material Code</GridTableTh>
               <GridTableTh className="w-[30%]">Nomenclature</GridTableTh>
               <GridTableTh className="w-[10%] text-center">Type</GridTableTh>
               <GridTableTh className="w-[12%] text-right">Standard Value</GridTableTh>
@@ -265,6 +266,7 @@ export default function MaterialMasterPage() {
               )}
             </GridTableTbody>
           </GridTableContainer>
+          </div>
         </div>
       </div>
 

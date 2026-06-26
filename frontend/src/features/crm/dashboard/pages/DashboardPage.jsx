@@ -117,7 +117,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4">
+    <div className="h-full bg-slate-50 p-4">
       <div className="max-w-7xl mx-auto space-y-6">
 
         {/* ── Page Header ── */}
@@ -382,8 +382,6 @@ export default function DashboardPage() {
               />
             </div>
           </div>
-        </div>
-
         </div>
 
         {/* ── Upcoming Tasks Row ── */}

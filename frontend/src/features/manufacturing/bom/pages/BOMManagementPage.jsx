@@ -314,7 +314,7 @@ export default function BOMManagementPage() {
   );
 
   return (
-    <div className="page-shell text-slate-900 font-sans antialiased p-6">
+    <div className="flex-1 min-h-0 flex flex-col text-slate-900 font-sans antialiased">
       
       {/* Full Screen BOM View - Kept for functionality but updated styles */}
       {showFullScreen && selectedBOM && bomTree && (
@@ -405,9 +405,9 @@ export default function BOMManagementPage() {
         </div>
       )}
 
-      <div className="max-w-[1680px] mx-auto">
+      <div className="max-w-[1680px] mx-auto w-full flex-1 flex flex-col min-h-0">
         {/* Condensed Header */}
-        <div className="flex items-center justify-between mb-8 border-b border-slate-100 pb-6">
+        <div className="flex items-center justify-between mb-8 border-b border-slate-100 pb-6 shrink-0">
           <div className="flex items-center gap-4">
             <div className="w-10 h-10 bg-slate-900 rounded-xl flex items-center justify-center text-white shadow-lg shadow-slate-200">
                <Layers size={20} />
@@ -439,7 +439,7 @@ export default function BOMManagementPage() {
         </div>
 
         {/* Tailored Analytics Bar */}
-        <div className="grid grid-cols-4 gap-6 mb-10">
+        <div className="grid grid-cols-4 gap-6 mb-10 shrink-0">
           <AccentStatCard label="Total BOM Registry" value={boms.length} sub="Configs" icon={<Layers className="text-slate-500" size={16}/>} accent="slate" />
           <AccentStatCard label="Configurable FG" value={new Set(boms.map(b => b.finished_good_id)).size} sub="Products" icon={<Package className="text-indigo-500" size={16}/>} accent="indigo" />
           <AccentStatCard label="Registry Density" value={boms.filter(b => b.finished_good_characteristic_class_code).length} sub="Classified" icon={<AlertCircle className="text-amber-500" size={16}/>} accent="amber" />
@@ -447,8 +447,8 @@ export default function BOMManagementPage() {
         </div>
 
         {/* Sophisticated Data View */}
-        <div className="bg-white border border-slate-200 rounded-lg shadow-[0_4px_20px_rgba(0,0,0,0.02)] overflow-hidden">
-          <div className="bg-slate-50/50 border-b border-slate-100 px-6 py-4 flex items-center justify-between">
+        <div className="bg-white border border-slate-200 rounded-lg shadow-[0_4px_20px_rgba(0,0,0,0.02)] overflow-hidden flex-1 min-h-0 flex flex-col">
+          <div className="bg-slate-50/50 border-b border-slate-100 px-6 py-4 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-2">
                <span className="text-[10px] font-black text-slate-800 uppercase tracking-[0.2em]">Assembly Matrix</span>
                <div className="h-1 w-1 bg-slate-300 rounded-full" />
@@ -456,8 +456,9 @@ export default function BOMManagementPage() {
             </div>
           </div>
 
-          <GridTableContainer>
-            <GridTableHeader>
+          <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+            <GridTableContainer className="border-0">
+              <GridTableHeader>
               <GridTableTh className="w-[30%]">BOM Nomenclature</GridTableTh>
               <GridTableTh className="w-[15%]">Output Code</GridTableTh>
               <GridTableTh className="w-[30%]">Finished Good</GridTableTh>
@@ -538,6 +539,7 @@ export default function BOMManagementPage() {
               )}
             </GridTableTbody>
           </GridTableContainer>
+          </div>
         </div>
       </div>
 

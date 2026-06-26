@@ -311,11 +311,11 @@ export default function CampaignsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4">
-      <div className="max-w-7xl mx-auto">
+    <div className="h-full bg-slate-50 p-4 flex flex-col">
+      <div className="max-w-7xl mx-auto w-full flex-1 flex flex-col min-h-0">
 
         {/* ================= HEADER ================= */}
-        <div className="mb-6">
+        <div className="shrink-0 mb-6">
           <div className="flex justify-between items-start mb-4">
             <div>
               <h1 className="text-2xl font-bold text-slate-900 tracking-tight mb-0.5">
@@ -344,7 +344,7 @@ export default function CampaignsPage() {
           </div>
 
           {/* ================= ANALYTICS CARDS ================= */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+          <div className="shrink-0 grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
             <SimpleStatCard
               icon={<Target className="text-blue-600" />}
               label="Total Campaigns"
@@ -377,7 +377,7 @@ export default function CampaignsPage() {
           </div>
 
           {/* ================= FILTERS & CONTROLS ================= */}
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+          <div className="shrink-0 bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-6">
             <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
               {/* Search */}
               <div className="md:col-span-2">
@@ -432,7 +432,8 @@ export default function CampaignsPage() {
         </div>
 
         {/* ================= CAMPAIGNS TABLE ================= */}
-        <GridTableContainer>
+        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar flex flex-col bg-white rounded-xl border border-slate-200">
+          <GridTableContainer className="border-0">
           <GridTableHeader>
             <GridTableTh>Campaign</GridTableTh>
             <GridTableTh>Owner</GridTableTh>
@@ -588,7 +589,8 @@ export default function CampaignsPage() {
               })
             )}
           </GridTableTbody>
-        </GridTableContainer>
+          </GridTableContainer>
+        </div>
       </div>
 
       {/* ================= CAMPAIGN MODAL ================= */}

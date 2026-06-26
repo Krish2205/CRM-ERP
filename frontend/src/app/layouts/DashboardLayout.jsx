@@ -6,8 +6,8 @@ export default function DashboardLayout() {
     <div className="flex h-screen bg-slate-50 overflow-hidden">
       <Sidebar />
 
-      <main className="flex-1 overflow-y-auto">
-        <div className="min-h-full p-4 md:p-6">
+      <main className="flex-1 overflow-hidden flex flex-col">
+        <div className="flex-1 p-4 md:p-6 flex flex-col min-h-0">
           <Outlet />
         </div>
       </main>

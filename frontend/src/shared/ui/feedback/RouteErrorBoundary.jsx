@@ -76,6 +76,6 @@ export default class RouteErrorBoundary extends React.Component {
       );
     }
 
-    return <div key={this.state.retryKey}>{this.props.children}</div>;
+    return <React.Fragment key={this.state.retryKey}>{this.props.children}</React.Fragment>;
   }
 }

@@ -158,10 +158,10 @@ export default function SalesOrdersPage() {
   }[s] || <Info size={11} strokeWidth={2.5} />);
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4">
-      <div className="max-w-7xl mx-auto">
+    <div className="h-full bg-slate-50 p-4 flex flex-col">
+      <div className="max-w-7xl mx-auto w-full flex-1 flex flex-col min-h-0">
         {/* Header */}
-        <div className="mb-8">
+        <div className="shrink-0 mb-8">
           <div className="mb-6">
             <h1 className="text-2xl font-bold text-slate-900 tracking-tight mb-0.5">Sales Orders</h1>
             <p className="text-slate-500 text-sm">Standard document registry, shipping parameters, and commercial fulfillment</p>
@@ -214,7 +214,8 @@ export default function SalesOrdersPage() {
         </div>
 
         {/* Table */}
-        <GridTableContainer>
+        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar flex flex-col bg-white rounded-xl border border-slate-200">
+          <GridTableContainer className="border-0">
           <GridTableHeader>
             <GridTableTh>Sales Order #</GridTableTh>
             <GridTableTh>Lead / Customer</GridTableTh>
@@ -290,9 +291,13 @@ export default function SalesOrdersPage() {
             {Array.from({ length: totalPages }, (_, i) => (
               <button key={i} onClick={() => setCurrentPage(i + 1)} className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${currentPage === i + 1 ? 'bg-indigo-600 text-white' : 'border border-slate-200 bg-white hover:bg-slate-50'}`}>{i + 1}</button>
             ))}
-            <button onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages} className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs bg-white hover:bg-slate-50 disabled:opacity-50">Next</button>
-          </div>
-        )}
+              <button onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}
+                className="px-4 py-2 rounded-lg text-sm font-semibold border border-slate-200 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                Next
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Sales Order Detail Modal */}

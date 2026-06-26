@@ -329,9 +329,9 @@ export default function QuotationsPage() {
 
   /* ─── RENDER ─────────────────────────────────────────────── */
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* ── STICKY TOP BAR ────────────────────────────────────── */}
-      <div className="sticky top-0 z-30 bg-slate-50/95 backdrop-blur-md px-6 pt-5 pb-4 border-b border-slate-200">
+    <div className="h-full bg-slate-50 flex flex-col">
+      {/* ── TOP BAR ────────────────────────────────────── */}
+      <div className="shrink-0 bg-slate-50/95 px-6 pt-5 pb-4 border-b border-slate-200 z-10">
         <div className="max-w-[1600px] mx-auto">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
             <div>
@@ -373,9 +373,9 @@ export default function QuotationsPage() {
         </div>
       </div>
 
-      <div className="max-w-[1600px] mx-auto p-6 space-y-6 pt-2">
+      <div className="max-w-[1600px] w-full mx-auto p-6 space-y-6 pt-4 flex-1 flex flex-col min-h-0">
         {/* ── FILTERS ────────────────────────────────────────── */}
-        <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-3 grid grid-cols-1 md:grid-cols-6 gap-2">
+        <div className="shrink-0 bg-white rounded-lg shadow-sm border border-slate-200 p-3 grid grid-cols-1 md:grid-cols-6 gap-2">
           <div className="md:col-span-2">
             <input
               type="text" placeholder="Filter by quote # or lead..."
@@ -406,7 +406,7 @@ export default function QuotationsPage() {
         </div>
 
         {selectedQuotes.length > 0 && (
-          <div className="mt-4 flex flex-wrap items-center gap-3 p-3 bg-indigo-50 rounded-lg border border-indigo-100">
+          <div className="shrink-0 flex flex-wrap items-center gap-3 p-3 bg-indigo-50 rounded-lg border border-indigo-100">
             <span className="text-sm font-semibold text-indigo-900">{selectedQuotes.length} selected</span>
             <button onClick={() => bulkUpdateStatus("Sent")} className="text-sm px-3 py-1.5 bg-white border border-indigo-200 rounded-lg hover:bg-indigo-50 transition-colors font-medium">Mark as Sent</button>
             <button onClick={() => bulkUpdateStatus("Accepted")} className="text-sm px-3 py-1.5 bg-white border border-emerald-200 text-emerald-700 rounded-lg hover:bg-emerald-50 transition-colors font-medium">Mark as Accepted</button>
@@ -416,7 +416,8 @@ export default function QuotationsPage() {
         )}
 
         {/* ── TABLE ──────────────────────────────────────────── */}
-        <GridTableContainer>
+        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar flex flex-col bg-white rounded-xl border border-slate-200">
+          <GridTableContainer className="border-0">
           <GridTableHeader>
             <GridTableTh className="w-10">
               <input type="checkbox"
@@ -545,7 +546,7 @@ export default function QuotationsPage() {
 
         {/* ── PAGINATION ─────────────────────────────────────── */}
         {totalPages > 1 && (
-          <div className="flex justify-center gap-2 mt-6">
+          <div className="flex justify-center gap-2 p-4 border-t border-slate-200 bg-white shrink-0">
             <PagBtn onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>Previous</PagBtn>
             {Array.from({ length: totalPages }, (_, i) => (
               <PagBtn key={i} onClick={() => setCurrentPage(i + 1)} active={currentPage === i + 1}>{i + 1}</PagBtn>
@@ -553,6 +554,7 @@ export default function QuotationsPage() {
             <PagBtn onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>Next</PagBtn>
           </div>
         )}
+        </div>
       </div>
 
       {/* ── CREATE MODAL ──────────────────────────────────────── */}

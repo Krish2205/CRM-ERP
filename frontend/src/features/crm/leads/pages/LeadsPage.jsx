@@ -315,11 +315,11 @@ export default function LeadsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4">
-      <div className="max-w-7xl mx-auto">
+    <div className="h-full bg-slate-50 p-4 flex flex-col">
+      <div className="max-w-7xl mx-auto w-full flex-1 flex flex-col min-h-0">
 
         {/* ================= HEADER ================= */}
-        <div className="mb-8">
+        <div className="shrink-0 mb-8">
           <div className="flex justify-between items-start mb-6">
             <div>
               <h1 className="text-2xl font-bold text-slate-900 mb-0.5 tracking-tight">
@@ -342,7 +342,7 @@ export default function LeadsPage() {
           </div>
 
           {/* ================= ANALYTICS CARDS ================= */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+          <div className="shrink-0 grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
             <SimpleStatCard
               icon={<Users className="text-purple-600" />}
               label="Total Leads"
@@ -374,7 +374,7 @@ export default function LeadsPage() {
           </div>
 
           {/* ================= FILTERS & CONTROLS ================= */}
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+          <div className="shrink-0 bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-6">
             <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
               {/* Search */}
               <div className="md:col-span-2">
@@ -457,8 +457,8 @@ export default function LeadsPage() {
         </div>
 
         {/* ================= LEADS TABLE ================= */}
-        {/* ================= LEADS TABLE ================= */}
-        <GridTableContainer>
+        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar flex flex-col bg-white rounded-xl border border-slate-200">
+          <GridTableContainer className="border-0">
           <GridTableHeader>
             <GridTableTh>Lead Info</GridTableTh>
             <GridTableTh>Company</GridTableTh>
@@ -584,6 +584,7 @@ export default function LeadsPage() {
             </button>
           </div>
         )}
+        </div>
       </div>
 
       {/* ================= ADD LEAD MODAL ================= */}

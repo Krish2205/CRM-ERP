@@ -189,11 +189,11 @@ export default function InvoicesPage() {
 
   /* ─── Render ─────────────────────────────────────── */
   return (
-    <div className="min-h-screen bg-slate-50 p-4">
-      <div className="max-w-7xl mx-auto">
+    <div className="h-full bg-slate-50 p-4 flex flex-col">
+      <div className="max-w-7xl mx-auto w-full flex-1 flex flex-col min-h-0">
 
         {/* Header */}
-        <div className="mb-8">
+        <div className="shrink-0 mb-8">
           <div className="mb-6">
             <h1 className="text-2xl font-bold text-slate-900 tracking-tight mb-0.5">Invoices</h1>
             <p className="text-slate-500 text-sm">Track payments and manage all converted quotations</p>
@@ -245,7 +245,8 @@ export default function InvoicesPage() {
         </div>
 
         {/* Table */}
-        <GridTableContainer>
+        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar flex flex-col bg-white rounded-xl border border-slate-200">
+          <GridTableContainer className="border-0">
           <GridTableHeader>
             <GridTableTh>Invoice #</GridTableTh>
             <GridTableTh>Lead / Client</GridTableTh>
@@ -313,11 +314,12 @@ export default function InvoicesPage() {
               );
             })}
           </GridTableTbody>
-        </GridTableContainer>
+          </GridTableContainer>
+        </div>
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="flex justify-center gap-2 mt-6">
+          <div className="flex justify-center gap-2 mt-6 shrink-0">
             <PagBtn onClick={() => setCurrentPage(p => Math.max(1, p-1))} disabled={currentPage === 1}>Previous</PagBtn>
             {Array.from({ length: totalPages }, (_, i) => (
               <PagBtn key={i} onClick={() => setCurrentPage(i+1)} active={currentPage === i+1}>{i+1}</PagBtn>
