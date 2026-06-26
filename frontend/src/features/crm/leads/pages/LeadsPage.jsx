@@ -1008,13 +1008,15 @@ function LeadDetailModal({
                               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs outline-none bg-white focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
                             />
                           </div>
-                          <div>
-                            <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Next Follow-up Date (Optional)</label>
+                          <div className="bg-purple-50/50 p-2 rounded-lg border border-purple-100">
+                            <label className="flex items-center gap-1.5 text-[10px] font-black text-purple-600 uppercase tracking-widest mb-1.5">
+                              <Calendar size={12} /> Set Next Task Reminder
+                            </label>
                             <input
                               type="datetime-local"
                               value={newFollowUp.nextFollowUpDate}
                               onChange={(e) => setNewFollowUp({ ...newFollowUp, nextFollowUpDate: e.target.value })}
-                              className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs outline-none bg-white focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                              className="w-full border border-purple-200 rounded-lg px-3 py-2 text-xs outline-none bg-white focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all shadow-sm"
                             />
                           </div>
                         </div>

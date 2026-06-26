@@ -6,7 +6,7 @@ import {
   Users, Megaphone, FileText, Receipt,
   TrendingUp, TrendingDown, Plus,
   ArrowRight, CheckCircle2, Clock,
-  AlertCircle, XCircle, Zap,
+  AlertCircle, XCircle, Zap, Calendar,
 } from "lucide-react";
 
 const API = "/api";
@@ -15,6 +15,7 @@ export default function DashboardPage() {
   const [leads,      setLeads]      = useState([]);
   const [campaigns,  setCampaigns]  = useState([]);
   const [quotes,     setQuotes]     = useState([]);
+  const [tasks,      setTasks]      = useState([]);
   const [loading,    setLoading]    = useState(true);
   const navigate = useNavigate();
 
@@ -23,10 +24,12 @@ export default function DashboardPage() {
       api.get(`${API}/leads`),
       api.get(`${API}/campaigns`),
       api.get(`${API}/quotations`),
-    ]).then(([l, c, q]) => {
+      api.get(`${API}/tasks/upcoming`),
+    ]).then(([l, c, q, t]) => {
       setLeads(l.data);
       setCampaigns(c.data);
       setQuotes(q.data);
+      setTasks(t.data);
     }).catch(console.error)
       .finally(() => setLoading(false));
   }, []);
@@ -379,6 +382,54 @@ export default function DashboardPage() {
               />
             </div>
           </div>
+        </div>
+
+        </div>
+
+        {/* ── Upcoming Tasks Row ── */}
+        <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
+          <div className="flex items-center justify-between mb-5">
+            <div className="flex items-center gap-2">
+              <Calendar size={18} className="text-purple-600" />
+              <h2 className="font-bold text-slate-900">Upcoming Tasks & Reminders</h2>
+            </div>
+            <span className="text-xs font-semibold px-2 py-1 bg-purple-50 text-purple-700 rounded-md">
+              {tasks.length} Pending
+            </span>
+          </div>
+
+          {tasks.length === 0 ? (
+            <div className="flex flex-col items-center justify-center h-24 text-slate-400 text-sm">
+              <CheckCircle2 size={28} className="mb-2 opacity-40 text-emerald-500" />
+              You have no upcoming tasks
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {tasks.map(t => {
+                const isOverdue = new Date(t.nextFollowUpDate) < new Date();
+                return (
+                  <div key={t.id} onClick={() => navigate("/leads")} className={`p-4 rounded-xl border flex flex-col gap-2 cursor-pointer transition-all hover:-translate-y-0.5 ${
+                    isOverdue ? 'border-red-200 bg-red-50' : 'border-slate-200 bg-slate-50 hover:border-purple-200 hover:bg-purple-50/30'
+                  }`}>
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <p className={`text-[10px] font-black uppercase tracking-widest ${isOverdue ? 'text-red-500' : 'text-purple-600'}`}>
+                          {t.activityType}
+                        </p>
+                        <p className="text-sm font-bold text-slate-900 truncate mt-0.5" title={t.leadName}>{t.leadName}</p>
+                      </div>
+                      <div className={`text-[10px] font-bold px-2 py-1 rounded border ${
+                        isOverdue ? 'bg-red-100 text-red-700 border-red-200' : 'bg-white text-slate-600 border-slate-200'
+                      }`}>
+                        {formatShortDate(t.nextFollowUpDate)}
+                      </div>
+                    </div>
+                    {t.notes && <p className="text-xs text-slate-500 line-clamp-2 mt-1">{t.notes}</p>}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
       </div>

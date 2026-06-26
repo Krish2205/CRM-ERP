@@ -1203,6 +1203,25 @@ def delete_lead_followup(followup_id: int, db: Session = Depends(get_crm_db)):
     db.commit()
     return {"message": "Follow-up activity deleted"}
 
+@app.get("/api/tasks/upcoming")
+def get_upcoming_tasks(db: Session = Depends(get_crm_db)):
+    """Fetch all follow-ups that have a next_follow_up_date, ordered by that date."""
+    follow_ups = db.query(CRMLeadFollowUp).join(CRMLead).filter(
+        CRMLeadFollowUp.next_follow_up_date.isnot(None),
+        CRMLead.is_active == True
+    ).order_by(CRMLeadFollowUp.next_follow_up_date.asc()).all()
+    
+    return [{
+        "id": f.id,
+        "leadId": f.lead_id,
+        "leadName": f.lead.name if f.lead else "Unknown",
+        "leadCompany": f.lead.company if f.lead else "",
+        "activityType": f.activity_type,
+        "notes": f.notes,
+        "nextFollowUpDate": f.next_follow_up_date.isoformat() if f.next_follow_up_date else None,
+        "createdAt": f.created_at.isoformat() if f.created_at else None
+    } for f in follow_ups]
+
 # Quotations
 @app.get("/api/quotations")
 def get_quotations(db: Session = Depends(get_crm_db)):
