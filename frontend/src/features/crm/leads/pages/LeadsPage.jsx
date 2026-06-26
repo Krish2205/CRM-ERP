@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
 import Modal from "@/shared/ui/overlay/Modal.jsx";
 import SimpleStatCard from "@/shared/ui/cards/SimpleStatCard.jsx";
+import { PageRoot, PageHeader, KpiStrip, FilterBar, TableShell, Pagination, EmptyTableRow, PrimaryButton, SecondaryButton, inputCls, selectCls } from "@/shared/ui/layout/PageShell.jsx";
 import api from "@/shared/api/httpClient.js";
 import { confirmAction, showError } from "@/shared/lib/errors.js";
 import { GridTableContainer, GridTableHeader, GridTableTh, GridTableTbody, GridTableTr, GridTableTd } from "@/shared/design/EnterpriseGrid.jsx";
@@ -315,152 +316,61 @@ export default function LeadsPage() {
   };
 
   return (
-    <div className="h-full bg-slate-50 p-4 flex flex-col">
-      <div className="max-w-7xl mx-auto w-full flex-1 flex flex-col min-h-0">
+    <PageRoot>
 
-        {/* ================= HEADER ================= */}
-        <div className="shrink-0 mb-8">
-          <div className="flex justify-between items-start mb-6">
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900 mb-0.5 tracking-tight">
-                Sales Leads
-              </h1>
-              <p className="text-slate-500 text-xs">
-                Manage your full sales pipeline and track lead progression
-              </p>
-            </div>
-            <button
-              onClick={() => {
-                setErrors({});
-                setShowAddModal(true);
-              }}
-              className="btn-primary inline-flex items-center gap-2"
-            >
-              <Plus size={15} />
-              Add Lead
-            </button>
-          </div>
+      <PageHeader
+        section="Sales"
+        title="Leads"
+        subtitle={`${filteredLeads.length.toLocaleString()} records · sorted by ${sortBy}`}
+        actions={
+          <PrimaryButton onClick={() => { setErrors({}); setShowAddModal(true); }}>
+            <Plus size={13} strokeWidth={2.5} /> Add Lead
+          </PrimaryButton>
+        }
+      />
 
-          {/* ================= ANALYTICS CARDS ================= */}
-          <div className="shrink-0 grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-            <SimpleStatCard
-              icon={<Users className="text-purple-600" />}
-              label="Total Leads"
-              value={analytics.total}
-              subValue={`${analytics.recentLeads} this week`}
-              color="purple"
-            />
-            <SimpleStatCard
-              icon={<AlertCircle className="text-blue-600" />}
-              label="New Leads"
-              value={analytics.newLeads}
-              subValue="Awaiting contact"
-              color="blue"
-            />
-            <SimpleStatCard
-              icon={<Target className="text-emerald-600" />}
-              label="Qualified"
-              value={analytics.qualified}
-              subValue="Ready to convert"
-              color="emerald"
-            />
-            <SimpleStatCard
-              icon={<TrendingUp className="text-indigo-600" />}
-              label="Conversion Rate"
-              value={`${analytics.conversionRate.toFixed(1)}%`}
-              subValue={`${analytics.won} won / ${analytics.lost} lost`}
-              color="indigo"
-            />
-          </div>
+      {/* KPI Strip */}
+      <KpiStrip>
+        <SimpleStatCard icon={<Users />} label="Total Leads" value={analytics.total.toLocaleString()} subValue={`${analytics.recentLeads} this week`} color="purple" />
+        <SimpleStatCard icon={<AlertCircle />} label="New / Uncontacted" value={analytics.newLeads.toLocaleString()} subValue="Awaiting contact" color="blue" />
+        <SimpleStatCard icon={<Target />} label="Qualified" value={analytics.qualified.toLocaleString()} subValue="Ready to convert" color="emerald" />
+        <SimpleStatCard icon={<TrendingUp />} label="Conversion Rate" value={`${analytics.conversionRate.toFixed(1)}%`} subValue={`${analytics.won} won / ${analytics.lost} lost`} color="indigo" />
+      </KpiStrip>
 
-          {/* ================= FILTERS & CONTROLS ================= */}
-          <div className="shrink-0 bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-6">
-            <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
-              {/* Search */}
-              <div className="md:col-span-2">
-                <input
-                  type="text"
-                  placeholder="Search leads by name, email, or company..."
-                  value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setCurrentPage(1);
-                  }}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
-                />
-              </div>
+      {/* Filter Bar */}
+      <FilterBar>
+        <input
+          type="text"
+          placeholder="Search name, email, company…"
+          value={search}
+          onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
+          className={`${inputCls} w-56`}
+        />
+        <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }} className={selectCls}>
+          <option value="All">All Statuses</option>
+          {stages.map((s) => <option key={s} value={s}>{s}</option>)}
+        </select>
+        <select value={sourceFilter} onChange={(e) => { setSourceFilter(e.target.value); setCurrentPage(1); }} className={selectCls}>
+          <option value="All">All Sources</option>
+          {leadSources.map((s) => <option key={s} value={s}>{s}</option>)}
+        </select>
+        <select value={assignedFilter} onChange={(e) => { setAssignedFilter(e.target.value); setCurrentPage(1); }} className={selectCls}>
+          <option value="All">All Assignees</option>
+          {teamMembers.map((m) => <option key={m} value={m}>{m}</option>)}
+        </select>
+        <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className={selectCls}>
+          <option value="newest">Newest First</option>
+          <option value="oldest">Oldest First</option>
+          <option value="name">Name (A–Z)</option>
+          <option value="company">Company (A–Z)</option>
+        </select>
+      </FilterBar>
 
-              {/* Status Filter */}
-              <select
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white"
-              >
-                <option value="All">All Statuses</option>
-                {stages.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-
-              {/* Source Filter */}
-              <select
-                value={sourceFilter}
-                onChange={(e) => {
-                  setSourceFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white"
-              >
-                <option value="All">All Sources</option>
-                {leadSources.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-
-              {/* Assigned Filter */}
-              <select
-                value={assignedFilter}
-                onChange={(e) => {
-                  setAssignedFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white"
-              >
-                <option value="All">All Assignees</option>
-                {teamMembers.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-
-              {/* Sort */}
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                className="px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white"
-              >
-                <option value="newest">Newest First</option>
-                <option value="oldest">Oldest First</option>
-                <option value="name">Name (A-Z)</option>
-                <option value="company">Company (A-Z)</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        {/* ================= LEADS TABLE ================= */}
-        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar flex flex-col bg-white rounded-xl border border-slate-200">
-          <GridTableContainer className="border-0">
+      {/* Table */}
+      <TableShell>
+        <GridTableContainer className="border-0 rounded-none">
           <GridTableHeader>
-            <GridTableTh>Lead Info</GridTableTh>
+            <GridTableTh>Lead</GridTableTh>
             <GridTableTh>Company</GridTableTh>
             <GridTableTh>Contact</GridTableTh>
             <GridTableTh>Source</GridTableTh>
@@ -469,13 +379,11 @@ export default function LeadsPage() {
           </GridTableHeader>
           <GridTableTbody>
             {paginatedLeads.length === 0 ? (
-              <tr>
-                <td colSpan="6" className="px-6 py-12 text-center text-slate-500">
-                  {search || statusFilter !== "All" || sourceFilter !== "All"
-                    ? "No leads found matching your filters"
-                    : "No leads yet. Add your first lead to get started."}
-                </td>
-              </tr>
+              <EmptyTableRow
+                colSpan={6}
+                icon={Users}
+                message={search || statusFilter !== "All" || sourceFilter !== "All" ? "No leads match your filters" : "No leads yet. Add your first lead to get started."}
+              />
             ) : (
               paginatedLeads.map((lead) => (
                 <GridTableTr
@@ -489,59 +397,52 @@ export default function LeadsPage() {
                   }}
                 >
                   <GridTableTd>
-                    <div className="flex items-center gap-1.5 truncate">
-                      <div className="w-4 h-4 rounded-full bg-violet-500 flex items-center justify-center text-white text-[8px] font-bold shrink-0">
+                    <div className="flex items-center gap-2 truncate">
+                      <div className="w-5 h-5 rounded-full bg-violet-500 flex items-center justify-center text-white text-[9px] font-semibold shrink-0">
                         {lead.name?.charAt(0).toUpperCase()}
                       </div>
-                      <span className="font-semibold text-slate-900 truncate" title={lead.name}>
-                        {lead.name}
-                      </span>
-                      {lead.jobTitle && (
-                        <span className="text-[10px] text-slate-500 truncate" title={lead.jobTitle}>
-                          ({lead.jobTitle})
-                        </span>
-                      )}
+                      <div className="min-w-0">
+                        <span className="font-medium text-slate-800 truncate block" title={lead.name}>{lead.name}</span>
+                        {lead.jobTitle && <span className="text-[10px] text-slate-400 block truncate">{lead.jobTitle}</span>}
+                      </div>
                     </div>
                   </GridTableTd>
                   <GridTableTd>
-                    <div className="flex items-center gap-1 truncate text-slate-700 font-medium">
-                      <Building2 size={12} className="text-slate-400 shrink-0" />
+                    <div className="flex items-center gap-1 truncate text-slate-700">
+                      <Building2 size={11} className="text-slate-300 shrink-0" />
                       <span className="truncate">{lead.company || "—"}</span>
                     </div>
                   </GridTableTd>
                   <GridTableTd>
-                    <div className="flex items-center gap-2 truncate">
+                    <div className="space-y-0.5">
                       {lead.email && (
-                        <div className="flex items-center gap-1 text-[10px] text-slate-600 truncate">
-                          <Mail size={11} className="text-slate-400 shrink-0" />
+                        <div className="flex items-center gap-1 text-[10px] text-slate-500 truncate">
+                          <Mail size={10} className="text-slate-300 shrink-0" />
                           <span className="truncate">{lead.email}</span>
                         </div>
                       )}
-                      {lead.email && lead.phone && (
-                        <span className="text-slate-300">•</span>
-                      )}
                       {lead.phone && (
-                        <div className="flex items-center gap-1 text-[10px] text-slate-600 shrink-0">
-                          <Phone size={11} className="text-slate-400 shrink-0" />
+                        <div className="flex items-center gap-1 text-[10px] text-slate-500">
+                          <Phone size={10} className="text-slate-300 shrink-0" />
                           <span>{lead.phone}</span>
                         </div>
                       )}
                     </div>
                   </GridTableTd>
                   <GridTableTd>
-                    <span className="inline-flex px-1.5 py-0.25 text-[10px] font-semibold rounded border border-slate-200 bg-slate-50 text-slate-700">
+                    <span className="inline-flex px-2 py-0.5 text-[10px] font-medium rounded bg-slate-100 text-slate-600">
                       {lead.leadSource || "—"}
                     </span>
                   </GridTableTd>
                   <GridTableTd>
-                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.25 text-[10px] font-semibold rounded border ${getStatusColor(lead.leadStatus)}`}>
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded border ${getStatusColor(lead.leadStatus)}`}>
                       {getStatusIcon(lead.leadStatus)}
-                      <span>{lead.leadStatus}</span>
+                      {lead.leadStatus}
                     </span>
                   </GridTableTd>
                   <GridTableTd className="text-right">
-                    <div className="flex items-center justify-end gap-1 text-slate-700 font-medium">
-                      <User size={12} className="text-slate-400 shrink-0" />
+                    <div className="flex items-center justify-end gap-1 text-slate-600">
+                      <User size={11} className="text-slate-300 shrink-0" />
                       <span>{lead.assignedTo || "Unassigned"}</span>
                     </div>
                   </GridTableTd>
@@ -550,42 +451,14 @@ export default function LeadsPage() {
             )}
           </GridTableTbody>
         </GridTableContainer>
-
-        {/* ================= PAGINATION ================= */}
-        {totalPages > 1 && (
-          <div className="flex justify-center gap-2 mt-6">
-            <button
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
-              className="px-4 py-2 rounded-lg text-sm font-semibold border border-slate-200 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-            >
-              Previous
-            </button>
-
-            {Array.from({ length: totalPages }, (_, i) => (
-              <button
-                key={i}
-                onClick={() => setCurrentPage(i + 1)}
-                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${currentPage === i + 1
-                    ? "bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg"
-                    : "border border-slate-200 hover:bg-slate-50"
-                  }`}
-              >
-                {i + 1}
-              </button>
-            ))}
-
-            <button
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage === totalPages}
-              className="px-4 py-2 rounded-lg text-sm font-semibold border border-slate-200 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-            >
-              Next
-            </button>
-          </div>
-        )}
-        </div>
-      </div>
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={filteredLeads.length}
+          pageSize={ITEMS_PER_PAGE}
+          onPageChange={setCurrentPage}
+        />
+      </TableShell>
 
       {/* ================= ADD LEAD MODAL ================= */}
       {showAddModal && (
@@ -624,7 +497,7 @@ export default function LeadsPage() {
           getStatusIcon={getStatusIcon}
         />
       )}
-    </div>
+    </PageRoot>
   );
 }
 

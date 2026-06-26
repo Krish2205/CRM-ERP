@@ -4,6 +4,7 @@ import api from "@/shared/api/httpClient.js";
 import { formatCurrency as formatCurrencyValue, formatDate as formatDateValue } from "@/shared/lib/formatters.js";
 import { confirmAction, showError, showMessage } from "@/shared/lib/errors.js";
 import SimpleStatCard from "@/shared/ui/cards/SimpleStatCard.jsx";
+import { PageRoot, PageHeader, KpiStrip, FilterBar, TableShell, EmptyTableRow, PrimaryButton, SecondaryButton, inputCls, selectCls } from "@/shared/ui/layout/PageShell.jsx";
 import { GridTableContainer, GridTableHeader, GridTableTh, GridTableTbody, GridTableTr, GridTableTd } from "@/shared/design/EnterpriseGrid.jsx";
 import {
   Plus,
@@ -311,129 +312,56 @@ export default function CampaignsPage() {
   };
 
   return (
-    <div className="h-full bg-slate-50 p-4 flex flex-col">
-      <div className="max-w-7xl mx-auto w-full flex-1 flex flex-col min-h-0">
+    <PageRoot>
+      <PageHeader
+        section="Marketing"
+        title="Campaigns"
+        subtitle={`${filteredCampaigns.length.toLocaleString()} records · track performance, budgets, and ROI`}
+        actions={
+          <>
+            <SecondaryButton onClick={() => setManagePicklistsOpen(true)}>
+              <Settings size={13} strokeWidth={2} /> Manage Dropdowns
+            </SecondaryButton>
+            <PrimaryButton onClick={() => openModal()}>
+              <Plus size={13} strokeWidth={2.5} /> New Campaign
+            </PrimaryButton>
+          </>
+        }
+      />
 
-        {/* ================= HEADER ================= */}
-        <div className="shrink-0 mb-6">
-          <div className="flex justify-between items-start mb-4">
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900 tracking-tight mb-0.5">
-                Marketing Campaigns
-              </h1>
-              <p className="text-slate-600 text-sm">
-                Track performance, budgets, and ROI across all campaigns
-              </p>
-            </div>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setManagePicklistsOpen(true)}
-                className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 px-5 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition-all flex items-center gap-2"
-              >
-                <Settings size={18} />
-                Manage Dropdowns
-              </button>
-              <button
-                onClick={() => openModal()}
-                className="bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-lg shadow-indigo-100 hover:shadow-md hover:scale-105 transition-all flex items-center gap-2"
-              >
-                <Plus size={18} />
-                New Campaign
-              </button>
-            </div>
-          </div>
+      <KpiStrip>
+        <SimpleStatCard icon={<Target />} label="Total Campaigns" value={analytics.total.toLocaleString()} subValue={`${analytics.active} active`} color="blue" />
+        <SimpleStatCard icon={<DollarSign />} label="Total Budget" value={formatCurrency(analytics.totalBudget)} subValue={`${formatCurrency(analytics.totalSpent)} spent`} color="emerald" progress={analytics.utilizationRate} />
+        <SimpleStatCard icon={<TrendingUp />} label="Expected Revenue" value={formatCurrency(analytics.totalRevenue)} subValue={`${analytics.roi.toFixed(1)}% ROI`} color="purple" />
+        <SimpleStatCard icon={<BarChart3 />} label="Completed" value={analytics.completed.toLocaleString()} subValue={`${analytics.planned} planned`} color="orange" />
+      </KpiStrip>
 
-          {/* ================= ANALYTICS CARDS ================= */}
-          <div className="shrink-0 grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-            <SimpleStatCard
-              icon={<Target className="text-blue-600" />}
-              label="Total Campaigns"
-              value={analytics.total}
-              subValue={`${analytics.active} active`}
-              color="blue"
-            />
-            <SimpleStatCard
-              icon={<DollarSign className="text-emerald-600" />}
-              label="Total Budget"
-              value={formatCurrency(analytics.totalBudget)}
-              subValue={`${formatCurrency(analytics.totalSpent)} spent`}
-              color="emerald"
-              progress={analytics.utilizationRate}
-            />
-            <SimpleStatCard
-              icon={<TrendingUp className="text-purple-600" />}
-              label="Expected Revenue"
-              value={formatCurrency(analytics.totalRevenue)}
-              subValue={`${analytics.roi.toFixed(1)}% ROI`}
-              color="purple"
-            />
-            <SimpleStatCard
-              icon={<BarChart3 className="text-orange-600" />}
-              label="Performance"
-              value={`${analytics.completed}`}
-              subValue={`${analytics.planned} planned`}
-              color="orange"
-            />
-          </div>
+      <FilterBar>
+        <input type="text" placeholder="Search campaigns, owners, types…" value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className={`${inputCls} w-56`} />
+        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={selectCls}>
+          <option value="All">All Statuses</option>
+          <option value="Planned">Planned</option>
+          <option value="Active">Active</option>
+          <option value="Paused">Paused</option>
+          <option value="Completed">Completed</option>
+        </select>
+        <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} className={selectCls}>
+          <option value="All">All Types</option>
+          {campaignTypeOptions.map((type) => <option key={type} value={type}>{type}</option>)}
+        </select>
+        <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className={selectCls}>
+          <option value="newest">Newest First</option>
+          <option value="oldest">Oldest First</option>
+          <option value="budget-high">Highest Budget</option>
+          <option value="budget-low">Lowest Budget</option>
+          <option value="roi">Best ROI</option>
+        </select>
+      </FilterBar>
 
-          {/* ================= FILTERS & CONTROLS ================= */}
-          <div className="shrink-0 bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-6">
-            <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-              {/* Search */}
-              <div className="md:col-span-2">
-                <input
-                  type="text"
-                  placeholder="Search campaigns, owners, or types..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full px-4 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                />
-              </div>
-
-              {/* Status Filter */}
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-4 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
-              >
-                <option value="All">All Statuses</option>
-                <option value="Planned">Planned</option>
-                <option value="Active">Active</option>
-                <option value="Paused">Paused</option>
-                <option value="Completed">Completed</option>
-              </select>
-
-              {/* Type Filter */}
-              <select
-                value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value)}
-                className="px-4 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
-              >
-                <option value="All">All Types</option>
-                {campaignTypeOptions.map((type) => (
-                  <option key={type} value={type}>{type}</option>
-                ))}
-              </select>
-
-              {/* Sort */}
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                className="px-4 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
-              >
-                <option value="newest">Newest First</option>
-                <option value="oldest">Oldest First</option>
-                <option value="budget-high">Highest Budget</option>
-                <option value="budget-low">Lowest Budget</option>
-                <option value="roi">Best ROI</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        {/* ================= CAMPAIGNS TABLE ================= */}
-        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar flex flex-col bg-white rounded-xl border border-slate-200">
-          <GridTableContainer className="border-0">
+      <TableShell>
+        <GridTableContainer className="border-0 rounded-none">
           <GridTableHeader>
             <GridTableTh>Campaign</GridTableTh>
             <GridTableTh>Owner</GridTableTh>
@@ -446,13 +374,11 @@ export default function CampaignsPage() {
           </GridTableHeader>
           <GridTableTbody>
             {filteredCampaigns.length === 0 ? (
-              <tr>
-                <td colSpan="8" className="px-6 py-12 text-center text-slate-500">
-                  {searchTerm || statusFilter !== "All" || typeFilter !== "All"
-                    ? "No campaigns found matching your filters"
-                    : "No campaigns yet. Create your first campaign to get started."}
-                </td>
-              </tr>
+              <EmptyTableRow
+                colSpan={8}
+                icon={Megaphone}
+                message={searchTerm || statusFilter !== "All" || typeFilter !== "All" ? "No campaigns found matching your filters" : "No campaigns yet. Create your first campaign to get started."}
+              />
             ) : (
               filteredCampaigns.map((campaign) => {
                 const roi = calculateROI(campaign);
@@ -471,7 +397,7 @@ export default function CampaignsPage() {
                   >
                     <GridTableTd>
                       <div className="flex items-center gap-1.5 truncate">
-                        <span className="font-semibold text-slate-900 truncate" title={campaign.name}>
+                        <span className="font-medium text-slate-800 truncate" title={campaign.name}>
                           {campaign.name}
                         </span>
                         {campaign.type && (
@@ -480,7 +406,7 @@ export default function CampaignsPage() {
                           </span>
                         )}
                         {campaign.leads && campaign.leads.length > 0 && (
-                          <span className="text-[10px] text-purple-700 bg-purple-50 border border-purple-100 px-1 py-0.25 rounded shrink-0">
+                          <span className="text-[10px] text-violet-700 bg-violet-50 border border-violet-100 px-1 py-0.25 rounded shrink-0">
                             {campaign.leads.length} lead{campaign.leads.length > 1 ? "s" : ""}
                           </span>
                         )}
@@ -488,14 +414,14 @@ export default function CampaignsPage() {
                     </GridTableTd>
                     <GridTableTd>
                       <div className="flex items-center gap-1.5 truncate">
-                        <div className="w-4 h-4 rounded-full bg-indigo-500 flex items-center justify-center text-white text-[8px] font-bold shrink-0">
+                        <div className="w-5 h-5 rounded-full bg-indigo-500 flex items-center justify-center text-white text-[9px] font-semibold shrink-0">
                           {campaign.campaignOwner?.charAt(0).toUpperCase()}
                         </div>
                         <span className="truncate">{campaign.campaignOwner}</span>
                       </div>
                     </GridTableTd>
                     <GridTableTd>
-                      <span className="whitespace-nowrap">
+                      <span className="whitespace-nowrap text-slate-500">
                         {formatDate(campaign.startDate)} – {formatDate(campaign.endDate)}
                       </span>
                     </GridTableTd>
@@ -514,34 +440,30 @@ export default function CampaignsPage() {
                               title={`Budget utilization: ${budgetUtilization.toFixed(1)}%`}
                             />
                           )}
-                          <span className="font-semibold text-slate-900">
+                          <span className="font-medium text-slate-800">
                             {formatCurrency(campaign.budgetedCost)}
                           </span>
                         </div>
-                        <span className="text-[10px] text-slate-500">
+                        <span className="text-[10px] text-slate-400">
                           {formatCurrency(campaign.actualCost)} spent
                         </span>
                       </div>
                     </GridTableTd>
                     <GridTableTd>
-                      <span className="font-semibold text-emerald-700">
+                      <span className="font-medium text-emerald-700">
                         {formatCurrency(campaign.expectedRevenue)}
                       </span>
                     </GridTableTd>
                     <GridTableTd>
                       <div className={`flex items-center gap-0.5 font-semibold ${
-                        roi >= 0 ? "text-emerald-700" : "text-red-700"
+                        roi >= 0 ? "text-emerald-700" : "text-red-600"
                       }`}>
-                        {roi >= 0 ? (
-                          <TrendingUp size={11} />
-                        ) : (
-                          <TrendingDown size={11} />
-                        )}
+                        {roi >= 0 ? <TrendingUp size={11} /> : <TrendingDown size={11} />}
                         <span>{roi.toFixed(1)}%</span>
                       </div>
                     </GridTableTd>
                     <GridTableTd>
-                      <span className={`inline-flex px-1.5 py-0.25 text-[10px] font-semibold rounded border ${getStatusColor(campaign.status)}`}>
+                      <span className={`inline-flex px-2 py-0.5 text-[10px] font-semibold rounded border ${getStatusColor(campaign.status)}`}>
                         {campaign.status}
                       </span>
                     </GridTableTd>
@@ -549,36 +471,27 @@ export default function CampaignsPage() {
                       <div className="flex justify-end gap-1">
                         {campaign.is_active ? (
                           <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              deleteCampaign(campaign.id);
-                            }}
-                            className="p-0.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded transition-all"
+                            onClick={(e) => { e.stopPropagation(); deleteCampaign(campaign.id); }}
+                            className="p-1 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
                             title="Archive Campaign"
                           >
-                            <Trash2 size={13} />
+                            <Trash2 size={12} />
                           </button>
                         ) : (
                           <>
                             <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                restoreCampaign(campaign.id);
-                              }}
-                              className="p-0.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded transition-all"
+                              onClick={(e) => { e.stopPropagation(); restoreCampaign(campaign.id); }}
+                              className="p-1 text-slate-300 hover:text-emerald-600 hover:bg-emerald-50 rounded transition-colors"
                               title="Restore Campaign"
                             >
-                              <RotateCcw size={13} />
+                              <RotateCcw size={12} />
                             </button>
                             <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                deleteCampaign(campaign.id, true);
-                              }}
-                              className="p-0.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded transition-all"
+                              onClick={(e) => { e.stopPropagation(); deleteCampaign(campaign.id, true); }}
+                              className="p-1 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
                               title="Permanently Delete"
                             >
-                              <Trash2 size={13} />
+                              <Trash2 size={12} />
                             </button>
                           </>
                         )}
@@ -589,11 +502,9 @@ export default function CampaignsPage() {
               })
             )}
           </GridTableTbody>
-          </GridTableContainer>
-        </div>
-      </div>
+        </GridTableContainer>
+      </TableShell>
 
-      {/* ================= CAMPAIGN MODAL ================= */}
       {modalOpen && (
         <CampaignModal
           selectedCampaign={selectedCampaign}
@@ -616,13 +527,12 @@ export default function CampaignsPage() {
         />
       )}
 
-      {/* ================= MANAGE OPTIONS MODAL ================= */}
       <ManagePicklistsModal
         isOpen={managePicklistsOpen}
         onClose={() => setManagePicklistsOpen(false)}
         onRefresh={() => fetchCampaignPicklists()}
       />
-    </div>
+    </PageRoot>
   );
 }
 
@@ -644,27 +554,27 @@ function CampaignModal({
     <Modal
       isOpen={true}
       onClose={() => setModalOpen(false)}
-      title={selectedCampaign ? (isEditing ? "Modify Strategy" : formData.name) : "Initiate Strategy"}
+      title={selectedCampaign ? (isEditing ? "Edit Strategy" : formData.name) : "Initiate Strategy"}
       subtitle={selectedCampaign ? `Operational ID: ${selectedCampaign.id}` : "Commercial Pipeline Entry"}
       size="xl"
       contentPaddingClass="p-0"
-      contentClassName="bg-slate-50/70"
+      contentClassName="bg-slate-50"
       actions={
         <div className="flex gap-2">
           {selectedCampaign && !isEditing && (
             <button
               onClick={() => setIsEditing(true)}
-              className="h-10 px-5 bg-slate-900 text-white rounded-lg text-[10px] font-bold uppercase tracking-[0.2em] shadow-sm hover:bg-slate-800 transition-all flex items-center gap-2"
+              className="h-8 px-3.5 bg-slate-900 text-white hover:bg-slate-800 rounded text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer"
             >
-              <Pencil size={12} strokeWidth={2.5} /> Edit
+              <Pencil size={12} /> Edit
             </button>
           )}
           {selectedCampaign && !isEditing && selectedCampaign.is_active && (
             <button
               onClick={() => deleteCampaign(selectedCampaign.id)}
-              className="h-10 px-5 bg-white border border-red-100 text-red-500 rounded-lg text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-red-50 transition-all flex items-center gap-2 shadow-sm"
+              className="h-8 px-3.5 bg-white border border-red-200 text-red-600 hover:bg-red-50 rounded text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer"
             >
-              <Trash2 size={12} strokeWidth={2.5} /> Delete Campaign
+              <Trash2 size={12} /> Delete Campaign
             </button>
           )}
         </div>
@@ -672,12 +582,11 @@ function CampaignModal({
     >
       <div className="min-h-0 flex-1">
         {isEditing || !selectedCampaign ? (
-          <div className="p-8 max-w-4xl mx-auto">
-            <div className="bg-white border border-slate-200/80 rounded-xl p-8 shadow-sm space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <InputField icon={Megaphone} label="Campaign Name" name="name" value={formData.name} onChange={updateField} required />
+          <div className="p-6 max-w-4xl mx-auto">
+            <div className="bg-white border border-slate-200 rounded-lg p-6 space-y-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <InputField label="Campaign Name" name="name" value={formData.name} onChange={updateField} required />
                 <SelectField
-                  icon={User}
                   label="Campaign Owner"
                   name="campaignOwner"
                   value={formData.campaignOwner}
@@ -687,7 +596,6 @@ function CampaignModal({
                   options={campaignOwnerOptions.map((owner) => ({ value: owner, label: owner }))}
                 />
                 <SelectField
-                  icon={Tag}
                   label="Campaign Type"
                   name="type"
                   value={formData.type}
@@ -696,110 +604,112 @@ function CampaignModal({
                   placeholder={campaignTypeOptions.length ? "Select type" : "No types configured"}
                   options={campaignTypeOptions.map((type) => ({ value: type, label: type }))}
                 />
-                <SelectField icon={Tag} label="Status" name="status" value={formData.status} onChange={updateField} options={[
+                <SelectField label="Status" name="status" value={formData.status} onChange={updateField} options={[
                   { value: "Planned", label: "Planned" }, { value: "Active", label: "Active" },
                   { value: "Paused", label: "Paused" }, { value: "Completed", label: "Completed" },
                 ]} />
-                <InputField icon={Calendar} label="Start Date" name="startDate" type="date" value={formData.startDate} onChange={updateField} />
-                <InputField icon={Calendar} label="End Date" name="endDate" type="date" value={formData.endDate} onChange={updateField} />
-                <InputField icon={DollarSign} label="Budgeted Cost (₹)" name="budgetedCost" type="number" value={formData.budgetedCost} onChange={updateField} />
-                <InputField icon={DollarSign} label="Actual Cost (₹)" name="actualCost" type="number" value={formData.actualCost} onChange={updateField} />
-                <InputField icon={DollarSign} label="Expected Revenue (₹)" name="expectedRevenue" type="number" value={formData.expectedRevenue} onChange={updateField} />
+                <InputField label="Start Date" name="startDate" type="date" value={formData.startDate} onChange={updateField} />
+                <InputField label="End Date" name="endDate" type="date" value={formData.endDate} onChange={updateField} />
+                <InputField label="Budgeted Cost (₹)" name="budgetedCost" type="number" value={formData.budgetedCost} onChange={updateField} />
+                <InputField label="Actual Cost (₹)" name="actualCost" type="number" value={formData.actualCost} onChange={updateField} />
+                <InputField label="Expected Revenue (₹)" name="expectedRevenue" type="number" value={formData.expectedRevenue} onChange={updateField} />
               </div>
-              <div className="space-y-2">
-                <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                  <FileText size={12} />
+              <div className="space-y-1.5">
+                <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                   Description
                 </label>
-                <textarea value={formData.description ?? ""} onChange={(e) => updateField("description", e.target.value)} rows={4}
-                  className="w-full border border-slate-200 rounded-lg px-5 py-4 text-sm transition-all focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
-                  placeholder="Campaign objectives..." />
+                <textarea
+                  value={formData.description ?? ""}
+                  onChange={(e) => updateField("description", e.target.value)}
+                  rows={4}
+                  className={`${inputCls} w-full min-h-[100px] py-2`}
+                  placeholder="Campaign objectives..."
+                />
               </div>
 
-              <div className="flex gap-4 pt-8 mt-8 border-t border-slate-100 items-center justify-end">
+              <div className="flex gap-3 pt-5 border-t border-slate-100 items-center justify-end">
                 <button
                   onClick={() => {
                     if (!selectedCampaign) setModalOpen(false);
                     else discardChanges();
                   }}
-                  className="px-6 h-12 border border-slate-200 rounded-lg text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:bg-slate-50 transition-all"
+                  className="h-9 px-4 border border-slate-200 rounded text-xs font-semibold text-slate-500 hover:bg-slate-50 transition-colors cursor-pointer"
                 >
-                  Discard Changes
+                  Discard
                 </button>
-                <button onClick={saveCampaign} className="px-8 h-12 bg-indigo-600 text-white rounded-lg text-[10px] font-black uppercase tracking-[0.2em] shadow-lg shadow-indigo-100 hover:bg-indigo-700 transition-all">
-                  {selectedCampaign ? "Commit Changes" : "Create Campaign"}
+                <button
+                  onClick={saveCampaign}
+                  className="h-9 px-5 bg-indigo-600 text-white hover:bg-indigo-700 rounded text-xs font-semibold transition-colors shadow-sm cursor-pointer"
+                >
+                  {selectedCampaign ? "Save Changes" : "Create Campaign"}
                 </button>
               </div>
             </div>
           </div>
         ) : (
-          <div className="p-8 max-w-6xl mx-auto">
-            <div className="flex flex-col lg:flex-row gap-8 items-stretch">
+          <div className="p-6 max-w-6xl mx-auto">
+            <div className="flex flex-col lg:flex-row gap-6 items-stretch">
               {/* Main Content Column (Left) */}
-              <div className="flex-1 space-y-6">
+              <div className="flex-1 space-y-5">
                 {/* Performance Analysis Card */}
-                <div className="bg-white border border-slate-200/80 rounded-xl p-6 shadow-sm">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-5 flex items-center gap-2">
+                <div className="bg-white border border-slate-200 rounded-lg p-5">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
                     <span className="w-1.5 h-3 bg-indigo-600 rounded-full"></span>
                     Performance Analysis
                   </p>
                   
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-center">
                     {/* Left: ROI & Return Ratio Stats */}
-                    <div className="space-y-4">
-                      <div className="bg-slate-50 border border-slate-100 rounded-lg p-4 flex items-center justify-between">
+                    <div className="space-y-3">
+                      <div className="bg-slate-50 border border-slate-100 rounded-lg p-3.5 flex items-center justify-between">
                         <div>
-                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Return on Investment (ROI)</p>
+                          <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">Return on Investment (ROI)</p>
                           {(() => {
                             const spent = formData.actualCost || 0;
                             const revenue = formData.expectedRevenue || 0;
                             const roi = spent > 0 ? ((revenue - spent) / spent) * 100 : 0;
                             return (
-                              <p className={`text-2xl font-black ${roi >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
+                              <p className={`text-xl font-semibold tabular-nums tracking-tight ${roi >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
                                 {roi >= 0 ? "+" : ""}{roi.toFixed(1)}%
                               </p>
                             );
                           })()}
                         </div>
-                        <div className={`p-2.5 rounded-lg ${
+                        <div className={`p-2 rounded ${
                           (formData.expectedRevenue - formData.actualCost) >= 0 ? "bg-emerald-50 text-emerald-600" : "bg-rose-50 text-rose-600"
                         }`}>
-                          <TrendingUp size={18} strokeWidth={2.5} />
+                          <TrendingUp size={16} />
                         </div>
                       </div>
 
-                      <div className="bg-slate-50 border border-slate-100 rounded-lg p-4 flex items-center justify-between">
+                      <div className="bg-slate-50 border border-slate-100 rounded-lg p-3.5 flex items-center justify-between">
                         <div>
-                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Return Ratio</p>
-                          <p className="text-2xl font-black text-slate-800">
+                          <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">Return Ratio</p>
+                          <p className="text-xl font-semibold text-slate-800 tabular-nums tracking-tight">
                             {((formData.expectedRevenue / (formData.actualCost || 1))).toFixed(2)}x
                           </p>
                         </div>
-                        <div className="p-2.5 rounded-lg bg-indigo-50 text-indigo-600">
-                          <BarChart3 size={18} strokeWidth={2.5} />
+                        <div className="p-2 rounded bg-indigo-50 text-indigo-600">
+                          <BarChart3 size={16} />
                         </div>
                       </div>
                     </div>
 
-                    {/* Right: Budget Utilization Linear Progress */}
-                    <div className="bg-slate-50 border border-slate-100 rounded-lg p-5 flex flex-col justify-center h-full">
-                      <div className="flex justify-between items-center text-xs mb-3">
-                        <span className="font-bold text-slate-500 uppercase tracking-wider">Budget Utilization</span>
-                        <span className="font-extrabold text-slate-800">
+                    {/* Right: Budget Utilization Progress */}
+                    <div className="bg-slate-50 border border-slate-100 rounded-lg p-4 flex flex-col justify-center h-full">
+                      <div className="flex justify-between items-center text-xs mb-2">
+                        <span className="font-semibold text-slate-500 uppercase tracking-wider">Budget Utilization</span>
+                        <span className="font-bold text-slate-800 tabular-nums">
                           {((formData.actualCost / (formData.budgetedCost || 1)) * 100).toFixed(1)}%
                         </span>
                       </div>
-                      <div className="w-full bg-slate-200/80 rounded-full h-3 overflow-hidden shadow-inner">
+                      <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
                         <div
-                          className={`h-3 rounded-full transition-all duration-500 bg-gradient-to-r ${
-                            (formData.actualCost / (formData.budgetedCost || 1)) > 1
-                              ? "from-rose-500 to-red-600"
-                              : "from-emerald-400 to-teal-500"
-                          }`}
+                          className={`h-2 rounded-full transition-all duration-500 bg-indigo-600`}
                           style={{ width: `${Math.min((formData.actualCost / (formData.budgetedCost || 1)) * 100, 100)}%` }}
                         />
                       </div>
-                      <p className="text-[10px] text-slate-400 mt-2.5 font-medium">
+                      <p className="text-[10px] text-slate-400 mt-2 font-medium">
                         {formData.actualCost > formData.budgetedCost 
                           ? "Warning: Spent exceeds budget limit." 
                           : "Spent is within the allocated budget."}
@@ -809,38 +719,38 @@ function CampaignModal({
                 </div>
 
                 {/* Campaign Description Card */}
-                <div className="bg-white border border-slate-200/80 rounded-xl p-6 shadow-sm">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                <div className="bg-white border border-slate-200 rounded-lg p-5">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 flex items-center gap-2">
                     <span className="w-1.5 h-3 bg-slate-400 rounded-full"></span>
                     Campaign Objectives & Description
                   </p>
-                  <div className="relative bg-slate-50 border-l-4 border-slate-300 rounded-r-lg p-4">
-                    <p className="text-slate-700 italic leading-relaxed text-sm whitespace-pre-wrap">
+                  <div className="bg-slate-50 border-l-2 border-slate-300 rounded-r p-3.5">
+                    <p className="text-slate-600 leading-relaxed text-xs whitespace-pre-wrap">
                       {formData.description || "No detailed description provided for this strategy."}
                     </p>
                   </div>
                 </div>
 
                 {/* Leads Generated */}
-                <div className="bg-white border border-slate-200/80 rounded-xl p-6 shadow-sm">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
+                <div className="bg-white border border-slate-200 rounded-lg p-5">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
                     <span className="w-1.5 h-3 bg-purple-600 rounded-full"></span>
                     Leads Generated ({formData.leads?.length || 0})
                   </p>
                   {formData.leads && formData.leads.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[240px] overflow-y-auto pr-1 no-scrollbar">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-[200px] overflow-y-auto pr-1" style={{ scrollbarWidth: 'thin' }}>
                       {formData.leads.map((lead) => (
-                        <div key={lead.id} className="flex items-center justify-between p-3 bg-slate-50 border border-slate-100 rounded-lg hover:border-slate-200 transition-all">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center text-slate-600 text-xs font-bold font-mono">
+                        <div key={lead.id} className="flex items-center justify-between p-2.5 bg-slate-50 border border-slate-100 rounded hover:border-slate-200 transition-colors">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div className="w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center text-slate-600 text-[10px] font-bold shrink-0">
                               {lead.name?.charAt(0).toUpperCase() || "?"}
                             </div>
                             <div className="min-w-0">
-                              <p className="text-xs font-bold text-slate-800 truncate">{lead.name}</p>
+                              <p className="text-xs font-semibold text-slate-800 truncate">{lead.name}</p>
                               <p className="text-[10px] text-slate-400 truncate">{lead.company || "Direct Lead"}</p>
                             </div>
                           </div>
-                          <span className={`inline-flex px-2 py-0.5 text-[9px] font-semibold rounded-full border ${
+                          <span className={`inline-flex px-1.5 py-0.5 text-[9px] font-semibold rounded border ${
                             lead.leadStatus === "Won" 
                               ? "bg-emerald-50 text-emerald-700 border-emerald-100"
                               : lead.leadStatus === "Lost"
@@ -853,8 +763,8 @@ function CampaignModal({
                       ))}
                     </div>
                   ) : (
-                    <div className="flex flex-col items-center justify-center py-8 border border-dashed border-slate-200 rounded-lg text-slate-400 bg-slate-50/50">
-                      <Target size={28} className="opacity-30 mb-2" />
+                    <div className="flex flex-col items-center justify-center py-6 border border-dashed border-slate-200 rounded text-slate-400 bg-slate-50/50">
+                      <Target size={24} className="opacity-30 mb-1.5" />
                       <p className="text-xs italic">No leads associated with this campaign yet.</p>
                     </div>
                   )}
@@ -862,72 +772,70 @@ function CampaignModal({
               </div>
 
               {/* Sidebar Column (Right) */}
-              <div className="w-full lg:w-[320px] flex-shrink-0 space-y-6">
+              <div className="w-full lg:w-[280px] flex-shrink-0 space-y-5">
                 {/* Financial Metrics */}
-                <div className="bg-slate-900 rounded-2xl p-6 text-white shadow-xl shadow-slate-900/10 space-y-6">
+                <div className="bg-slate-900 rounded-lg p-5 text-white space-y-4">
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
                     <span className="w-1.5 h-3 bg-indigo-500 rounded-full"></span>
                     Financial Overview
                   </p>
                   
-                  <div className="space-y-4 divide-y divide-slate-800">
+                  <div className="space-y-3 divide-y divide-slate-800">
                     <div>
-                      <p className="text-[10px] font-medium text-slate-400 uppercase tracking-wider mb-1">Budgeted Cost</p>
-                      <p className="text-2xl font-black tracking-tight">{formatCurrency(formData.budgetedCost)}</p>
+                      <p className="text-[9px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">Budgeted Cost</p>
+                      <p className="text-xl font-bold tracking-tight tabular-nums">{formatCurrency(formData.budgetedCost)}</p>
                     </div>
                     
-                    <div className="pt-4">
-                      <p className="text-[10px] font-medium text-slate-400 uppercase tracking-wider mb-1">Actual Spent</p>
-                      <p className="text-2xl font-black tracking-tight text-orange-400">{formatCurrency(formData.actualCost)}</p>
+                    <div className="pt-3">
+                      <p className="text-[9px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">Actual Spent</p>
+                      <p className="text-xl font-bold tracking-tight text-orange-400 tabular-nums">{formatCurrency(formData.actualCost)}</p>
                     </div>
                     
-                    <div className="pt-4">
-                      <p className="text-[10px] font-medium text-slate-400 uppercase tracking-wider mb-1">Expected Revenue</p>
-                      <p className="text-2xl font-black tracking-tight text-emerald-400">{formatCurrency(formData.expectedRevenue)}</p>
+                    <div className="pt-3">
+                      <p className="text-[9px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">Expected Revenue</p>
+                      <p className="text-xl font-bold tracking-tight text-emerald-400 tabular-nums">{formatCurrency(formData.expectedRevenue)}</p>
                     </div>
                   </div>
                 </div>
 
                 {/* Metadata / Context */}
-                <div className="bg-white border border-slate-200/80 rounded-xl p-6 shadow-sm space-y-5">
+                <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
                     <span className="w-1.5 h-3 bg-slate-600 rounded-full"></span>
                     Metadata & Context
                   </p>
                   
-                  <div className="space-y-4">
+                  <div className="space-y-3">
                     <DetailItem
-                      icon={<User size={15} />}
+                      icon={<User size={14} />}
                       label="Campaign Owner"
                       value={
                         formData.campaignOwner ? (
-                          <div className="flex items-center gap-2">
-                            <div className="w-5 h-5 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[9px] font-bold shadow-sm">
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            <div className="w-4 h-4 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[8px] font-bold shrink-0">
                               {formData.campaignOwner.charAt(0).toUpperCase()}
                             </div>
-                            <span className="text-slate-700 font-semibold">{formData.campaignOwner}</span>
+                            <span className="text-xs text-slate-700 font-medium truncate">{formData.campaignOwner}</span>
                           </div>
                         ) : "—"
                       }
                     />
                     
                     <DetailItem 
-                      icon={<Tag size={15} />} 
+                      icon={<Tag size={14} />} 
                       label="Campaign Type" 
                       value={
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700">
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-700 mt-0.5">
                           {formData.type}
                         </span>
                       } 
                     />
 
                     <DetailItem 
-                      icon={<Calendar size={15} />} 
+                      icon={<Calendar size={14} />} 
                       label="Timeline Duration" 
                       value={
-                        <div className="space-y-0.5">
-                          <p className="text-xs text-slate-700 font-semibold">{formData.startDate || "N/A"} to {formData.endDate || "N/A"}</p>
-                        </div>
+                        <p className="text-xs text-slate-700 font-medium mt-0.5">{formData.startDate || "N/A"} to {formData.endDate || "N/A"}</p>
                       } 
                     />
                   </div>
@@ -943,11 +851,11 @@ function CampaignModal({
 
 function DetailItem({ icon, label, value }) {
   return (
-    <div className="flex items-start gap-3">
-      <div className="mt-1 text-slate-400">{icon}</div>
-      <div>
-        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-0.5">{label}</p>
-        <p className="text-sm font-bold text-slate-800">{value || "—"}</p>
+    <div className="flex items-start gap-2.5">
+      <div className="mt-0.5 text-slate-400 shrink-0">{icon}</div>
+      <div className="min-w-0">
+        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">{label}</p>
+        <div className="text-xs text-slate-800 font-semibold">{value || "—"}</div>
       </div>
     </div>
   );
@@ -955,62 +863,50 @@ function DetailItem({ icon, label, value }) {
 
 function FinanceCard({ label, value, formatCurrency, color }) {
   const colors = {
-    indigo: "from-indigo-500 to-blue-600 text-white shadow-indigo-100",
-    orange: "from-orange-400 to-red-500 text-white shadow-orange-100",
-    emerald: "from-emerald-500 to-teal-600 text-white shadow-emerald-100",
+    indigo: "bg-indigo-50 border-indigo-100 text-indigo-950",
+    orange: "bg-orange-50 border-orange-100 text-orange-950",
+    emerald: "bg-emerald-50 border-emerald-100 text-emerald-950",
   };
   return (
-    <div className={`bg-gradient-to-br ${colors[color]} rounded-xl p-8 shadow-md`}>
-      <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">{label}</p>
-      <p className="text-2xl font-black tracking-tighter">{formatCurrency(value)}</p>
+    <div className={`border rounded-lg p-4 ${colors[color] || 'bg-slate-50 border-slate-200'}`}>
+      <p className="text-[9px] font-bold uppercase tracking-wider opacity-60 mb-1">{label}</p>
+      <p className="text-lg font-bold tracking-tight tabular-nums">{formatCurrency(value)}</p>
     </div>
   );
 }
 
 /* ================= REUSABLE COMPONENTS ================= */
 
-function InputField({ icon, label, name, type = "text", value, onChange, disabled, required }) {
-  const IconComponent = icon;
+function InputField({ label, name, type = "text", value, onChange, disabled, required }) {
   return (
-    <div className="space-y-2">
-      <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider flex items-center gap-2">
-        {IconComponent ? <IconComponent size={14} /> : null}
+    <div className="space-y-1">
+      <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
         {label}
-        {required && <span className="text-red-500">*</span>}
+        {required && <span className="text-red-500 ml-0.5">*</span>}
       </label>
       <input
         type={type}
         value={value ?? ""}
         disabled={disabled}
         onChange={(e) => onChange(name, e.target.value)}
-        className={`w-full border rounded-lg px-4 py-2.5 text-sm transition-all outline-none ${
-          disabled
-            ? "border-transparent bg-slate-50 text-slate-700"
-            : "border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white shadow-sm"
-        }`}
+        className={`${inputCls} w-full`}
       />
     </div>
   );
 }
 
-function SelectField({ icon, label, name, value, onChange, disabled, options, placeholder = "Select value", required = false }) {
-  const IconComponent = icon;
+function SelectField({ label, name, value, onChange, disabled, options, placeholder = "Select value", required = false }) {
   return (
-    <div className="space-y-2">
-      <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider flex items-center gap-2">
-        {IconComponent ? <IconComponent size={14} /> : null}
+    <div className="space-y-1">
+      <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
         {label}
-        {required && <span className="text-red-500">*</span>}
+        {required && <span className="text-red-500 ml-0.5">*</span>}
       </label>
       <select
         value={value ?? ""}
         disabled={disabled || options.length === 0}
         onChange={(e) => onChange(name, e.target.value)}
-        className={`w-full border rounded-lg px-4 py-2.5 text-sm transition-all outline-none ${
-          disabled || options.length === 0
-            ? "border-transparent bg-slate-50 text-slate-700"
-            : "border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white shadow-sm"
-        }`}
+        className={`${selectCls} w-full`}
       >
         <option value="">{placeholder}</option>
         {options.map((opt) => (

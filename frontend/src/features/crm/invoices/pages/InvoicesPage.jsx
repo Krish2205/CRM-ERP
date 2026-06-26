@@ -4,6 +4,8 @@ import { formatCurrency, formatDate } from "@/shared/lib/formatters.js";
 import { showError, showMessage, confirmAction } from "@/shared/lib/errors.js";
 import { downloadElementAsPdf } from "@/shared/lib/downloads.js";
 import Modal from "@/shared/ui/overlay/Modal.jsx";
+import { PageRoot, PageHeader, KpiStrip, FilterBar, TableShell, Pagination, EmptyTableRow, inputCls, selectCls } from "@/shared/ui/layout/PageShell.jsx";
+import SimpleStatCard from "@/shared/ui/cards/SimpleStatCard.jsx";
 import { GridTableContainer, GridTableHeader, GridTableTh, GridTableTbody, GridTableTr, GridTableTd } from "@/shared/design/EnterpriseGrid.jsx";
 import {
   Receipt, CheckCircle2, Clock, XCircle,
@@ -187,66 +189,41 @@ export default function InvoicesPage() {
     Overdue: <AlertCircle size={11} strokeWidth={2.5} className="animate-[bounce_1.5s_infinite]" />,
   }[s] || <XCircle size={11} strokeWidth={2.5} />);
 
-  /* ─── Render ─────────────────────────────────────── */
   return (
-    <div className="h-full bg-slate-50 p-4 flex flex-col">
-      <div className="max-w-7xl mx-auto w-full flex-1 flex flex-col min-h-0">
+    <PageRoot>
+      <PageHeader
+        section="Finance"
+        title="Invoices"
+        subtitle={`${filtered.length.toLocaleString()} records · track payments and converted quotations`}
+      />
 
-        {/* Header */}
-        <div className="shrink-0 mb-8">
-          <div className="mb-6">
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight mb-0.5">Invoices</h1>
-            <p className="text-slate-500 text-sm">Track payments and manage all converted quotations</p>
-          </div>
+      <KpiStrip>
+        <SimpleStatCard icon={<Receipt />} label="Total Invoices" value={analytics.total.toLocaleString()} subValue={fmt(analytics.totalValue)} color="indigo" />
+        <SimpleStatCard icon={<CheckCircle2 />} label="Paid" value={analytics.paid.toLocaleString()} subValue={fmt(analytics.paidValue)} color="emerald" />
+        <SimpleStatCard icon={<Clock />} label="Pending" value={analytics.pending.toLocaleString()} subValue={fmt(analytics.pendingValue)} color="amber" />
+        <SimpleStatCard icon={<AlertCircle />} label="Overdue" value={analytics.overdue.toLocaleString()} subValue="Requires action" color="rose" />
+      </KpiStrip>
 
-          {/* Stat Cards */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-            {[
-              { icon: <Receipt className="text-indigo-600" />, label: "Total Invoices", value: analytics.total, sub: fmt(analytics.totalValue), badgeClass: "bg-indigo-50" },
-              { icon: <CheckCircle2 className="text-emerald-600" />, label: "Paid", value: analytics.paid, sub: fmt(analytics.paidValue), badgeClass: "bg-emerald-50" },
-              { icon: <Clock className="text-amber-600" />, label: "Pending", value: analytics.pending, sub: fmt(analytics.pendingValue), badgeClass: "bg-amber-50" },
-              { icon: <AlertCircle className="text-red-500" />, label: "Overdue", value: analytics.overdue, sub: "requires action", badgeClass: "bg-red-50" },
-            ].map(({ icon, label, value, sub, badgeClass }) => (
-              <div key={label} className="bg-white rounded-xl shadow-sm border border-slate-200 p-5 hover:shadow-md transition-shadow">
-                <div className={`inline-flex p-3 rounded-lg ${badgeClass} mb-3`}>{icon}</div>
-                <p className="text-2xl font-bold text-slate-900 mb-0.5">{value}</p>
-                <p className="text-xs font-medium text-slate-600">{label}</p>
-                <p className="text-xs text-slate-400 mt-0.5">{sub}</p>
-              </div>
-            ))}
-          </div>
+      <FilterBar>
+        <input type="text" placeholder="Search invoice #, lead, quote…" value={searchTerm}
+          onChange={e => { setSearchTerm(e.target.value); setCurrentPage(1); }}
+          className={`${inputCls} w-64`} />
+        <select value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setCurrentPage(1); }} className={selectCls}>
+          <option value="All">All Statuses</option>
+          <option value="Pending">Pending</option>
+          <option value="Paid">Paid</option>
+          <option value="Overdue">Overdue</option>
+        </select>
+        <select value={sortBy} onChange={e => setSortBy(e.target.value)} className={selectCls}>
+          <option value="newest">Newest First</option>
+          <option value="oldest">Oldest First</option>
+          <option value="value-high">Highest Value</option>
+          <option value="value-low">Lowest Value</option>
+        </select>
+      </FilterBar>
 
-          {/* Filters */}
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div className="md:col-span-2">
-                <input
-                  type="text" placeholder="Search by invoice #, lead, or quote number…"
-                  value={searchTerm} onChange={e => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-                  className="w-full px-4 py-2.5 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
-                />
-              </div>
-              <select value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setCurrentPage(1); }}
-                className="px-4 py-2.5 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white">
-                <option value="All">All Statuses</option>
-                <option value="Pending">Pending</option>
-                <option value="Paid">Paid</option>
-                <option value="Overdue">Overdue</option>
-              </select>
-              <select value={sortBy} onChange={e => setSortBy(e.target.value)}
-                className="px-4 py-2.5 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white">
-                <option value="newest">Newest First</option>
-                <option value="oldest">Oldest First</option>
-                <option value="value-high">Highest Value</option>
-                <option value="value-low">Lowest Value</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        {/* Table */}
-        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar flex flex-col bg-white rounded-xl border border-slate-200">
-          <GridTableContainer className="border-0">
+      <TableShell>
+        <GridTableContainer className="border-0 rounded-none">
           <GridTableHeader>
             <GridTableTh>Invoice #</GridTableTh>
             <GridTableTh>Lead / Client</GridTableTh>
@@ -257,81 +234,55 @@ export default function InvoicesPage() {
           </GridTableHeader>
           <GridTableTbody>
             {paginated.length === 0 ? (
-              <tr>
-                <td colSpan="6" className="px-6 py-16 text-center">
-                  <div className="flex flex-col items-center gap-3 text-slate-400">
-                    <Receipt size={36} className="opacity-30" />
-                    <p className="text-sm">
-                      {searchTerm || statusFilter !== "All"
-                        ? "No invoices match your filters."
-                        : "No invoices yet. Convert an accepted quotation to create one."}
-                    </p>
-                    {!searchTerm && statusFilter === "All" && (
-                      <p className="text-xs text-slate-300">Go to Quotations → accept a quote → click "Convert to Invoice"</p>
-                    )}
-                  </div>
-                </td>
-              </tr>
+              <EmptyTableRow
+                colSpan={6}
+                icon={Receipt}
+                message={searchTerm || statusFilter !== "All" ? "No invoices match your filters." : "No invoices yet. Convert an accepted quotation to create one."}
+                hint={!searchTerm && statusFilter === "All" ? 'Go to Quotations → accept a quote → click “Convert to Invoice”' : undefined}
+              />
             ) : paginated.map(inv => {
               const lead = leads.find(l => l.id === inv.leadId || l.name === inv.leadName);
               return (
                 <GridTableTr key={inv.id} onClick={() => openDetail(inv)}>
                   <GridTableTd>
-                    <button onClick={() => openDetail(inv)}
-                      className="font-semibold text-indigo-600 hover:text-indigo-700 text-xs font-mono">
+                    <button onClick={() => openDetail(inv)} className="font-semibold text-indigo-600 hover:text-indigo-700 text-xs font-mono">
                       {inv.invoiceNumber}
                     </button>
                   </GridTableTd>
                   <GridTableTd>
                     <div className="flex items-center gap-1.5 truncate">
-                      <div className="w-4 h-4 rounded-full bg-emerald-500 flex items-center justify-center text-white text-[8px] font-bold shrink-0">
+                      <div className="w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center text-white text-[9px] font-semibold shrink-0">
                         {(inv.leadName || "?").charAt(0).toUpperCase()}
                       </div>
-                      <span className="font-semibold text-slate-900 truncate" title={inv.leadName}>
-                        {inv.leadName || "—"}
-                      </span>
-                      {lead?.company && (
-                        <span className="text-[10px] text-slate-500 truncate" title={lead.company}>
-                          ({lead.company})
-                        </span>
-                      )}
+                      <div className="min-w-0">
+                        <span className="font-medium text-slate-800 truncate block" title={inv.leadName}>{inv.leadName || "—"}</span>
+                        {lead?.company && <span className="text-[10px] text-slate-400 truncate block">{lead.company}</span>}
+                      </div>
                     </div>
                   </GridTableTd>
                   <GridTableTd>
-                    <span className="text-[10px] font-semibold bg-indigo-50 text-indigo-700 px-1.5 py-0.25 rounded border border-indigo-100">
+                    <span className="text-[10px] font-medium bg-slate-100 text-slate-600 px-2 py-0.5 rounded">
                       {inv.quoteNumber || "—"}
                     </span>
                   </GridTableTd>
-                  <GridTableTd className="text-xs text-slate-500">{fmtDate(inv.createdAt)}</GridTableTd>
-                  <GridTableTd className="text-right font-semibold text-slate-900 text-xs tabular-nums">{fmt(inv.total)}</GridTableTd>
+                  <GridTableTd className="text-slate-500 tabular-nums">{fmtDate(inv.createdAt)}</GridTableTd>
+                  <GridTableTd className="text-right font-semibold text-slate-800 tabular-nums">{fmt(inv.total)}</GridTableTd>
                   <GridTableTd className="text-center">
-                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.25 text-[10px] font-semibold rounded border ${statusColor(inv.status)}`}>
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded border ${statusColor(inv.status)}`}>
                       {statusIcon(inv.status)}
-                      <span>{inv.status}</span>
+                      {inv.status}
                     </span>
                   </GridTableTd>
                 </GridTableTr>
               );
             })}
           </GridTableTbody>
-          </GridTableContainer>
-        </div>
+        </GridTableContainer>
+        <Pagination currentPage={currentPage} totalPages={totalPages} totalItems={filtered.length} pageSize={ITEMS_PER_PAGE} onPageChange={setCurrentPage} />
+      </TableShell>
 
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="flex justify-center gap-2 mt-6 shrink-0">
-            <PagBtn onClick={() => setCurrentPage(p => Math.max(1, p-1))} disabled={currentPage === 1}>Previous</PagBtn>
-            {Array.from({ length: totalPages }, (_, i) => (
-              <PagBtn key={i} onClick={() => setCurrentPage(i+1)} active={currentPage === i+1}>{i+1}</PagBtn>
-            ))}
-            <PagBtn onClick={() => setCurrentPage(p => Math.min(totalPages, p+1))} disabled={currentPage === totalPages}>Next</PagBtn>
-          </div>
-        )}
-      </div>
-
-      {/* Invoice Detail Modal */}
       {detailOpen && selected && (
-        <InvoiceModal 
+        <InvoiceModal
           invoice={selected}
           companyProfile={companyProfile}
           onClose={() => setDetailOpen(false)}
@@ -344,7 +295,7 @@ export default function InvoicesPage() {
           fmtDate={fmtDate}
         />
       )}
-    </div>
+    </PageRoot>
   );
 }
 

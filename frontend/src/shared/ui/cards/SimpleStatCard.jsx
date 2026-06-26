@@ -1,3 +1,10 @@
+import { cloneElement } from 'react';
+
+/**
+ * SimpleStatCard — Enterprise KPI card.
+ * Matches the CRM dashboard design: plain white card, muted icon,
+ * large tabular number, no colored icon backgrounds.
+ */
 export default function SimpleStatCard({
   icon,
   label,
@@ -6,36 +13,61 @@ export default function SimpleStatCard({
   color = 'slate',
   progress,
 }) {
-  const styles = {
-    indigo: { badge: 'bg-indigo-50', progress: 'bg-indigo-500' },
-    emerald: { badge: 'bg-emerald-50', progress: 'bg-emerald-500' },
-    amber: { badge: 'bg-amber-50', progress: 'bg-amber-500' },
-    blue: { badge: 'bg-blue-50', progress: 'bg-blue-500' },
-    slate: { badge: 'bg-slate-100', progress: 'bg-slate-500' },
-    purple: { badge: 'bg-purple-50', progress: 'bg-purple-500' },
-    orange: { badge: 'bg-orange-50', progress: 'bg-orange-500' },
+  const progressColors = {
+    indigo:  'bg-indigo-500',
+    emerald: 'bg-emerald-500',
+    amber:   'bg-amber-500',
+    blue:    'bg-blue-500',
+    slate:   'bg-slate-400',
+    purple:  'bg-violet-500',
+    orange:  'bg-orange-500',
+    rose:    'bg-rose-500',
   };
 
-  const palette = styles[color] || styles.slate;
+  const iconColors = {
+    indigo:  'text-indigo-400',
+    emerald: 'text-emerald-400',
+    amber:   'text-amber-400',
+    blue:    'text-blue-400',
+    slate:   'text-slate-400',
+    purple:  'text-violet-400',
+    orange:  'text-orange-400',
+    rose:    'text-rose-400',
+  };
+
+  const barColor = progressColors[color] || progressColors.slate;
+  const iconColor = iconColors[color] || iconColors.slate;
+
+  // Clone icon with a uniform size + colour derived from the color prop
+  const styledIcon = icon
+    ? cloneElement(icon, { size: 15, className: iconColor })
+    : null;
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-5 hover:shadow-md transition-shadow">
-      <div className="flex items-start justify-between mb-3">
-        <div className={`p-3 rounded-lg ${palette.badge}`}>
-          {icon}
+    <div className="bg-white border border-slate-200 rounded-lg p-5 hover:border-slate-300 hover:shadow-sm transition-all">
+      <div className="flex items-start justify-between gap-3">
+        <div className="space-y-1 min-w-0">
+          <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest">
+            {label}
+          </p>
+          <p className="text-2xl font-semibold text-slate-900 tabular-nums tracking-tight">
+            {value ?? '—'}
+          </p>
+          {subValue && (
+            <p className="text-[11px] text-slate-400 font-medium leading-snug">{subValue}</p>
+          )}
         </div>
+        <div className="mt-0.5 shrink-0">{styledIcon}</div>
       </div>
-      <div className="text-2xl font-bold text-slate-900 mb-1">{value}</div>
-      <div className="text-xs text-slate-600 mb-1 font-medium">{label}</div>
-      <div className="text-xs text-slate-500">{subValue}</div>
-      {progress !== undefined ? (
-        <div className="mt-3 w-full bg-slate-100 rounded-full h-1.5">
+
+      {progress !== undefined && (
+        <div className="mt-4 w-full bg-slate-100 rounded-full h-1.5">
           <div
-            className={`h-1.5 rounded-full ${palette.progress}`}
+            className={`h-1.5 rounded-full transition-all duration-500 ${barColor}`}
             style={{ width: `${Math.min(progress, 100)}%` }}
           />
         </div>
-      ) : null}
+      )}
     </div>
   );
 }

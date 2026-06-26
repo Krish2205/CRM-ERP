@@ -6,6 +6,8 @@ import { formatCurrency, formatDate } from "@/shared/lib/formatters.js";
 import { showError, showMessage, confirmAction } from "@/shared/lib/errors.js";
 import { downloadPdf } from "@/shared/lib/downloads.js";
 import Modal from "@/shared/ui/overlay/Modal.jsx";
+import { PageRoot, PageHeader, KpiStrip, FilterBar, TableShell, Pagination, EmptyTableRow, inputCls, selectCls } from "@/shared/ui/layout/PageShell.jsx";
+import SimpleStatCard from "@/shared/ui/cards/SimpleStatCard.jsx";
 import { GridTableContainer, GridTableHeader, GridTableTh, GridTableTbody, GridTableTr, GridTableTd } from "@/shared/design/EnterpriseGrid.jsx";
 import {
   ShoppingCart, CheckCircle2, Clock, XCircle,
@@ -158,124 +160,89 @@ export default function SalesOrdersPage() {
   }[s] || <Info size={11} strokeWidth={2.5} />);
 
   return (
-    <div className="h-full bg-slate-50 p-4 flex flex-col">
-      <div className="max-w-7xl mx-auto w-full flex-1 flex flex-col min-h-0">
-        {/* Header */}
-        <div className="shrink-0 mb-8">
-          <div className="mb-6">
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight mb-0.5">Sales Orders</h1>
-            <p className="text-slate-500 text-sm">Standard document registry, shipping parameters, and commercial fulfillment</p>
-          </div>
+    <PageRoot>
+      <PageHeader
+        section="Commerce"
+        title="Sales Orders"
+        subtitle={`${filtered.length.toLocaleString()} records · document registry and commercial fulfillment`}
+      />
 
-          {/* Stat Cards */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-            {[
-              { icon: <ShoppingCart className="text-indigo-600" />, label: "Total Orders", value: analytics.total, sub: fmt(analytics.totalValue), badgeClass: "bg-indigo-50" },
-              { icon: <Clock className="text-blue-600" />, label: "Open Orders", value: analytics.open, sub: fmt(analytics.openValue), badgeClass: "bg-blue-50" },
-              { icon: <Truck className="text-amber-600" />, label: "In Process", value: analytics.inProcess, sub: "In fulfillment", badgeClass: "bg-amber-50" },
-              { icon: <CheckCircle2 className="text-emerald-600" />, label: "Completed", value: analytics.completed, sub: "Invoiced", badgeClass: "bg-emerald-50" },
-            ].map(({ icon, label, value, sub, badgeClass }) => (
-              <div key={label} className="bg-white rounded-xl shadow-sm border border-slate-200 p-5 hover:shadow-md transition-shadow">
-                <div className={`inline-flex p-3 rounded-lg ${badgeClass} mb-3`}>{icon}</div>
-                <p className="text-2xl font-bold text-slate-900 mb-0.5">{value}</p>
-                <p className="text-xs font-medium text-slate-600">{label}</p>
-                <p className="text-xs text-slate-400 mt-0.5">{sub}</p>
-              </div>
-            ))}
-          </div>
+      <KpiStrip>
+        <SimpleStatCard icon={<ShoppingCart />} label="Total Orders" value={analytics.total.toLocaleString()} subValue={fmt(analytics.totalValue)} color="indigo" />
+        <SimpleStatCard icon={<Clock />} label="Open" value={analytics.open.toLocaleString()} subValue={fmt(analytics.openValue)} color="blue" />
+        <SimpleStatCard icon={<Truck />} label="In Process" value={analytics.inProcess.toLocaleString()} subValue="In fulfillment" color="amber" />
+        <SimpleStatCard icon={<CheckCircle2 />} label="Completed" value={analytics.completed.toLocaleString()} subValue="Invoiced" color="emerald" />
+      </KpiStrip>
 
-          {/* Filters */}
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div className="md:col-span-2">
-                <input
-                  type="text" placeholder="Search by SO #, PO #, lead, or quote number…"
-                  value={searchTerm} onChange={e => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-                  className="w-full px-4 py-2.5 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
-                />
-              </div>
-              <select value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setCurrentPage(1); }}
-                className="px-4 py-2.5 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white">
-                <option value="All">All Statuses</option>
-                <option value="Open">Open</option>
-                <option value="In Process">In Process</option>
-                <option value="Completed">Completed</option>
-                <option value="Rejected">Rejected</option>
-              </select>
-              <select value={sortBy} onChange={e => setSortBy(e.target.value)}
-                className="px-4 py-2.5 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white">
-                <option value="newest">Newest First</option>
-                <option value="oldest">Oldest First</option>
-                <option value="value-high">Highest Value</option>
-                <option value="value-low">Lowest Value</option>
-              </select>
-            </div>
-          </div>
-        </div>
+      <FilterBar>
+        <input type="text" placeholder="Search SO #, PO #, lead, quote…" value={searchTerm}
+          onChange={e => { setSearchTerm(e.target.value); setCurrentPage(1); }}
+          className={`${inputCls} w-64`} />
+        <select value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setCurrentPage(1); }} className={selectCls}>
+          <option value="All">All Statuses</option>
+          <option value="Open">Open</option>
+          <option value="In Process">In Process</option>
+          <option value="Completed">Completed</option>
+          <option value="Rejected">Rejected</option>
+        </select>
+        <select value={sortBy} onChange={e => setSortBy(e.target.value)} className={selectCls}>
+          <option value="newest">Newest First</option>
+          <option value="oldest">Oldest First</option>
+          <option value="value-high">Highest Value</option>
+          <option value="value-low">Lowest Value</option>
+        </select>
+      </FilterBar>
 
-        {/* Table */}
-        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar flex flex-col bg-white rounded-xl border border-slate-200">
-          <GridTableContainer className="border-0">
+      <TableShell>
+        <GridTableContainer className="border-0 rounded-none">
           <GridTableHeader>
-            <GridTableTh>Sales Order #</GridTableTh>
+            <GridTableTh>SO #</GridTableTh>
             <GridTableTh>Lead / Customer</GridTableTh>
             <GridTableTh>Quote Ref</GridTableTh>
             <GridTableTh>PO Number</GridTableTh>
-            <GridTableTh>Req. Delivery Date</GridTableTh>
+            <GridTableTh>Delivery Date</GridTableTh>
             <GridTableTh className="text-right">Amount</GridTableTh>
             <GridTableTh className="text-center">Status</GridTableTh>
           </GridTableHeader>
           <GridTableTbody>
             {paginated.length === 0 ? (
-              <tr>
-                <td colSpan="7" className="px-6 py-16 text-center">
-                  <div className="flex flex-col items-center gap-3 text-slate-400">
-                    <ShoppingCart size={36} className="opacity-30" />
-                    <p className="text-sm">
-                      {searchTerm || statusFilter !== "All"
-                        ? "No Sales Orders match your filters."
-                        : "No Sales Orders yet. Convert an accepted quotation to create one."}
-                    </p>
-                  </div>
-                </td>
-              </tr>
+              <EmptyTableRow
+                colSpan={7}
+                icon={ShoppingCart}
+                message={searchTerm || statusFilter !== "All" ? "No Sales Orders match your filters." : "No Sales Orders yet. Convert an accepted quotation to create one."}
+              />
             ) : paginated.map(so => {
               const lead = leads.find(l => l.id === so.leadId || l.name === so.leadName);
               return (
                 <GridTableTr key={so.id} onClick={() => openDetail(so)}>
                   <GridTableTd>
-                    <button onClick={() => openDetail(so)}
-                      className="font-semibold text-indigo-600 hover:text-indigo-700 text-xs font-mono">
+                    <button onClick={() => openDetail(so)} className="font-semibold text-indigo-600 hover:text-indigo-700 text-xs font-mono">
                       {so.salesOrderNumber}
                     </button>
                   </GridTableTd>
                   <GridTableTd>
                     <div className="flex items-center gap-1.5 truncate">
-                      <div className="w-4 h-4 rounded bg-indigo-600 flex items-center justify-center text-white text-[8px] font-bold shrink-0">
+                      <div className="w-5 h-5 rounded bg-indigo-600 flex items-center justify-center text-white text-[9px] font-semibold shrink-0">
                         {(so.leadName || "?").charAt(0).toUpperCase()}
                       </div>
-                      <span className="font-semibold text-slate-900 truncate" title={so.leadName}>
-                        {so.leadName || "—"}
-                      </span>
-                      {lead?.company && (
-                        <span className="text-[10px] text-slate-500 truncate" title={lead.company}>
-                          ({lead.company})
-                        </span>
-                      )}
+                      <div className="min-w-0">
+                        <span className="font-medium text-slate-800 truncate block" title={so.leadName}>{so.leadName || "—"}</span>
+                        {lead?.company && <span className="text-[10px] text-slate-400 truncate block">{lead.company}</span>}
+                      </div>
                     </div>
                   </GridTableTd>
                   <GridTableTd>
-                    <span className="text-[10px] font-semibold bg-slate-100 text-slate-700 px-1.5 py-0.25 rounded border border-slate-200">
+                    <span className="text-[10px] font-medium bg-slate-100 text-slate-600 px-2 py-0.5 rounded">
                       {so.quoteNumber || "—"}
                     </span>
                   </GridTableTd>
-                  <GridTableTd className="text-xs text-slate-600">{so.purchaseOrderNumber || "—"}</GridTableTd>
-                  <GridTableTd className="text-xs text-slate-500">{so.requestedDeliveryDate ? fmtDate(so.requestedDeliveryDate) : "—"}</GridTableTd>
-                  <GridTableTd className="text-right font-semibold text-slate-900 text-xs tabular-nums">{fmt(so.total)}</GridTableTd>
+                  <GridTableTd className="text-slate-600 tabular-nums">{so.purchaseOrderNumber || "—"}</GridTableTd>
+                  <GridTableTd className="text-slate-500 tabular-nums">{so.requestedDeliveryDate ? fmtDate(so.requestedDeliveryDate) : "—"}</GridTableTd>
+                  <GridTableTd className="text-right font-semibold text-slate-800 tabular-nums">{fmt(so.total)}</GridTableTd>
                   <GridTableTd className="text-center">
-                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.25 text-[10px] font-semibold rounded border ${statusColor(so.status)}`}>
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded border ${statusColor(so.status)}`}>
                       {statusIcon(so.status)}
-                      <span>{so.status}</span>
+                      {so.status}
                     </span>
                   </GridTableTd>
                 </GridTableTr>
@@ -283,24 +250,9 @@ export default function SalesOrdersPage() {
             })}
           </GridTableTbody>
         </GridTableContainer>
+        <Pagination currentPage={currentPage} totalPages={totalPages} totalItems={filtered.length} pageSize={ITEMS_PER_PAGE} onPageChange={setCurrentPage} />
+      </TableShell>
 
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="flex justify-center gap-2 mt-6">
-            <button onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1} className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs bg-white hover:bg-slate-50 disabled:opacity-50">Previous</button>
-            {Array.from({ length: totalPages }, (_, i) => (
-              <button key={i} onClick={() => setCurrentPage(i + 1)} className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${currentPage === i + 1 ? 'bg-indigo-600 text-white' : 'border border-slate-200 bg-white hover:bg-slate-50'}`}>{i + 1}</button>
-            ))}
-              <button onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}
-                className="px-4 py-2 rounded-lg text-sm font-semibold border border-slate-200 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed">
-                Next
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Sales Order Detail Modal */}
       {detailOpen && selected && (
         <SalesOrderModal
           order={selected}
@@ -325,7 +277,7 @@ export default function SalesOrdersPage() {
           }}
         />
       )}
-    </div>
+    </PageRoot>
   );
 }
 

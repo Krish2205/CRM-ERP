@@ -1,469 +1,630 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "@/shared/api/httpClient.js";
 import { formatCurrency, formatShortDate } from "@/shared/lib/formatters.js";
 import {
-  Users, Megaphone, FileText, Receipt,
-  TrendingUp, TrendingDown, Plus,
-  ArrowRight, CheckCircle2, Clock,
-  AlertCircle, XCircle, Zap, Calendar,
+  Users, Megaphone, FileText, TrendingUp,
+  Plus, ArrowUpRight, RefreshCw, ChevronRight,
+  CheckCircle2, AlertTriangle, Calendar, Activity,
+  DollarSign, BarChart3, Target, Clock
 } from "lucide-react";
+
 
 const API = "/api";
 
-export default function DashboardPage() {
-  const [leads,      setLeads]      = useState([]);
-  const [campaigns,  setCampaigns]  = useState([]);
-  const [quotes,     setQuotes]     = useState([]);
-  const [tasks,      setTasks]      = useState([]);
-  const [loading,    setLoading]    = useState(true);
-  const navigate = useNavigate();
+/* ─────────────────────────────────────────────
+   Helpers
+───────────────────────────────────────────── */
+const fmt = (n) =>
+  formatCurrency(n, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+const fmtDate = (d) => formatShortDate(d);
 
-  useEffect(() => {
-    Promise.all([
-      api.get(`${API}/leads`),
-      api.get(`${API}/campaigns`),
-      api.get(`${API}/quotations`),
-      api.get(`${API}/tasks/upcoming`),
-    ]).then(([l, c, q, t]) => {
-      setLeads(l.data);
-      setCampaigns(c.data);
-      setQuotes(q.data);
-      setTasks(t.data);
-    }).catch(console.error)
-      .finally(() => setLoading(false));
-  }, []);
+const STATUS_STYLES = {
+  Draft:    "bg-slate-100 text-slate-600",
+  Sent:     "bg-sky-50 text-sky-700",
+  Viewed:   "bg-violet-50 text-violet-700",
+  Accepted: "bg-emerald-50 text-emerald-700",
+  Rejected: "bg-rose-50 text-rose-600",
+  Expired:  "bg-amber-50 text-amber-700",
+};
 
-  /* ── Derived stats ── */
-  const stats = useMemo(() => {
-    const totalLeads      = leads.length;
-    const newLeads        = leads.filter(l => l.leadStatus === "New").length;
-    const qualifiedLeads  = leads.filter(l => l.leadStatus === "Qualified").length;
-    const activeCampaigns = campaigns.filter(c => c.status === "Active").length;
+const PIPELINE_COLORS = {
+  New:         "#6366f1",
+  Contacted:   "#8b5cf6",
+  Qualified:   "#a78bfa",
+  Negotiation: "#f59e0b",
+  Won:         "#10b981",
+  Lost:        "#f43f5e",
+};
 
-    const totalQuoteValue    = quotes.reduce((s, q) => s + (q.total || 0), 0);
-    const acceptedQuotes     = quotes.filter(q => q.status === "Accepted");
-    const acceptedValue      = acceptedQuotes.reduce((s, q) => s + (q.total || 0), 0);
-    const pendingQuotes      = quotes.filter(q => ["Draft","Sent","Viewed"].includes(q.status)).length;
-    const conversionRate     = quotes.length ? (acceptedQuotes.length / quotes.length) * 100 : 0;
-
-    return {
-      totalLeads, newLeads, qualifiedLeads,
-      activeCampaigns,
-      totalQuoteValue, acceptedValue, pendingQuotes, conversionRate,
-      totalQuotes: quotes.length,
-      acceptedQuotes: acceptedQuotes.length,
-    };
-  }, [leads, campaigns, quotes]);
-
-  /* ── Lead funnel stages ── */
-  const funnelStages = useMemo(() => {
-    const stages = ["New","Contacted","Qualified","Negotiation","Won","Lost"];
-    const total  = leads.length || 1;
-    return stages.map(stage => ({
-      label: stage,
-      count: leads.filter(l => l.leadStatus === stage).length,
-      pct:   Math.round((leads.filter(l => l.leadStatus === stage).length / total) * 100),
-    }));
-  }, [leads]);
-
-  /* ── Recent quotes (last 5) ── */
-  const recentQuotes = useMemo(() =>
-    [...quotes].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 5),
-  [quotes]);
-
-  /* ── Recent leads (last 5) ── */
-  const recentLeads = useMemo(() =>
-    [...leads].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 5),
-  [leads]);
-
-  const fmt = (n) => formatCurrency(n, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
-  const fmtDate = (d) => formatShortDate(d);
-
-  const getStatusColor = (status) => ({
-    Draft:    "bg-slate-100 text-slate-600",
-    Sent:     "bg-blue-100 text-blue-700",
-    Viewed:   "bg-purple-100 text-purple-700",
-    Accepted: "bg-emerald-100 text-emerald-700",
-    Rejected: "bg-red-100 text-red-600",
-    Expired:  "bg-orange-100 text-orange-700",
-  }[status] || "bg-gray-100 text-gray-600");
-
-  const getStatusIcon = (status) => ({
-    Accepted: <CheckCircle2 size={12} />,
-    Sent:     <Clock size={12} />,
-    Rejected: <XCircle size={12} />,
-    Draft:    <AlertCircle size={12} />,
-  }[status] || null);
-
-  const funnelColor = (label) => ({
-    New:         "bg-blue-500",
-    Contacted:   "bg-indigo-500",
-    Qualified:   "bg-violet-500",
-    Negotiation: "bg-amber-500",
-    Won:         "bg-emerald-500",
-    Lost:        "bg-red-400",
-  }[label] || "bg-slate-400");
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-slate-500 text-sm">Loading dashboard…</p>
+/* ─────────────────────────────────────────────
+   Loading Skeleton
+───────────────────────────────────────────── */
+function DashboardSkeleton() {
+  return (
+    <div className="h-full bg-slate-50 p-6 flex flex-col gap-6 animate-pulse">
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-slate-200 pb-5">
+        <div className="space-y-2">
+          <div className="h-3 w-20 bg-slate-200 rounded" />
+          <div className="h-6 w-44 bg-slate-200 rounded" />
+          <div className="h-2.5 w-32 bg-slate-100 rounded" />
+        </div>
+        <div className="flex gap-2">
+          <div className="h-9 w-28 bg-slate-200 rounded-md" />
+          <div className="h-9 w-28 bg-slate-200 rounded-md" />
         </div>
       </div>
-    );
-  }
 
-  return (
-    <div className="h-full bg-slate-50 p-4">
-      <div className="max-w-7xl mx-auto space-y-6">
+      {/* KPI Strip */}
+      <div className="grid grid-cols-4 gap-4">
+        {[...Array(4)].map((_, i) => (
+          <div key={i} className="bg-white border border-slate-200 rounded-lg p-5 space-y-3">
+            <div className="h-2.5 w-24 bg-slate-100 rounded" />
+            <div className="h-7 w-20 bg-slate-200 rounded" />
+            <div className="h-2.5 w-28 bg-slate-100 rounded" />
+          </div>
+        ))}
+      </div>
 
-        {/* ── Page Header ── */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Dashboard</h1>
-            <p className="text-slate-500 text-sm mt-1">
-              {new Date().toLocaleDateString("en-IN", { weekday:"long", day:"numeric", month:"long", year:"numeric" })}
-            </p>
-          </div>
-          {/* Quick Actions */}
-          <div className="flex gap-2">
-            <button
-              onClick={() => navigate("/leads")}
-              className="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-all shadow-sm"
-            >
-              <Plus size={15} /> Add Lead
-            </button>
-            <button
-              onClick={() => navigate("/quotations")}
-              className="flex items-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-semibold shadow-lg shadow-indigo-200 hover:shadow-md hover:scale-105 transition-all duration-200"
-            >
-              <Plus size={15} /> New Quote
-            </button>
-          </div>
+      {/* Main Grid */}
+      <div className="grid grid-cols-3 gap-5 flex-1">
+        <div className="col-span-2 space-y-5">
+          <div className="bg-white border border-slate-200 rounded-lg h-72" />
+          <div className="bg-white border border-slate-200 rounded-lg h-44" />
         </div>
-
-        {/* ── KPI Cards ── */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <KpiCard
-            label="Total Leads"
-            value={stats.totalLeads}
-            sub={`${stats.newLeads} new`}
-            icon={<Users size={20} className="text-indigo-600" />}
-            accent="indigo"
-            onClick={() => navigate("/leads")}
-          />
-          <KpiCard
-            label="Active Campaigns"
-            value={stats.activeCampaigns}
-            sub={`${campaigns.length} total`}
-            icon={<Megaphone size={20} className="text-blue-600" />}
-            accent="blue"
-            onClick={() => navigate("/campaigns")}
-          />
-          <KpiCard
-            label="Open Quotes"
-            value={stats.pendingQuotes}
-            sub={`${stats.conversionRate.toFixed(0)}% conversion`}
-            icon={<FileText size={20} className="text-violet-600" />}
-            accent="violet"
-            onClick={() => navigate("/quotations")}
-          />
-          <KpiCard
-            label="Revenue Won"
-            value={fmt(stats.acceptedValue)}
-            sub={`${stats.acceptedQuotes} accepted`}
-            icon={<TrendingUp size={20} className="text-emerald-600" />}
-            accent="emerald"
-            onClick={() => navigate("/quotations")}
-          />
+        <div className="space-y-5">
+          <div className="bg-white border border-slate-200 rounded-lg h-64" />
+          <div className="bg-white border border-slate-200 rounded-lg h-48" />
         </div>
-
-        {/* ── Middle row: Funnel + Recent Quotes ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-          {/* Lead Funnel */}
-          <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="font-bold text-slate-900">Lead Pipeline</h2>
-              <button onClick={() => navigate("/leads")}
-                className="text-xs text-indigo-600 font-semibold flex items-center gap-1 hover:gap-2 transition-all">
-                View all <ArrowRight size={12} />
-              </button>
-            </div>
-            <div className="space-y-3">
-              {funnelStages.map(({ label, count, pct }) => (
-                <div key={label}>
-                  <div className="flex justify-between text-sm mb-1.5">
-                    <span className="font-medium text-slate-700">{label}</span>
-                    <span className="font-bold text-slate-900">{count}</span>
-                  </div>
-                  <div className="w-full bg-slate-100 rounded-full h-2">
-                    <div
-                      className={`h-2 rounded-full transition-all duration-500 ${funnelColor(label)}`}
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Stage summary */}
-            <div className="grid grid-cols-3 gap-3 mt-6 pt-4 border-t border-slate-100">
-              {[
-                { label: "Qualified", value: stats.qualifiedLeads, color: "text-violet-600" },
-                { label: "Won",       value: leads.filter(l => l.leadStatus === "Won").length, color: "text-emerald-600" },
-                { label: "Lost",      value: leads.filter(l => l.leadStatus === "Lost").length, color: "text-red-500" },
-              ].map(({ label, value, color }) => (
-                <div key={label} className="text-center">
-                  <p className={`text-xl font-bold ${color}`}>{value}</p>
-                  <p className="text-xs text-slate-500 mt-0.5">{label}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Recent Quotes */}
-          <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="font-bold text-slate-900">Recent Quotations</h2>
-              <button onClick={() => navigate("/quotations")}
-                className="text-xs text-indigo-600 font-semibold flex items-center gap-1 hover:gap-2 transition-all">
-                View all <ArrowRight size={12} />
-              </button>
-            </div>
-
-            {recentQuotes.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-36 text-slate-400 text-sm">
-                <FileText size={28} className="mb-2 opacity-30" />
-                No quotations yet
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {recentQuotes.map(q => (
-                  <div key={q.id}
-                    onClick={() => navigate("/quotations")}
-                    className="flex items-center gap-4 p-3 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer group">
-                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-blue-500 flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
-                      {q.lead?.charAt(0).toUpperCase() || "?"}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-slate-900 truncate">{q.quoteNumber}</p>
-                      <p className="text-xs text-slate-400 truncate">{q.lead || "—"}</p>
-                    </div>
-                    <div className="text-right flex-shrink-0">
-                      <p className="text-sm font-bold text-slate-900">{fmt(q.total)}</p>
-                      <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full ${getStatusColor(q.status)}`}>
-                        {getStatusIcon(q.status)}{q.status}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* ── Bottom row: Recent Leads + Campaign overview ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-          {/* Recent Leads */}
-          <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="font-bold text-slate-900">Recent Leads</h2>
-              <button onClick={() => navigate("/leads")}
-                className="text-xs text-indigo-600 font-semibold flex items-center gap-1 hover:gap-2 transition-all">
-                View all <ArrowRight size={12} />
-              </button>
-            </div>
-
-            {recentLeads.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-36 text-slate-400 text-sm">
-                <Users size={28} className="mb-2 opacity-30" />
-                No leads yet
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {recentLeads.map(lead => (
-                  <div key={lead.id}
-                    onClick={() => navigate("/leads")}
-                    className="flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer">
-                    <div className="w-8 h-8 rounded-full bg-violet-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
-                      {lead.name?.charAt(0).toUpperCase()}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-slate-900 truncate">{lead.name}</p>
-                      <p className="text-xs text-slate-400 truncate">{lead.company || "—"}</p>
-                    </div>
-                    <div className="text-right flex-shrink-0">
-                      <span className={`inline-flex text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                        lead.leadStatus === "Qualified" ? "bg-emerald-100 text-emerald-700" :
-                        lead.leadStatus === "New"       ? "bg-blue-100 text-blue-700" :
-                        lead.leadStatus === "Won"       ? "bg-emerald-100 text-emerald-700" :
-                        lead.leadStatus === "Lost"      ? "bg-red-100 text-red-600" :
-                        "bg-amber-100 text-amber-700"
-                      }`}>
-                        {lead.leadStatus}
-                      </span>
-                      <p className="text-[10px] text-slate-400 mt-0.5">{fmtDate(lead.createdAt)}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Campaigns Overview */}
-          <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="font-bold text-slate-900">Campaigns Overview</h2>
-              <button onClick={() => navigate("/campaigns")}
-                className="text-xs text-indigo-600 font-semibold flex items-center gap-1 hover:gap-2 transition-all">
-                View all <ArrowRight size={12} />
-              </button>
-            </div>
-
-            {/* Status breakdown */}
-            <div className="grid grid-cols-2 gap-3 mb-5">
-              {[
-                {
-                  label: "Active",
-                  value: campaigns.filter(c => c.status === "Active").length,
-                  cardClass: "bg-emerald-50 border-emerald-100",
-                  valueClass: "text-emerald-700",
-                },
-                {
-                  label: "Planned",
-                  value: campaigns.filter(c => c.status === "Planned").length,
-                  cardClass: "bg-blue-50 border-blue-100",
-                  valueClass: "text-blue-700",
-                },
-                {
-                  label: "Paused",
-                  value: campaigns.filter(c => c.status === "Paused").length,
-                  cardClass: "bg-orange-50 border-orange-100",
-                  valueClass: "text-orange-700",
-                },
-                {
-                  label: "Completed",
-                  value: campaigns.filter(c => c.status === "Completed").length,
-                  cardClass: "bg-indigo-50 border-indigo-100",
-                  valueClass: "text-indigo-700",
-                },
-              ].map(({ label, value, cardClass, valueClass }) => (
-                <div key={label} className={`rounded-xl border p-3 ${cardClass}`}>
-                  <p className={`text-2xl font-bold ${valueClass}`}>{value}</p>
-                  <p className="text-xs text-slate-500 mt-0.5">{label}</p>
-                </div>
-              ))}
-            </div>
-
-            {/* Budget vs revenue */}
-            <div className="border-t border-slate-100 pt-4 space-y-3">
-              <BudgetRow
-                label="Total Budget"
-                value={fmt(campaigns.reduce((s, c) => s + (c.budgetedCost || 0), 0))}
-                icon={<Zap size={13} />}
-                color="text-blue-600"
-              />
-              <BudgetRow
-                label="Total Spent"
-                value={fmt(campaigns.reduce((s, c) => s + (c.actualCost || 0), 0))}
-                icon={<TrendingDown size={13} />}
-                color="text-orange-600"
-              />
-              <BudgetRow
-                label="Expected Revenue"
-                value={fmt(campaigns.reduce((s, c) => s + (c.expectedRevenue || 0), 0))}
-                icon={<TrendingUp size={13} />}
-                color="text-emerald-600"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* ── Upcoming Tasks Row ── */}
-        <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
-          <div className="flex items-center justify-between mb-5">
-            <div className="flex items-center gap-2">
-              <Calendar size={18} className="text-purple-600" />
-              <h2 className="font-bold text-slate-900">Upcoming Tasks & Reminders</h2>
-            </div>
-            <span className="text-xs font-semibold px-2 py-1 bg-purple-50 text-purple-700 rounded-md">
-              {tasks.length} Pending
-            </span>
-          </div>
-
-          {tasks.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-24 text-slate-400 text-sm">
-              <CheckCircle2 size={28} className="mb-2 opacity-40 text-emerald-500" />
-              You have no upcoming tasks
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {tasks.map(t => {
-                const isOverdue = new Date(t.nextFollowUpDate) < new Date();
-                return (
-                  <div key={t.id} onClick={() => navigate("/leads")} className={`p-4 rounded-xl border flex flex-col gap-2 cursor-pointer transition-all hover:-translate-y-0.5 ${
-                    isOverdue ? 'border-red-200 bg-red-50' : 'border-slate-200 bg-slate-50 hover:border-purple-200 hover:bg-purple-50/30'
-                  }`}>
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <p className={`text-[10px] font-black uppercase tracking-widest ${isOverdue ? 'text-red-500' : 'text-purple-600'}`}>
-                          {t.activityType}
-                        </p>
-                        <p className="text-sm font-bold text-slate-900 truncate mt-0.5" title={t.leadName}>{t.leadName}</p>
-                      </div>
-                      <div className={`text-[10px] font-bold px-2 py-1 rounded border ${
-                        isOverdue ? 'bg-red-100 text-red-700 border-red-200' : 'bg-white text-slate-600 border-slate-200'
-                      }`}>
-                        {formatShortDate(t.nextFollowUpDate)}
-                      </div>
-                    </div>
-                    {t.notes && <p className="text-xs text-slate-500 line-clamp-2 mt-1">{t.notes}</p>}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
       </div>
     </div>
   );
 }
 
-/* ── Sub-components ── */
-function KpiCard({ label, value, sub, icon, accent, onClick }) {
-  const bg = {
-    indigo:  "bg-indigo-50",
-    blue:    "bg-blue-50",
-    violet:  "bg-violet-50",
-    emerald: "bg-emerald-50",
-  }[accent] || "bg-slate-50";
+/* ─────────────────────────────────────────────
+   Main Page
+───────────────────────────────────────────── */
+export default function DashboardPage() {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState(null);
+  const navigate = useNavigate();
+
+  const fetchData = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
+    try {
+      const res = await api.get(`${API}/dashboard/summary`);
+      setData(res.data);
+      setLastUpdated(new Date());
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => { fetchData(); }, [fetchData]);
+
+  if (loading) return <DashboardSkeleton />;
+
+  const stats       = data?.stats       || {};
+  const funnel      = data?.funnel      || [];
+  const campaigns   = data?.campaigns   || {};
+  const quotes      = data?.recentQuotes || [];
+  const leads       = data?.recentLeads  || [];
+  const tasks       = data?.tasks        || [];
+
+  const maxFunnelCount = Math.max(...funnel.map((s) => s.count), 1);
+
+  const now = new Date();
+  const dateStr = now.toLocaleDateString("en-IN", {
+    weekday: "long", day: "numeric", month: "long", year: "numeric",
+  });
+
+  const lastUpdatedStr = lastUpdated
+    ? lastUpdated.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })
+    : null;
 
   return (
     <div
-      onClick={onClick}
-      className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 hover:shadow-md transition-all cursor-pointer hover:-translate-y-0.5"
+      className="h-full bg-slate-50 flex flex-col overflow-y-auto"
+      style={{ scrollbarWidth: "thin", scrollbarColor: "#cbd5e1 transparent" }}
     >
-      <div className={`inline-flex p-2.5 rounded-lg ${bg} mb-3`}>{icon}</div>
-      <p className="text-xl font-bold text-slate-900 mb-0.5">{value}</p>
-      <p className="text-xs font-medium text-slate-600">{label}</p>
-      <p className="text-[11px] text-slate-400 mt-0.5">{sub}</p>
+      <div className="max-w-[1600px] mx-auto w-full px-6 pt-6 pb-10 flex flex-col gap-6">
+
+        {/* ── Header ── */}
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 pb-5 border-b border-slate-200">
+          <div>
+            <p className="text-[11px] font-semibold text-indigo-600 uppercase tracking-widest mb-1">
+              Operations
+            </p>
+            <h1 className="text-xl font-semibold text-slate-900 tracking-tight">
+              Dashboard
+            </h1>
+            <p className="text-xs text-slate-400 mt-0.5 font-medium">{dateStr}</p>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            {lastUpdatedStr && (
+              <span className="text-[11px] text-slate-400 font-medium hidden sm:block mr-1">
+                Updated {lastUpdatedStr}
+              </span>
+            )}
+            <button
+              onClick={() => fetchData(true)}
+              disabled={refreshing}
+              className="h-9 px-3 bg-white border border-slate-200 text-slate-500 hover:text-slate-700 hover:border-slate-300 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+            >
+              <RefreshCw size={13} className={refreshing ? "animate-spin" : ""} />
+              Refresh
+            </button>
+            <button
+              onClick={() => navigate("/leads")}
+              className="h-9 px-4 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus size={13} strokeWidth={2.5} /> Add Lead
+            </button>
+            <button
+              onClick={() => navigate("/quotations")}
+              className="h-9 px-4 bg-indigo-600 text-white hover:bg-indigo-700 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
+            >
+              <Plus size={13} strokeWidth={2.5} /> New Quotation
+            </button>
+          </div>
+        </div>
+
+        {/* ── KPI Strip ── */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <KpiCard
+            label="Total Sales Leads"
+            value={stats.totalLeads ?? "—"}
+            sub={`${stats.newLeads ?? 0} new, awaiting contact`}
+            icon={Users}
+            onClick={() => navigate("/leads")}
+            accentColor="indigo"
+          />
+          <KpiCard
+            label="Active Campaigns"
+            value={stats.activeCampaigns ?? "—"}
+            sub={`${stats.totalCampaigns ?? 0} total campaigns`}
+            icon={Megaphone}
+            onClick={() => navigate("/campaigns")}
+            accentColor="violet"
+          />
+          <KpiCard
+            label="Pending Quotations"
+            value={stats.pendingQuotes ?? "—"}
+            sub={`${(stats.conversionRate ?? 0).toFixed(0)}% historic conversion`}
+            icon={FileText}
+            onClick={() => navigate("/quotations")}
+            accentColor="amber"
+          />
+          <KpiCard
+            label="Revenue Closed"
+            value={fmt(stats.acceptedValue)}
+            sub={`${stats.acceptedQuotes ?? 0} orders finalised`}
+            icon={TrendingUp}
+            onClick={() => navigate("/quotations")}
+            accentColor="emerald"
+          />
+        </div>
+
+        {/* ── Main Grid ── */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+
+          {/* Left — 2/3 */}
+          <div className="lg:col-span-2 flex flex-col gap-5">
+
+
+            {/* Pipeline Funnel */}
+            <section className="bg-white border border-slate-200 rounded-lg">
+              <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-800">Lead Pipeline</h2>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    Stage-wise conversion breakdown
+                  </p>
+                </div>
+                <button
+                  onClick={() => navigate("/leads")}
+                  className="text-[11px] text-indigo-600 hover:text-indigo-700 font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                >
+                  Manage <ChevronRight size={12} strokeWidth={2.5} />
+                </button>
+              </div>
+
+              <div className="p-5">
+                {funnel.length === 0 ? (
+                  <EmptyState icon={Target} message="No pipeline data available" />
+                ) : (
+                  <div className="space-y-3">
+                    {funnel.map(({ label, count, pct }) => (
+                      <div key={label} className="grid grid-cols-[100px_1fr_60px_48px] items-center gap-3">
+                        {/* Stage name */}
+                        <span className="text-[12px] font-medium text-slate-600 truncate">
+                          {label}
+                        </span>
+                        {/* Bar */}
+                        <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                          <div
+                            className="h-full rounded-full transition-all duration-500"
+                            style={{
+                              width: `${(count / maxFunnelCount) * 100}%`,
+                              backgroundColor: PIPELINE_COLORS[label] || "#6366f1",
+                            }}
+                          />
+                        </div>
+                        {/* Count */}
+                        <span className="text-[12px] font-semibold text-slate-800 tabular-nums text-right">
+                          {count.toLocaleString()}
+                        </span>
+                        {/* Drop-off */}
+                        <span className="text-[11px] text-slate-400 font-medium tabular-nums text-right">
+                          {pct}%
+                        </span>
+                      </div>
+                    ))}
+                    <div className="grid grid-cols-[100px_1fr_60px_48px] items-center gap-3 pt-1 border-t border-slate-100">
+                      <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">
+                        Stage
+                      </span>
+                      <span />
+                      <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider text-right">
+                        Count
+                      </span>
+                      <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider text-right">
+                        Drop%
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {/* Recent Quotations Table */}
+            <section className="bg-white border border-slate-200 rounded-lg">
+              <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-800">Recent Quotations</h2>
+                  <p className="text-[11px] text-slate-400 mt-0.5">Latest quote activity</p>
+                </div>
+                <button
+                  onClick={() => navigate("/quotations")}
+                  className="text-[11px] text-indigo-600 hover:text-indigo-700 font-semibold flex items-center gap-1 cursor-pointer"
+                >
+                  View all <ChevronRight size={12} strokeWidth={2.5} />
+                </button>
+              </div>
+
+              {quotes.length === 0 ? (
+                <div className="p-5">
+                  <EmptyState icon={FileText} message="No quotations on record" />
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-slate-100">
+                        {["Quote #", "Lead", "Status", "Amount"].map((h) => (
+                          <th
+                            key={h}
+                            className="px-5 py-3 text-left text-[10px] font-semibold text-slate-400 uppercase tracking-wider last:text-right"
+                          >
+                            {h}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-50">
+                      {quotes.slice(0, 5).map((q) => (
+                        <tr
+                          key={q.id}
+                          className="hover:bg-slate-50/60 transition-colors cursor-pointer"
+                          onClick={() => navigate("/quotations")}
+                        >
+                          <td className="px-5 py-3 text-[12px] font-medium text-slate-800 tabular-nums whitespace-nowrap">
+                            {q.quoteNumber}
+                          </td>
+                          <td className="px-5 py-3 text-[12px] text-slate-600 truncate max-w-[180px]">
+                            {q.lead || "—"}
+                          </td>
+                          <td className="px-5 py-3">
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold ${
+                                STATUS_STYLES[q.status] || "bg-slate-50 text-slate-600"
+                              }`}
+                            >
+                              {q.status}
+                            </span>
+                          </td>
+                          <td className="px-5 py-3 text-[12px] font-semibold text-slate-800 tabular-nums text-right whitespace-nowrap">
+                            {fmt(q.total)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </div>
+
+          {/* Right — 1/3 */}
+          <div className="flex flex-col gap-5">
+
+            {/* Upcoming Tasks */}
+            <section className="bg-white border border-slate-200 rounded-lg">
+              <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+                <div className="flex items-center gap-2">
+                  <Calendar size={14} className="text-slate-400" />
+                  <h2 className="text-sm font-semibold text-slate-800">Upcoming Tasks</h2>
+                </div>
+                {tasks.length > 0 && (
+                  <span className="text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+                    {tasks.length}
+                  </span>
+                )}
+              </div>
+
+              <div
+                className="max-h-72 overflow-y-auto divide-y divide-slate-50"
+                style={{ scrollbarWidth: "thin", scrollbarColor: "#e2e8f0 transparent" }}
+              >
+                {tasks.length === 0 ? (
+                  <div className="p-5">
+                    <EmptyState icon={CheckCircle2} message="No upcoming tasks" />
+                  </div>
+                ) : (
+                  tasks.map((t) => {
+                    const overdue = new Date(t.nextFollowUpDate) < new Date();
+                    return (
+                      <div
+                        key={t.id}
+                        onClick={() => navigate("/leads")}
+                        className="px-5 py-3.5 hover:bg-slate-50/60 transition-colors cursor-pointer"
+                      >
+                        <div className="flex items-start justify-between gap-3 mb-1">
+                          <div className="flex items-center gap-2 min-w-0">
+                            {overdue && (
+                              <AlertTriangle
+                                size={11}
+                                className="text-rose-500 shrink-0"
+                                strokeWidth={2.5}
+                              />
+                            )}
+                            <span
+                              className={`text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded ${
+                                overdue
+                                  ? "bg-rose-50 text-rose-600"
+                                  : "bg-slate-100 text-slate-500"
+                              }`}
+                            >
+                              {t.activityType}
+                            </span>
+                          </div>
+                          <span
+                            className={`text-[10px] font-medium shrink-0 tabular-nums ${
+                              overdue ? "text-rose-500" : "text-slate-400"
+                            }`}
+                          >
+                            {fmtDate(t.nextFollowUpDate)}
+                          </span>
+                        </div>
+                        <p className="text-[12px] font-medium text-slate-800 truncate">
+                          {t.leadName}
+                        </p>
+                        {t.notes && (
+                          <p className="text-[11px] text-slate-400 mt-0.5 line-clamp-1 leading-relaxed">
+                            {t.notes}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </section>
+
+            {/* Campaign Budget */}
+            <section className="bg-white border border-slate-200 rounded-lg">
+              <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+                <div className="flex items-center gap-2">
+                  <BarChart3 size={14} className="text-slate-400" />
+                  <h2 className="text-sm font-semibold text-slate-800">Campaign Budget</h2>
+                </div>
+                <button
+                  onClick={() => navigate("/campaigns")}
+                  className="text-[11px] text-indigo-600 hover:text-indigo-700 font-semibold cursor-pointer"
+                >
+                  Configure
+                </button>
+              </div>
+
+              <div className="px-5 py-4 space-y-4">
+                <BudgetRow
+                  label="Total Budget"
+                  value={fmt(campaigns.budget || 0)}
+                  pct={100}
+                  color="#6366f1"
+                />
+                <BudgetRow
+                  label="Spent"
+                  value={fmt(campaigns.spent || 0)}
+                  pct={campaigns.budget ? (campaigns.spent / campaigns.budget) * 100 : 0}
+                  color="#f59e0b"
+                />
+                <BudgetRow
+                  label="Expected Revenue"
+                  value={fmt(campaigns.revenue || 0)}
+                  pct={campaigns.budget ? (campaigns.revenue / campaigns.budget) * 100 : 0}
+                  color="#10b981"
+                />
+                {campaigns.budget > 0 && (
+                  <div className="pt-3 border-t border-slate-100 flex justify-between items-center">
+                    <span className="text-[11px] text-slate-400 font-medium">ROI</span>
+                    <span className="text-[12px] font-semibold text-slate-800 tabular-nums">
+                      {campaigns.spent > 0
+                        ? `${(((campaigns.revenue - campaigns.spent) / campaigns.spent) * 100).toFixed(1)}%`
+                        : "—"}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {/* Recent Activity Feed */}
+            <section className="bg-white border border-slate-200 rounded-lg">
+              <div className="px-5 py-4 border-b border-slate-100">
+                <div className="flex items-center gap-2">
+                  <Activity size={14} className="text-slate-400" />
+                  <h2 className="text-sm font-semibold text-slate-800">Recent Activity</h2>
+                </div>
+                <p className="text-[11px] text-slate-400 mt-0.5 ml-5">
+                  Latest pipeline events
+                </p>
+              </div>
+
+              <div
+                className="max-h-72 overflow-y-auto divide-y divide-slate-50"
+                style={{ scrollbarWidth: "thin", scrollbarColor: "#e2e8f0 transparent" }}
+              >
+                {quotes.length === 0 && leads.length === 0 ? (
+                  <div className="p-5">
+                    <EmptyState icon={Activity} message="No recent activity" />
+                  </div>
+                ) : (
+                  <>
+                    {quotes.slice(0, 3).map((q) => (
+                      <ActivityRow
+                        key={`q-${q.id}`}
+                        dot="#6366f1"
+                        primary={`Quotation ${q.quoteNumber}`}
+                        secondary={q.lead || "Unassigned lead"}
+                        meta={fmt(q.total)}
+                        badge={q.status}
+                        badgeStyle={STATUS_STYLES[q.status]}
+                        onClick={() => navigate("/quotations")}
+                      />
+                    ))}
+                    {leads.slice(0, 3).map((l) => (
+                      <ActivityRow
+                        key={`l-${l.id}`}
+                        dot="#10b981"
+                        primary={l.name}
+                        secondary={l.company || "Individual client"}
+                        meta={fmtDate(l.createdAt)}
+                        badge={l.leadStatus}
+                        badgeStyle="bg-slate-100 text-slate-600"
+                        onClick={() => navigate("/leads")}
+                      />
+                    ))}
+                  </>
+                )}
+              </div>
+            </section>
+
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
 
-function BudgetRow({ label, value, icon, color }) {
+/* ─────────────────────────────────────────────
+   Sub-components
+───────────────────────────────────────────── */
+
+/** KPI metric card */
+function KpiCard({ label, value, sub, icon: Icon, onClick, accentColor }) {
   return (
-    <div className="flex items-center justify-between">
-      <div className={`flex items-center gap-2 text-xs font-medium ${color}`}>
-        {icon}{label}
+    <div
+      onClick={onClick}
+      className="relative bg-white border border-slate-200 rounded-lg p-5 cursor-pointer transition-all hover:border-slate-300 hover:shadow-sm select-none"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="space-y-1 min-w-0">
+          <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest">
+            {label}
+          </p>
+          <p className="text-2xl font-semibold text-slate-900 tabular-nums tracking-tight">
+            {value ?? "—"}
+          </p>
+          <p className="text-[11px] text-slate-400 font-medium leading-snug">{sub}</p>
+        </div>
+        <div className="mt-0.5 shrink-0">
+          <Icon size={16} className="text-slate-300" />
+        </div>
       </div>
-      <span className="text-sm font-bold text-slate-800">{value}</span>
+    </div>
+  );
+}
+
+
+/** Budget progress row */
+function BudgetRow({ label, value, pct, color }) {
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-medium text-slate-500">{label}</span>
+        <span className="text-[12px] font-semibold text-slate-800 tabular-nums">{value}</span>
+      </div>
+      <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+        <div
+          className="h-full rounded-full transition-all duration-500"
+          style={{ width: `${Math.min(pct, 100)}%`, backgroundColor: color }}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** Activity feed row */
+function ActivityRow({ dot, primary, secondary, meta, badge, badgeStyle, onClick }) {
+  return (
+    <div
+      onClick={onClick}
+      className="px-5 py-3.5 flex items-start gap-3 hover:bg-slate-50/60 transition-colors cursor-pointer"
+    >
+      {/* Dot */}
+      <div className="mt-1.5 shrink-0">
+        <span
+          className="block w-1.5 h-1.5 rounded-full"
+          style={{ backgroundColor: dot }}
+        />
+      </div>
+
+      {/* Content */}
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+          <span className="text-[12px] font-medium text-slate-800 truncate">
+            {primary}
+          </span>
+          {badge && (
+            <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0 ${badgeStyle}`}>
+              {badge}
+            </span>
+          )}
+        </div>
+        <p className="text-[11px] text-slate-400 truncate">{secondary}</p>
+      </div>
+
+      {/* Meta */}
+      <span className="text-[11px] text-slate-400 font-medium shrink-0 tabular-nums self-center">
+        {meta}
+      </span>
+    </div>
+  );
+}
+
+/** Generic empty state */
+function EmptyState({ icon: Icon, message }) {
+  return (
+    <div className="flex flex-col items-center justify-center py-8 gap-2 text-slate-300">
+      <Icon size={20} strokeWidth={1.5} />
+      <p className="text-[11px] font-medium text-slate-400">{message}</p>
     </div>
   );
 }

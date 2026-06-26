@@ -2714,6 +2714,137 @@ def get_quotation_stats(db: Session = Depends(get_crm_db)):
         "conversionRate": (len(accepted)/len(quotes)*100) if quotes else 0
     }
 
+# Stats
+@app.get("/api/dashboard/summary")
+def get_dashboard_summary(db: Session = Depends(get_crm_db)):
+    from sqlalchemy import func
+    
+    # 1. Lead Funnel & Stats
+    total_leads = db.query(func.count(CRMLead.id)).scalar() or 0
+    new_leads = db.query(func.count(CRMLead.id)).filter(CRMLead.lead_status == "New").scalar() or 0
+    qualified_leads = db.query(func.count(CRMLead.id)).filter(CRMLead.lead_status == "Qualified").scalar() or 0
+    
+    # Lead Status breakdown
+    funnel_rows = db.query(CRMLead.lead_status, func.count(CRMLead.id)).group_by(CRMLead.lead_status).all()
+    funnel_map = {stage: 0 for stage in ["New", "Contacted", "Qualified", "Negotiation", "Won", "Lost"]}
+    for status, count in funnel_rows:
+        if status in funnel_map:
+            funnel_map[status] = count
+            
+    # Recent Leads (last 5)
+    recent_leads_query = db.query(CRMLead).order_by(CRMLead.created_at.desc()).limit(5).all()
+    recent_leads = [{
+        "id": l.id,
+        "name": l.name,
+        "company": l.company,
+        "leadStatus": l.lead_status,
+        "createdAt": l.created_at.isoformat() if l.created_at else None
+    } for l in recent_leads_query]
+
+    # 2. Campaign Stats
+    active_campaigns = db.query(func.count(CRMCampaign.id)).filter(CRMCampaign.status == "Active").scalar() or 0
+    total_campaigns = db.query(func.count(CRMCampaign.id)).scalar() or 0
+    
+    campaign_status_rows = db.query(CRMCampaign.status, func.count(CRMCampaign.id)).group_by(CRMCampaign.status).all()
+    campaign_statuses = {status: count for status, count in campaign_status_rows}
+    
+    campaign_budget = db.query(func.sum(CRMCampaign.budgeted_cost)).scalar() or 0
+    campaign_spent = db.query(func.sum(CRMCampaign.actual_cost)).scalar() or 0
+    campaign_revenue = db.query(func.sum(CRMCampaign.expected_revenue)).scalar() or 0
+
+    # 3. Quotation Stats
+    total_quotes = db.query(func.count(CRMQuotation.id)).scalar() or 0
+    accepted_quotes = db.query(func.count(CRMQuotation.id)).filter(CRMQuotation.status == "Accepted").scalar() or 0
+    accepted_value = db.query(func.sum(CRMQuotation.total)).filter(CRMQuotation.status == "Accepted").scalar() or 0
+    pending_quotes = db.query(func.count(CRMQuotation.id)).filter(CRMQuotation.status.in_(["Draft", "Sent", "Viewed"])).scalar() or 0
+    
+    # 7-day Time Series Trend
+    import datetime
+    today = datetime.datetime.utcnow().date()
+    daily_stats = []
+    for i in range(6, -1, -1):
+        day = today - datetime.timedelta(days=i)
+        day_start = datetime.datetime.combine(day, datetime.time.min)
+        day_end = datetime.datetime.combine(day, datetime.time.max)
+        
+        leads_count = db.query(func.count(CRMLead.id)).filter(
+            CRMLead.created_at >= day_start,
+            CRMLead.created_at <= day_end
+        ).scalar() or 0
+        
+        quotes_value = db.query(func.sum(CRMQuotation.total)).filter(
+            CRMQuotation.created_at >= day_start,
+            CRMQuotation.created_at <= day_end
+        ).scalar() or 0
+        
+        daily_stats.append({
+            "date": day.strftime("%b %d"),
+            "Leads": leads_count,
+            "Revenue": float(quotes_value or 0)
+        })
+    
+    recent_quotes_query = db.query(CRMQuotation).order_by(CRMQuotation.created_at.desc()).limit(5).all()
+    recent_quotes = []
+    for q in recent_quotes_query:
+        lead = db.query(CRMLead).get(q.lead_id)
+        recent_quotes.append({
+            "id": q.id,
+            "quoteNumber": q.quote_number,
+            "lead": lead.name if lead else None,
+            "total": q.total,
+            "status": q.status,
+            "createdAt": q.created_at.isoformat() if q.created_at else None
+        })
+
+    # 4. Tasks (limit to 10)
+    upcoming_tasks_query = db.query(CRMLeadFollowUp).join(CRMLead).filter(
+        CRMLeadFollowUp.next_follow_up_date.isnot(None),
+        CRMLead.is_active == True
+    ).order_by(CRMLeadFollowUp.next_follow_up_date.asc()).limit(10).all()
+    
+    upcoming_tasks = [{
+        "id": f.id,
+        "leadId": f.lead_id,
+        "leadName": f.lead.name if f.lead else "Unknown",
+        "leadCompany": f.lead.company if f.lead else "",
+        "activityType": f.activity_type,
+        "notes": f.notes,
+        "nextFollowUpDate": f.next_follow_up_date.isoformat() if f.next_follow_up_date else None,
+        "createdAt": f.created_at.isoformat() if f.created_at else None
+    } for f in upcoming_tasks_query]
+
+    return {
+        "stats": {
+            "totalLeads": total_leads,
+            "newLeads": new_leads,
+            "qualifiedLeads": qualified_leads,
+            "activeCampaigns": active_campaigns,
+            "totalCampaigns": total_campaigns,
+            "pendingQuotes": pending_quotes,
+            "totalQuotes": total_quotes,
+            "acceptedQuotes": accepted_quotes,
+            "acceptedValue": float(accepted_value),
+            "conversionRate": (accepted_quotes / total_quotes * 100) if total_quotes > 0 else 0.0
+        },
+        "funnel": [
+            {"label": stage, "count": count, "pct": int(count / total_leads * 100) if total_leads > 0 else 0}
+            for stage, count in funnel_map.items()
+        ],
+        "campaigns": {
+            "active": campaign_statuses.get("Active", 0),
+            "planned": campaign_statuses.get("Planned", 0),
+            "paused": campaign_statuses.get("Paused", 0),
+            "completed": campaign_statuses.get("Completed", 0),
+            "budget": float(campaign_budget),
+            "spent": float(campaign_spent),
+            "revenue": float(campaign_revenue)
+        },
+        "recentLeads": recent_leads,
+        "recentQuotes": recent_quotes,
+        "tasks": upcoming_tasks,
+        "dailyStats": daily_stats
+    }
+
 # CRM Unified ERP Routes (now fetching from shared ERP database)
 @app.get("/api/materials")
 def get_integrated_materials(type: Optional[str] = None, db: Session = Depends(get_crm_db)):

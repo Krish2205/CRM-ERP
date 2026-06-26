@@ -5,6 +5,8 @@ import { formatCurrency, formatDate } from "@/shared/lib/formatters.js";
 import { confirmAction, showError, showMessage } from "@/shared/lib/errors.js";
 import { downloadElementAsPdf } from "@/shared/lib/downloads.js";
 import { GridTableContainer, GridTableHeader, GridTableTh, GridTableTbody, GridTableTr, GridTableTd } from "@/shared/design/EnterpriseGrid.jsx";
+import { Pagination, EmptyTableRow, inputCls, selectCls } from "@/shared/ui/layout/PageShell.jsx";
+import SimpleStatCard from "@/shared/ui/cards/SimpleStatCard.jsx";
 import {
   Plus, X, Pencil, Eye, Trash2, Download,
   Send, Copy, Receipt, Building2,
@@ -331,78 +333,61 @@ export default function QuotationsPage() {
   return (
     <div className="h-full bg-slate-50 flex flex-col">
       {/* ── TOP BAR ────────────────────────────────────── */}
-      <div className="shrink-0 bg-slate-50/95 px-6 pt-5 pb-4 border-b border-slate-200 z-10">
+      <div className="shrink-0 bg-slate-50 px-6 pt-6 pb-5 border-b border-slate-200">
         <div className="max-w-[1600px] mx-auto">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-5">
             <div>
-              <h1 className="text-2xl font-semibold text-slate-900 tracking-tight flex items-center gap-3">
-                <span className="w-1.5 h-6 bg-indigo-600 rounded-full" />
-                Quotation Registry
-              </h1>
-              <p className="text-sm text-slate-500 mt-1">Commercial proposals, configuration status, and conversion pipeline.</p>
+              <p className="text-[11px] font-semibold text-indigo-600 uppercase tracking-widest mb-1">Commerce</p>
+              <h1 className="text-xl font-semibold text-slate-900 tracking-tight">Quotation Registry</h1>
+              <p className="text-xs text-slate-400 mt-0.5 font-medium">Commercial proposals, configuration status, and conversion pipeline.</p>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               <button
                 onClick={() => setModal(true)}
-                className="btn-primary inline-flex items-center gap-2"
+                className="h-9 px-4 bg-indigo-600 text-white hover:bg-indigo-700 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer"
               >
-                <Plus size={15} /> Create Quotation
+                <Plus size={13} strokeWidth={2.5} /> Create Quotation
               </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            {[
-              { icon: <Receipt size={16} />, label: "TOTAL REGISTRY", value: analytics.total, sub: fmt(analytics.totalValue), badgeClass: "bg-indigo-50 text-indigo-600" },
-              { icon: <CheckCircle2 size={16} />, label: "ACCEPTED (PO)", value: analytics.accepted, sub: fmt(analytics.acceptedValue), badgeClass: "bg-emerald-50 text-emerald-600" },
-              { icon: <Clock size={16} />, label: "PENDING REVIEW", value: analytics.pending, sub: `${analytics.conversionRate.toFixed(1)}% Conv.`, badgeClass: "bg-amber-50 text-amber-600" },
-              { icon: <TrendingUp size={16} />, label: "VALUATION AVG", value: fmt(analytics.avgValue), sub: "Per Quote", badgeClass: "bg-slate-100 text-slate-600" },
-            ].map(({ icon, label, value, sub, badgeClass }) => (
-              <div key={label} className="bg-white rounded-lg border border-slate-200 p-4 flex items-center gap-3 shadow-sm">
-                <div className={`p-2 rounded-md ${badgeClass}`}>
-                  {icon}
-                </div>
-                <div>
-                  <p className="text-[11px] font-semibold text-slate-500 leading-none mb-1">{label}</p>
-                  <h3 className="text-base font-semibold text-slate-900 leading-none tabular-nums truncate max-w-[180px]">{value}</h3>
-                  <p className="text-xs text-slate-400 mt-1">{sub}</p>
-                </div>
-              </div>
-            ))}
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+            <SimpleStatCard icon={<Receipt />} label="Total Registry" value={analytics.total.toLocaleString()} subValue={fmt(analytics.totalValue)} color="indigo" />
+            <SimpleStatCard icon={<CheckCircle2 />} label="Accepted (PO)" value={analytics.accepted.toLocaleString()} subValue={fmt(analytics.acceptedValue)} color="emerald" />
+            <SimpleStatCard icon={<Clock />} label="Pending Review" value={analytics.pending.toLocaleString()} subValue={`${analytics.conversionRate.toFixed(1)}% Conv.`} color="amber" />
+            <SimpleStatCard icon={<TrendingUp />} label="Avg Valuation" value={fmt(analytics.avgValue)} subValue="Per Quote" color="slate" />
           </div>
         </div>
       </div>
 
-      <div className="max-w-[1600px] w-full mx-auto p-6 space-y-6 pt-4 flex-1 flex flex-col min-h-0">
-        {/* ── FILTERS ────────────────────────────────────────── */}
-        <div className="shrink-0 bg-white rounded-lg shadow-sm border border-slate-200 p-3 grid grid-cols-1 md:grid-cols-6 gap-2">
-          <div className="md:col-span-2">
+      <div className="max-w-[1600px] w-full mx-auto px-6 pt-4 pb-4 flex-1 flex flex-col min-h-0 gap-4">
+        {/* ── FILTERS ──────────────────────────────────── */}
+        <div className="shrink-0 bg-white border border-slate-200 rounded-lg px-4 py-3">
+          <div className="flex flex-wrap items-center gap-3">
             <input
-              type="text" placeholder="Filter by quote # or lead..."
+              type="text" placeholder="Filter by quote # or lead…"
               value={searchTerm} onChange={e => setSearchTerm(e.target.value)}
-              className="w-full h-10 px-3 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none transition-all"
+              className={`${inputCls} w-52`}
             />
+            {[
+              {
+                value: statusFilter, onChange: e => setStatusFilter(e.target.value),
+                options: [["All", "All Statuses"], ["Draft", "Draft"], ["Sent", "Sent"], ["Viewed", "Viewed"], ["Accepted", "Accepted"], ["Rejected", "Rejected"], ["Expired", "Expired"]],
+              },
+              {
+                value: leadFilter, onChange: e => setLeadFilter(e.target.value),
+                options: [["All", "All Leads"], ...[...new Set(quotes.map(q => q.lead).filter(Boolean))].map(l => [l, l])],
+              },
+              {
+                value: sortBy, onChange: e => setSortBy(e.target.value),
+                options: [["newest", "Newest First"], ["oldest", "Oldest First"], ["value-high", "Highest Value"], ["value-low", "Lowest Value"]],
+              },
+            ].map((sel, idx) => (
+              <select key={idx} value={sel.value} onChange={sel.onChange} className={selectCls}>
+                {sel.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            ))}
           </div>
-          {[
-            {
-              value: statusFilter, onChange: e => setStatusFilter(e.target.value),
-              options: [["All", "All Statuses"], ["Draft", "Draft"], ["Sent", "Sent"], ["Viewed", "Viewed"], ["Accepted", "Accepted"], ["Rejected", "Rejected"], ["Expired", "Expired"]],
-            },
-            {
-              value: leadFilter, onChange: e => setLeadFilter(e.target.value),
-              options: [["All", "All Leads"], ...[...new Set(quotes.map(q => q.lead).filter(Boolean))].map(l => [l, l])],
-            },
-            {
-              value: sortBy, onChange: e => setSortBy(e.target.value),
-              options: [["newest", "Newest First"], ["oldest", "Oldest First"], ["value-high", "Highest Value"], ["value-low", "Lowest Value"]],
-            },
-          ].map((sel, idx) => (
-            <select key={idx} value={sel.value} onChange={sel.onChange}
-              className="h-10 px-3 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none bg-white"
-            >
-              {sel.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select>
-          ))}
         </div>
 
         {selectedQuotes.length > 0 && (
@@ -415,9 +400,11 @@ export default function QuotationsPage() {
           </div>
         )}
 
-        {/* ── TABLE ──────────────────────────────────────────── */}
-        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar flex flex-col bg-white rounded-xl border border-slate-200">
-          <GridTableContainer className="border-0">
+        <div
+          className="flex-1 min-h-0 overflow-y-auto bg-white rounded-lg border border-slate-200"
+          style={{ scrollbarWidth: 'thin', scrollbarColor: '#e2e8f0 transparent' }}
+        >
+          <GridTableContainer className="border-0 rounded-none">
           <GridTableHeader>
             <GridTableTh className="w-10">
               <input type="checkbox"
@@ -437,15 +424,11 @@ export default function QuotationsPage() {
           </GridTableHeader>
           <GridTableTbody>
             {paginatedQuotes.length === 0 ? (
-              <tr>
-                <td colSpan="9" className="px-12 py-32 text-center">
-                  <div className="max-w-xs mx-auto space-y-4 opacity-40">
-                    <FileText className="mx-auto text-slate-300" size={56} strokeWidth={1} />
-                    <p className="text-[11px] font-black text-slate-400 uppercase tracking-[0.2em]">Registry Data Empty</p>
-                    <p className="text-xs text-slate-400 font-medium leading-relaxed">No records found matching current commercial parameters.</p>
-                  </div>
-                </td>
-              </tr>
+              <EmptyTableRow
+                colSpan={9}
+                icon={FileText}
+                message="No records found matching current parameters."
+              />
             ) : paginatedQuotes.map(q => {
               const lead = leads.find(l => String(l.id) === String(q.leadId) || l.name === q.lead);
               return (
@@ -461,7 +444,7 @@ export default function QuotationsPage() {
                     />
                   </GridTableTd>
                   <GridTableTd>
-                    <span className="text-xs font-semibold text-indigo-600 font-mono tracking-tight group-hover:underline underline-offset-4 decoration-indigo-300">{q.quoteNumber}</span>
+                    <span className="text-xs font-semibold text-indigo-600 font-mono tracking-tight">{q.quoteNumber}</span>
                   </GridTableTd>
                   <GridTableTd>
                     <span className="text-xs text-slate-700 truncate block max-w-[160px]" title={q.name || "Enterprise Proposal"}>
@@ -470,51 +453,46 @@ export default function QuotationsPage() {
                   </GridTableTd>
                   <GridTableTd>
                     <div className="flex items-center gap-1.5 truncate">
-                      <div className="w-4 h-4 rounded bg-slate-900 flex items-center justify-center text-white text-[8px] font-black shrink-0">
+                      <div className="w-5 h-5 rounded bg-slate-800 flex items-center justify-center text-white text-[9px] font-semibold shrink-0">
                         {q.lead?.charAt(0).toUpperCase() || "?"}
                       </div>
-                      <span className="font-semibold text-slate-900 truncate" title={q.lead}>
-                        {q.lead || "—"}
-                      </span>
-                      {lead?.company && (
-                        <span className="text-[10px] text-slate-500 truncate" title={lead.company}>
-                          ({lead.company})
-                        </span>
-                      )}
+                      <div className="min-w-0">
+                        <span className="font-medium text-slate-800 truncate block" title={q.lead}>{q.lead || "—"}</span>
+                        {lead?.company && <span className="text-[10px] text-slate-400 truncate block">{lead.company}</span>}
+                      </div>
                     </div>
                   </GridTableTd>
                   <GridTableTd>
                     {q.campaign
-                      ? <span className="inline-flex px-1.5 py-0.25 text-[10px] font-semibold rounded border border-slate-200 bg-slate-50 text-slate-700">{q.campaign}</span>
-                      : <span className="text-slate-300 font-bold text-[10px] tracking-widest">—</span>}
+                      ? <span className="inline-flex px-2 py-0.5 text-[10px] font-medium rounded bg-slate-100 text-slate-600">{q.campaign}</span>
+                      : <span className="text-slate-300 text-[10px]">—</span>}
                   </GridTableTd>
                   <GridTableTd>
-                    <span className="text-xs text-slate-600">{fmtDate(q.createdAt)}</span>
+                    <span className="text-slate-500 tabular-nums">{fmtDate(q.createdAt)}</span>
                   </GridTableTd>
                   <GridTableTd className="text-right">
-                    <span className="text-xs font-semibold text-slate-900 tabular-nums tracking-tighter">{fmt(q.total)}</span>
+                    <span className="font-semibold text-slate-800 tabular-nums tracking-tighter">{fmt(q.total)}</span>
                   </GridTableTd>
                   <GridTableTd className="text-center">
-                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.25 text-[10px] font-semibold rounded border ${getStatusColor(q.status)}`}>
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded border ${getStatusColor(q.status)}`}>
                       {getStatusIcon(q.status)}
-                      <span>{q.status}</span>
+                      {q.status}
                     </span>
                   </GridTableTd>
                   <GridTableTd className="text-right" onClick={e => e.stopPropagation()}>
-                    <div className="flex items-center justify-end gap-1.5">
+                    <div className="flex items-center justify-end gap-1">
                       <button
                         onClick={() => openDetail(q.id)}
                         disabled={!q.is_active}
-                        className="w-5 h-5 flex items-center justify-center bg-indigo-50 text-indigo-500 hover:bg-slate-900 hover:text-white rounded transition-colors disabled:opacity-30"
+                        className="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded transition-colors disabled:opacity-30"
                         title="View Record"
                       >
                         <Pencil size={11} />
                       </button>
-
                       {q.is_active ? (
                         <button
                           onClick={() => deleteQuote(q.id, false)}
-                          className="w-5 h-5 flex items-center justify-center bg-slate-50 text-slate-500 hover:bg-slate-900 hover:text-white rounded transition-colors"
+                          className="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded transition-colors"
                           title="Archive Record"
                         >
                           <Archive size={11} />
@@ -522,16 +500,15 @@ export default function QuotationsPage() {
                       ) : (
                         <button
                           onClick={() => restoreQuote(q.id)}
-                          className="w-5 h-5 flex items-center justify-center bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white rounded transition-colors"
+                          className="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded transition-colors"
                           title="Recover Record"
                         >
                           <RotateCcw size={11} />
                         </button>
                       )}
-
                       <button
                         onClick={() => deleteQuote(q.id, !q.is_active)}
-                        className="w-5 h-5 flex items-center justify-center bg-rose-50 text-rose-500 hover:bg-red-600 hover:text-white rounded transition-colors"
+                        className="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
                         title={q.is_active ? "Direct Delete" : "Permanent Delete"}
                       >
                         <Trash2 size={11} />
@@ -542,18 +519,8 @@ export default function QuotationsPage() {
               );
             })}
           </GridTableTbody>
-        </GridTableContainer>
-
-        {/* ── PAGINATION ─────────────────────────────────────── */}
-        {totalPages > 1 && (
-          <div className="flex justify-center gap-2 p-4 border-t border-slate-200 bg-white shrink-0">
-            <PagBtn onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>Previous</PagBtn>
-            {Array.from({ length: totalPages }, (_, i) => (
-              <PagBtn key={i} onClick={() => setCurrentPage(i + 1)} active={currentPage === i + 1}>{i + 1}</PagBtn>
-            ))}
-            <PagBtn onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>Next</PagBtn>
-          </div>
-        )}
+          </GridTableContainer>
+          <Pagination currentPage={currentPage} totalPages={totalPages} totalItems={filteredQuotes.length} pageSize={ITEMS_PER_PAGE} onPageChange={setCurrentPage} />
         </div>
       </div>
 
