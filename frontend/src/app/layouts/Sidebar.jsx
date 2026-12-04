@@ -29,6 +29,7 @@ export default function Sidebar() {
     // BOM/ERP Section
     { separator: true, label: "Manufacturing ERP" },
     { to: "/materials", label: "Materials", icon: Package, permission: "materials:read" },
+    { to: "/inventory", label: "Inventory", icon: Package, permission: "materials:read" },
     { to: "/bom", label: "Bill of Materials", icon: Layers, permission: "bom:read" },
 
     // Admin Section
