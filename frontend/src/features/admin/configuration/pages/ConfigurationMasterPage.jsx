@@ -8,8 +8,8 @@ export default function ConfigurationMaster() {
   const [activeTab, setActiveTab] = useState('characteristics');
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <div className="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
+    <div className="h-full flex flex-col min-h-0 bg-slate-50 overflow-hidden">
+      <div className="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm shrink-0">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4">
             <div>
@@ -56,17 +56,20 @@ export default function ConfigurationMaster() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
         {activeTab === 'characteristics' ? (
-          <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+          <div className="flex-1 min-h-0 flex flex-col animate-in fade-in slide-in-from-bottom-2 duration-300">
             <CharacteristicsManager />
           </div>
         ) : activeTab === 'classes' ? (
-          <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+          <div className="flex-1 min-h-0 flex flex-col animate-in fade-in slide-in-from-bottom-2 duration-300">
             <CharacteristicClassManager />
           </div>
         ) : (
-          <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+          <div
+            className="flex-1 min-h-0 overflow-y-auto custom-scrollbar max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 animate-in fade-in slide-in-from-bottom-2 duration-300"
+            style={{ scrollbarWidth: 'thin', scrollbarColor: '#cbd5e1 transparent' }}
+          >
             <CompanyProfilesManagerPage />
           </div>
         )}

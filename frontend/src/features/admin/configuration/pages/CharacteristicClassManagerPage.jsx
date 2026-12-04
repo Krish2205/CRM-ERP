@@ -379,8 +379,11 @@ const CharacteristicClassManager = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 py-8 px-4">
-      <div className="max-w-7xl mx-auto">
+    <div
+      className="h-full flex-1 min-h-0 overflow-y-auto custom-scrollbar bg-slate-50 py-8 px-4"
+      style={{ scrollbarWidth: 'thin', scrollbarColor: '#cbd5e1 transparent' }}
+    >
+      <div className="max-w-7xl mx-auto pb-12">
         {/* Header */}
         <div className="flex justify-between items-center mb-8">
           <div>

@@ -189,8 +189,11 @@ const CharacteristicsManager = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 py-8 px-4">
-      <div className="max-w-5xl mx-auto">
+    <div
+      className="h-full flex-1 min-h-0 overflow-y-auto custom-scrollbar bg-slate-50 py-8 px-4"
+      style={{ scrollbarWidth: 'thin', scrollbarColor: '#cbd5e1 transparent' }}
+    >
+      <div className="max-w-5xl mx-auto pb-12">
         {/* Header */}
         <div className="flex justify-between items-center mb-8">
           <div>
@@ -458,7 +461,10 @@ const CharacteristicsManager = () => {
                       <div className="mb-6">
                         <h4 className="font-bold text-slate-900 mb-4">Possible Values</h4>
                         {char.values && char.values.length > 0 ? (
-                          <div className="space-y-2 mb-4">
+                          <div
+                            className="space-y-2 mb-4 max-h-60 overflow-y-auto custom-scrollbar pr-1"
+                            style={{ scrollbarWidth: 'thin', scrollbarColor: '#cbd5e1 transparent' }}
+                          >
                             {char.values.map(value => (
                               <div
                                 key={value.id}
