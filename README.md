@@ -1,6 +1,83 @@
-# CRM & ERP Manufacturing Desktop Application
+<div align="center">
 
-A modern, high-performance, and feature-rich desktop application integrating Customer Relationship Management (CRM) and Enterprise Resource Planning (ERP) / Manufacturing Bill of Materials (BOM) management. The application features a robust FastAPI backend, a dynamic React (Vite + TailwindCSS v4) frontend, and runs seamlessly inside an Electron desktop environment.
+# 🏭 CRM & ERP Manufacturing Desktop Application
+
+**An all-in-one desktop suite for Customer Relationship Management (CRM) and Manufacturing Resource Planning (ERP / BOM).**
+
+[![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![React](https://img.shields.io/badge/Frontend-React%2019%20%2B%20Vite-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
+[![TailwindCSS](https://img.shields.io/badge/Styling-TailwindCSS%20v4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
+[![Electron](https://img.shields.io/badge/Desktop-Electron-47848F?style=for-the-badge&logo=electron&logoColor=white)](https://www.electronjs.org/)
+[![SQLite](https://img.shields.io/badge/Database-SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
+
+</div>
+
+---
+
+## ✨ Key Features
+
+- **CRM Pipeline:** Manage campaigns, leads, quotations, sales orders, and invoices in one unified workflow.
+- **Manufacturing & BOM Engine:** Multi-level Bills of Materials (BOM), dynamic configurator, variants, versioning, characteristics, and automated costing.
+- **Role-Based Access Control (RBAC):** Secure JWT authentication with granular user and permission management.
+- **PDF & Document Generation:** Built-in ReportLab PDF export for quotations, invoices, and reports.
+- **Native Desktop Experience:** Packaged with Electron—automatically manages the local FastAPI backend and SQLite database with zero manual server setup.
+
+---
+
+## 📁 Project Structure
+
+```text
+CRM/
+├── frontend/               # React + Vite + TailwindCSS v4 SPA
+│   ├── src/
+│   │   ├── app/            # Layouts & routing
+│   │   ├── features/       # Feature modules (admin, auth, crm, manufacturing)
+│   │   └── shared/         # Shared API client, UI components & utilities
+│   └── .env.example        # Frontend environment template
+├── backend/                # FastAPI REST API + SQLAlchemy + Alembic
+│   ├── app/                # Core application, endpoints, models & services
+│   ├── alembic/            # Database migrations
+│   ├── scripts/            # Seed, migration & utility scripts
+│   ├── tests/              # Backend test suite
+│   └── .env.example        # Backend environment template
+├── electron/               # Electron desktop wrapper & builder config
+├── customer-delivery/      # Packaged Windows installer (.exe) & install guide
+└── README.md               # Project documentation
+```
+
+---
+
+## 🚀 Quick Start
+
+### 1. Environment Setup
+Copy the example environment files and update values as needed:
+```bash
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+```
+
+### 2. Backend (FastAPI)
+```bash
+cd backend
+python -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+python run_server.py
+```
+
+### 3. Frontend (React + Vite)
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+### 4. Desktop App (Electron)
+```bash
+cd electron
+npm install
+npm start
+```
 
 ---
 
