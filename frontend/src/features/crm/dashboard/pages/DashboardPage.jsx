@@ -115,7 +115,11 @@ export default function DashboardPage() {
   const campaigns   = data?.campaigns   || {};
   const quotes      = data?.recentQuotes || [];
   const leads       = data?.recentLeads  || [];
-  const tasks       = data?.tasks        || [];
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const tasks       = (data?.tasks || []).filter(
+    (t) => t.nextFollowUpDate && new Date(t.nextFollowUpDate) >= startOfToday
+  );
 
   const maxFunnelCount = Math.max(...funnel.map((s) => s.count), 1);
 
