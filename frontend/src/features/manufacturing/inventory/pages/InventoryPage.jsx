@@ -1,0 +1,623 @@
+import React, { useEffect, useState, useMemo } from "react";
+import {
+  Package,
+  AlertTriangle,
+  ArrowUpDown,
+  Search,
+  Plus,
+  History,
+  X,
+  Download,
+  ShoppingBag,
+  CheckCircle,
+} from "lucide-react";
+import { inventoryApi } from "../api/inventoryApi";
+
+export default function InventoryPage() {
+  const [items, setItems] = useState([]);
+  const [transactions, setTransactions] = useState([]);
+  const [purchaseOrders, setPurchaseOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [typeFilter, setTypeFilter] = useState("ALL");
+  const [lowStockOnly, setLowStockOnly] = useState(false);
+  const [activeTab, setActiveTab] = useState("stock");
+  const [adjustModal, setAdjustModal] = useState(null);
+  const [form, setForm] = useState({
+    transaction_type: "IN",
+    quantity: "",
+    reorder_level: "",
+    warehouse_location: "",
+    notes: "",
+  });
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      const [stockData, txData, poData] = await Promise.all([
+        inventoryApi.list(),
+        inventoryApi.transactions(),
+        inventoryApi.listPurchaseOrders(),
+      ]);
+      setItems(stockData);
+      setTransactions(txData);
+      setPurchaseOrders(poData);
+    } catch (err) {
+      setError(err?.response?.data?.detail || "Failed to load inventory data");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const filteredItems = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return items.filter((i) => {
+      const matchesType =
+        typeFilter === "ALL" || i.material_type === typeFilter;
+      const matchesLowStock = !lowStockOnly || i.is_low_stock;
+      const matchesSearch =
+        !q ||
+        i.material_code?.toLowerCase().includes(q) ||
+        i.material_name?.toLowerCase().includes(q) ||
+        i.warehouse_location?.toLowerCase().includes(q);
+      return matchesType && matchesLowStock && matchesSearch;
+    });
+  }, [items, search, typeFilter, lowStockOnly]);
+
+  const exportCsv = () => {
+    const headers = ["Code", "Name", "Type", "Available", "Reserved", "Free Stock", "Reorder Level", "UOM", "Status"];
+    const rows = filteredItems.map((i) => [
+      i.material_code,
+      `"${(i.material_name || "").replace(/"/g, '""')}"`,
+      i.material_type,
+      i.quantity_available,
+      i.quantity_reserved,
+      i.free_stock,
+      i.reorder_level,
+      i.base_uom,
+      i.is_low_stock ? "Low Stock" : "In Stock",
+    ]);
+    const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `inventory-stock-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleCreateLowStockPO = async () => {
+    const lowItems = items.filter((i) => i.is_low_stock);
+    if (lowItems.length === 0) return;
+    try {
+      await inventoryApi.createPurchaseOrder({
+        supplier_name: "Default Supplier",
+        notes: "Auto-generated for low-stock items",
+        items: lowItems.map((i) => ({
+          material_id: i.material_id,
+          quantity: Math.max(10, (i.reorder_level || 10) * 2 - i.free_stock),
+          unit_cost: 0,
+        })),
+      });
+      setActiveTab("po");
+      await loadData();
+    } catch (err) {
+      setError(err?.response?.data?.detail || "Failed to create Purchase Order");
+    }
+  };
+
+  const handleReceivePO = async (poId) => {
+    try {
+      await inventoryApi.receivePurchaseOrder(poId);
+      await loadData();
+    } catch (err) {
+      setError(err?.response?.data?.detail || "Failed to receive Purchase Order");
+    }
+  };
+
+  const lowStockCount = useMemo(
+    () => items.filter((i) => i.is_low_stock).length,
+    [items]
+  );
+
+  const openAdjust = (item) => {
+    setError("");
+    setAdjustModal(item);
+    setForm({
+      transaction_type: "IN",
+      quantity: "",
+      reorder_level: String(item.reorder_level ?? 0),
+      warehouse_location: item.warehouse_location || "",
+      notes: "",
+    });
+  };
+
+  const handleAdjustSubmit = async (e) => {
+    e.preventDefault();
+    if (!adjustModal) return;
+    setSubmitting(true);
+    setError("");
+    try {
+      await inventoryApi.adjust({
+        material_id: adjustModal.material_id,
+        transaction_type: form.transaction_type,
+        quantity: Number(form.quantity),
+        reorder_level:
+          form.reorder_level !== "" ? Number(form.reorder_level) : undefined,
+        warehouse_location: form.warehouse_location || undefined,
+        notes: form.notes || undefined,
+      });
+      setAdjustModal(null);
+      await loadData();
+    } catch (err) {
+      setError(err?.response?.data?.detail || "Failed to adjust stock");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="p-6 max-w-7xl mx-auto space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">
+            Inventory & Stock
+          </h1>
+          <p className="text-sm text-slate-500">
+            Track live material stock, reservations, and inward/outward movements
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 bg-slate-100 p-1 rounded-lg self-start">
+          <button
+            onClick={() => setActiveTab("stock")}
+            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition ${
+              activeTab === "stock"
+                ? "bg-white text-slate-900 shadow-sm"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <Package size={14} className="inline mr-1.5" />
+            Stock Levels
+          </button>
+          <button
+            onClick={() => setActiveTab("transactions")}
+            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition ${
+              activeTab === "transactions"
+                ? "bg-white text-slate-900 shadow-sm"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <History size={14} className="inline mr-1.5" />
+            Transactions
+          </button>
+          <button
+            onClick={() => setActiveTab("po")}
+            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition ${
+              activeTab === "po"
+                ? "bg-white text-slate-900 shadow-sm"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <ShoppingBag size={14} className="inline mr-1.5" />
+            Purchase Orders ({purchaseOrders.length})
+          </button>
+        </div>
+      </div>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="bg-white border border-slate-200 rounded-xl p-4">
+          <p className="text-xs font-medium text-slate-500">Tracked Materials</p>
+          <p className="text-2xl font-bold text-slate-900 mt-1">{items.length}</p>
+        </div>
+        <div className="bg-white border border-slate-200 rounded-xl p-4">
+          <p className="text-xs font-medium text-slate-500">Low Stock Alerts</p>
+          <p className="text-2xl font-bold text-rose-600 mt-1">{lowStockCount}</p>
+        </div>
+        <div className="bg-white border border-slate-200 rounded-xl p-4">
+          <p className="text-xs font-medium text-slate-500">Recent Movements</p>
+          <p className="text-2xl font-bold text-slate-900 mt-1">
+            {transactions.length}
+          </p>
+        </div>
+      </div>
+
+      {error && (
+        <div className="bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-lg text-sm">
+          {error}
+        </div>
+      )}
+
+      {activeTab === "stock" ? (
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="p-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div className="inline-flex items-center bg-white border border-slate-200 rounded-2xl p-1 shadow-sm self-start">
+              {[
+                { key: "ALL", label: "ALL RECORDS" },
+                { key: "RM", label: "RAW (RM)" },
+                { key: "SF", label: "SEMI (SF)" },
+                { key: "FG", label: "FINAL (FG)" },
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  onClick={() => setTypeFilter(tab.key)}
+                  className={`px-3.5 py-1.5 rounded-xl text-[11px] font-bold tracking-wider uppercase transition ${
+                    typeFilter === tab.key
+                      ? "bg-slate-900 text-white shadow-sm"
+                      : "text-slate-500 hover:text-slate-800"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => setLowStockOnly(!lowStockOnly)}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition ${
+                  lowStockOnly
+                    ? "bg-rose-50 border-rose-200 text-rose-700"
+                    : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                <AlertTriangle size={13} />
+                Low Stock Only
+              </button>
+
+              <button
+                onClick={exportCsv}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition"
+              >
+                <Download size={13} />
+                Export CSV
+              </button>
+
+              {lowStockCount > 0 && (
+                <button
+                  onClick={handleCreateLowStockPO}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition"
+                >
+                  <ShoppingBag size={13} />
+                  Create Low-Stock PO
+                </button>
+              )}
+
+              <div className="flex items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 md:w-64">
+                <Search size={15} className="text-slate-400 shrink-0" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search code, name, warehouse..."
+                  className="w-full text-sm bg-transparent outline-none text-slate-700"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto max-h-[60vh] overflow-y-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-slate-50 text-slate-500 text-xs uppercase sticky top-0 z-10">
+                <tr>
+                  <th className="px-4 py-3">Code</th>
+                  <th className="px-4 py-3">Material</th>
+                  <th className="px-4 py-3">Type</th>
+                  <th className="px-4 py-3 text-right">Available</th>
+                  <th className="px-4 py-3 text-right">Reserved</th>
+                  <th className="px-4 py-3 text-right">Free Stock</th>
+                  <th className="px-4 py-3 text-right">Reorder Level</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {loading ? (
+                  <tr>
+                    <td colSpan={9} className="px-4 py-8 text-center text-slate-400">
+                      Loading inventory...
+                    </td>
+                  </tr>
+                ) : filteredItems.length === 0 ? (
+                  <tr>
+                    <td colSpan={9} className="px-4 py-8 text-center text-slate-400">
+                      No materials found.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredItems.map((item) => (
+                    <tr key={item.id} className="hover:bg-slate-50/70">
+                      <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-800">
+                        {item.material_code}
+                      </td>
+                      <td className="px-4 py-3 text-slate-700">
+                        {item.material_name || "—"}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-500">
+                        {item.material_type}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums">
+                        {item.quantity_available} {item.base_uom}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums text-amber-600">
+                        {item.quantity_reserved} {item.base_uom}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums font-semibold text-slate-900">
+                        {item.free_stock} {item.base_uom}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums text-slate-500">
+                        {item.reorder_level} {item.base_uom}
+                      </td>
+                      <td className="px-4 py-3">
+                        {item.is_low_stock ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-rose-50 text-rose-700">
+                            <AlertTriangle size={12} /> Low Stock
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">
+                            In Stock
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          onClick={() => openAdjust(item)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-indigo-600 hover:bg-indigo-50 rounded-md transition"
+                        >
+                          <ArrowUpDown size={13} /> Adjust
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : activeTab === "transactions" ? (
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="overflow-x-auto max-h-[60vh] overflow-y-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-slate-50 text-slate-500 text-xs uppercase sticky top-0 z-10">
+                <tr>
+                  <th className="px-4 py-3">Date</th>
+                  <th className="px-4 py-3">Material</th>
+                  <th className="px-4 py-3">Type</th>
+                  <th className="px-4 py-3 text-right">Quantity</th>
+                  <th className="px-4 py-3">Reference</th>
+                  <th className="px-4 py-3">Notes</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {transactions.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
+                      No stock movements recorded yet.
+                    </td>
+                  </tr>
+                ) : (
+                  transactions.map((tx) => (
+                    <tr key={tx.id} className="hover:bg-slate-50/70">
+                      <td className="px-4 py-3 text-xs text-slate-500">
+                        {new Date(tx.created_at).toLocaleString()}
+                      </td>
+                      <td className="px-4 py-3 font-medium text-slate-800">
+                        {tx.material_code}{" "}
+                        <span className="text-slate-400 font-normal">
+                          {tx.material_name}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-700">
+                          {tx.transaction_type}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums font-semibold">
+                        {tx.quantity}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-500">
+                        {tx.reference_type || "MANUAL"}
+                        {tx.reference_id ? ` #${tx.reference_id}` : ""}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-500">
+                        {tx.notes || "—"}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="overflow-x-auto max-h-[60vh] overflow-y-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-slate-50 text-slate-500 text-xs uppercase sticky top-0 z-10">
+                <tr>
+                  <th className="px-4 py-3">PO Number</th>
+                  <th className="px-4 py-3">Supplier</th>
+                  <th className="px-4 py-3">Items</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Created</th>
+                  <th className="px-4 py-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {purchaseOrders.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
+                      No purchase orders yet. Use "Create Low-Stock PO" when stock is low.
+                    </td>
+                  </tr>
+                ) : (
+                  purchaseOrders.map((po) => (
+                    <tr key={po.id} className="hover:bg-slate-50/70">
+                      <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-800">
+                        {po.po_number}
+                      </td>
+                      <td className="px-4 py-3 text-slate-700">{po.supplier_name}</td>
+                      <td className="px-4 py-3 text-xs text-slate-600">
+                        {po.items?.map((it) => `${it.material_code} (${it.quantity})`).join(", ")}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                            po.status === "RECEIVED"
+                              ? "bg-emerald-50 text-emerald-700"
+                              : "bg-amber-50 text-amber-700"
+                          }`}
+                        >
+                          {po.status}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-500">
+                        {new Date(po.created_at).toLocaleDateString()}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        {po.status !== "RECEIVED" && (
+                          <button
+                            onClick={() => handleReceivePO(po.id)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-md transition"
+                          >
+                            <CheckCircle size={13} /> Mark Received
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Adjust Stock Modal */}
+      {adjustModal && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-slate-900">
+                Adjust Stock — {adjustModal.material_code}
+              </h2>
+              <button
+                onClick={() => setAdjustModal(null)}
+                className="text-slate-400 hover:text-slate-600"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleAdjustSubmit} className="space-y-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  Movement Type
+                </label>
+                <select
+                  value={form.transaction_type}
+                  onChange={(e) =>
+                    setForm({ ...form, transaction_type: e.target.value })
+                  }
+                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm"
+                >
+                  <option value="IN">Stock In (+)</option>
+                  <option value="OUT">Stock Out (-)</option>
+                  <option value="RESERVE">Reserve for Order</option>
+                  <option value="RELEASE">Release Reservation</option>
+                  <option value="ADJUST">Set Exact Available</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  Quantity ({adjustModal.base_uom})
+                </label>
+                <input
+                  type="number"
+                  step="any"
+                  min="0.0001"
+                  required
+                  value={form.quantity}
+                  onChange={(e) => setForm({ ...form, quantity: e.target.value })}
+                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Reorder Level
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    min="0"
+                    value={form.reorder_level}
+                    onChange={(e) =>
+                      setForm({ ...form, reorder_level: e.target.value })
+                    }
+                    className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Warehouse
+                  </label>
+                  <input
+                    type="text"
+                    value={form.warehouse_location}
+                    onChange={(e) =>
+                      setForm({ ...form, warehouse_location: e.target.value })
+                    }
+                    placeholder="e.g. Rack A-1"
+                    className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  Notes
+                </label>
+                <input
+                  type="text"
+                  value={form.notes}
+                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                  placeholder="Optional reason or reference"
+                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setAdjustModal(null)}
+                  className="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+                >
+                  <Plus size={14} />
+                  {submitting ? "Saving..." : "Save Adjustment"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

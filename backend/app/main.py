@@ -2275,6 +2275,19 @@ def create_sales_order(data: dict = Body(...), db: Session = Depends(get_crm_db)
     db.add(so)
     db.commit()
     db.refresh(so)
+
+    try:
+        from app.services.inventory_service import reserve_for_sales_order
+        mat_reqs = {}
+        for it in so.items:
+            if it.material_id:
+                mat_reqs[it.material_id] = mat_reqs.get(it.material_id, 0.0) + float(it.quantity or 0)
+        if mat_reqs:
+            reserve_for_sales_order(db, so.id, mat_reqs)
+            db.commit()
+    except Exception:
+        pass
+
     return {"message": "Sales Order created", "id": so.id, "salesOrderNumber": so.sales_order_number}
 
 @app.post("/api/quotations/{id}/convert-to-so")
@@ -2370,6 +2383,11 @@ def convert_so_to_invoice(id: int, db: Session = Depends(get_crm_db)):
             
             # Update SO status
             so.status = "Completed"
+            try:
+                from app.services.inventory_service import deduct_for_sales_order
+                deduct_for_sales_order(db, so.id)
+            except Exception:
+                pass
             db.commit()
             
             return {

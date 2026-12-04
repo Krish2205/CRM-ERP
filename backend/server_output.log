@@ -89,7 +89,3 @@ INFO:     127.0.0.1:54332 - "GET /api/v1/inventory/ HTTP/1.1" 200 OK
 INFO:     127.0.0.1:62026 - "GET /api/v1/inventory/purchase-orders HTTP/1.1" 200 OK
 INFO:     127.0.0.1:60326 - "GET /api/v1/inventory/transactions?limit=50 HTTP/1.1" 200 OK
 INFO:     127.0.0.1:64557 - "GET /api/v1/inventory/ HTTP/1.1" 200 OK
-INFO:     127.0.0.1:51373 - "OPTIONS /api/dashboard/summary HTTP/1.1" 200 OK
-INFO:     127.0.0.1:56118 - "OPTIONS /api/dashboard/summary HTTP/1.1" 200 OK
-INFO:     127.0.0.1:56118 - "GET /api/dashboard/summary HTTP/1.1" 200 OK
-INFO:     127.0.0.1:51373 - "GET /api/dashboard/summary HTTP/1.1" 200 OK
