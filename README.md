@@ -10,6 +10,8 @@
 [![Electron](https://img.shields.io/badge/Desktop-Electron-47848F?style=for-the-badge&logo=electron&logoColor=white)](https://www.electronjs.org/)
 [![SQLite](https://img.shields.io/badge/Database-SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
 
+### 🌐 [Live Web App](https://krish2205.github.io/CRM-ERP/) · [API Docs](https://crm-erp-backend-6qd9.onrender.com/docs)
+
 </div>
 
 ---
