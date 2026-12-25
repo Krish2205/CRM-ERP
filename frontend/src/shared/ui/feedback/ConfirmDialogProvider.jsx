@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import Modal from "@/shared/ui/overlay/Modal.jsx";
 
@@ -21,6 +21,7 @@ function createRequest(detail) {
 
 export default function ConfirmDialogProvider({ children }) {
   const [queue, setQueue] = useState([]);
+  const descriptionId = useId();
 
   const current = queue[0] || null;
 
@@ -61,9 +62,9 @@ export default function ConfirmDialogProvider({ children }) {
   const confirmButtonClass = useMemo(() => {
     if (!current) return "";
     if (current.variant === "neutral") {
-      return "bg-slate-900 text-white hover:bg-slate-800";
+      return "bg-ink text-white hover:bg-slate-700";
     }
-    return "bg-red-600 text-white hover:bg-red-700";
+    return "bg-danger text-white hover:brightness-90";
   }, [current]);
 
   return (
@@ -75,28 +76,34 @@ export default function ConfirmDialogProvider({ children }) {
         title={current?.title}
         size="sm"
         showCloseButton={false}
+        role="alertdialog"
+        ariaDescribedBy={current ? descriptionId : undefined}
+        zIndexClass="z-(--z-confirm)"
       >
         {current && (
           <div className="space-y-5">
-            <div className="flex items-start gap-3 rounded-lg border border-amber-100 bg-amber-50 p-3">
-              <div className="mt-0.5 text-amber-700">
+            <div className="flex items-start gap-3 rounded-card bg-warning-soft p-3 text-warning">
+              <div className="mt-0.5 shrink-0">
                 <AlertTriangle size={16} />
               </div>
-              <p className="text-sm text-amber-900">{current.message}</p>
+              <p id={descriptionId} className="text-body font-medium">
+                {current.message}
+              </p>
             </div>
 
-            <div className="flex justify-end gap-3">
+            <div className="flex justify-end gap-2">
               <button
                 type="button"
+                autoFocus
                 onClick={() => resolveCurrent(false)}
-                className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                className="inline-flex h-9 pointer-coarse:h-11 items-center justify-center gap-2 rounded-full px-4 text-body font-medium active:scale-[0.98] border border-line bg-surface text-ink-secondary hover:bg-sunken cursor-pointer"
               >
                 {current.cancelLabel}
               </button>
               <button
                 type="button"
                 onClick={() => resolveCurrent(true)}
-                className={`rounded-lg px-4 py-2 text-sm font-semibold ${confirmButtonClass}`}
+                className={`inline-flex h-9 pointer-coarse:h-11 items-center justify-center gap-2 rounded-full px-4 text-body font-medium active:scale-[0.98] cursor-pointer ${confirmButtonClass}`}
               >
                 {current.confirmLabel}
               </button>

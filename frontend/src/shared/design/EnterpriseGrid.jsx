@@ -2,28 +2,26 @@ import React from 'react';
 
 /**
  * Enterprise-grade high-density table grid.
- * Consistent with the CRM dashboard design language:
- * - Minimal borders, no aggressive shadows
- * - Compact rows optimised for large datasets (millions of records)
- * - Sticky header for long scroll
  */
 
-export function GridTableContainer({ children, className = '' }) {
+export function GridTableContainer({ children, className = '', ...props }) {
   return (
-    <div className={`bg-white rounded-lg border border-slate-200 overflow-hidden ${className}`}>
-      <div className="overflow-x-auto" style={{ scrollbarWidth: 'thin', scrollbarColor: '#e2e8f0 transparent' }}>
-        <table className="w-full border-collapse text-left">
-          {children}
-        </table>
-      </div>
+    <div
+      className={`min-h-0 flex-1 overflow-auto rounded-card border border-line bg-surface ${className}`}
+      style={{ scrollbarWidth: 'thin', scrollbarColor: '#e2e2e0 transparent' }}
+      {...props}
+    >
+      <table className="w-full min-w-[720px] border-collapse text-left">
+        {children}
+      </table>
     </div>
   );
 }
 
-export function GridTableHeader({ children, className = '' }) {
+export function GridTableHeader({ children, className = '', ...props }) {
   return (
-    <thead className={`bg-slate-50 border-b border-slate-200 sticky top-0 z-10 select-none ${className}`}>
-      <tr className="text-left text-[10px] font-semibold text-slate-400 uppercase tracking-widest">
+    <thead className={`sticky top-0 z-(--z-sticky) bg-sunken select-none ${className}`} {...props}>
+      <tr className="text-left text-label font-medium text-ink-muted">
         {children}
       </tr>
     </thead>
@@ -32,15 +30,18 @@ export function GridTableHeader({ children, className = '' }) {
 
 export function GridTableTh({ className = '', children, ...props }) {
   return (
-    <th className={`px-4 py-2 whitespace-nowrap font-semibold ${className}`} {...props}>
+    <th
+      className={`h-9 whitespace-nowrap border-b border-line px-3 text-left text-label font-medium text-ink-muted ${className}`}
+      {...props}
+    >
       {children}
     </th>
   );
 }
 
-export function GridTableTbody({ children, className = '' }) {
+export function GridTableTbody({ children, className = '', ...props }) {
   return (
-    <tbody className={`divide-y divide-slate-100 ${className}`}>
+    <tbody className={`rows-stagger divide-y divide-line ${className}`} {...props}>
       {children}
     </tbody>
   );
@@ -49,10 +50,10 @@ export function GridTableTbody({ children, className = '' }) {
 export function GridTableTr({ isActive = true, className = '', children, ...props }) {
   return (
     <tr
-      className={`transition-colors duration-100 ${
+      className={`group transition-colors duration-100 ${
         isActive
-          ? 'bg-white hover:bg-slate-50/80 cursor-pointer'
-          : 'bg-slate-50/50 opacity-40 grayscale select-none pointer-events-none'
+          ? 'bg-surface hover:bg-accent-soft/60 cursor-pointer'
+          : 'bg-sunken/60 opacity-50 select-none pointer-events-none'
       } ${className}`}
       {...props}
     >
@@ -63,7 +64,7 @@ export function GridTableTr({ isActive = true, className = '', children, ...prop
 
 export function GridTableTd({ className = '', children, ...props }) {
   return (
-    <td className={`px-4 py-1.5 text-xs text-slate-600 align-middle ${className}`} {...props}>
+    <td className={`h-10 px-3 text-body text-ink-secondary align-middle ${className}`} {...props}>
       {children}
     </td>
   );

@@ -40,16 +40,13 @@ export default class RouteErrorBoundary extends React.Component {
         "An unexpected interface error occurred while loading this section.";
 
       return (
-        <div className="relative overflow-hidden rounded-2xl border border-rose-200 bg-gradient-to-br from-rose-50 via-white to-amber-50 p-8 shadow-sm">
-          <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-rose-100/70 blur-2xl" />
-          <div className="pointer-events-none absolute -bottom-10 -left-10 h-28 w-28 rounded-full bg-amber-100/70 blur-2xl" />
-
-          <div className="relative mx-auto flex max-w-xl flex-col items-center text-center">
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 shadow-sm">
+        <div className="rounded-overlay border border-line bg-surface p-8">
+          <div className="mx-auto flex max-w-xl flex-col items-center text-center">
+            <div className="mb-4 grid size-12 place-items-center rounded-card bg-danger-soft text-danger">
               <AlertTriangle size={22} />
             </div>
-            <h2 className="text-lg font-bold text-rose-900">This Screen Hit an Error</h2>
-            <p className="mt-2 text-sm text-rose-700/90">
+            <h2 className="text-section font-semibold text-ink">This Screen Hit an Error</h2>
+            <p className="mt-2 text-body text-ink-muted">
               {errorMessage}
             </p>
 
@@ -57,7 +54,7 @@ export default class RouteErrorBoundary extends React.Component {
               <button
                 type="button"
                 onClick={this.handleRetry}
-                className="inline-flex items-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700"
+                className="inline-flex h-9 pointer-coarse:h-11 items-center justify-center gap-2 rounded-full bg-ink px-4 text-body font-medium text-white hover:bg-slate-700 active:scale-[0.98] cursor-pointer"
               >
                 <RefreshCw size={14} />
                 Try Again
@@ -65,7 +62,7 @@ export default class RouteErrorBoundary extends React.Component {
               <button
                 type="button"
                 onClick={this.handleReload}
-                className="inline-flex items-center gap-2 rounded-lg border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-50"
+                className="inline-flex h-9 pointer-coarse:h-11 items-center justify-center gap-2 rounded-full border border-line bg-surface px-4 text-body font-medium text-ink-secondary hover:bg-sunken active:scale-[0.98] cursor-pointer"
               >
                 <LifeBuoy size={14} />
                 Reload App

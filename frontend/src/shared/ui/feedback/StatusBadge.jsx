@@ -1,37 +1,37 @@
 export default function StatusBadge({ status }) {
   const configs = {
     // BOM Status
-    Draft: { color: 'slate', label: 'Draft' },
-    'Under Review': { color: 'amber', label: 'Under Review' },
-    Approved: { color: 'emerald', label: 'Approved' },
-    Locked: { color: 'indigo', label: 'Locked' },
-    
+    Draft: { variant: 'neutral', label: 'Draft' },
+    'Under Review': { variant: 'warning', label: 'Under Review' },
+    Approved: { variant: 'success', label: 'Approved' },
+    Locked: { variant: 'neutral', label: 'Locked' },
+
     // Material Types
-    RM: { color: 'slate', label: 'Raw Material' },
-    SF: { color: 'blue', label: 'Semi-Finished' },
-    FG: { color: 'indigo', label: 'Finished Good' },
-    
+    RM: { variant: 'neutral', label: 'Raw Material' },
+    SF: { variant: 'info', label: 'Semi-Finished' },
+    FG: { variant: 'neutral', label: 'Finished Good' },
+
     // Production Status
-    Planned: { color: 'slate', label: 'Planned' },
-    Released: { color: 'blue', label: 'Released' },
-    'In-Progress': { color: 'amber', label: 'In Progress' },
-    Completed: { color: 'emerald', label: 'Completed' },
-    Cancelled: { color: 'red', label: 'Cancelled' },
+    Planned: { variant: 'neutral', label: 'Planned' },
+    Released: { variant: 'info', label: 'Released' },
+    'In-Progress': { variant: 'warning', label: 'In Progress' },
+    Completed: { variant: 'success', label: 'Completed' },
+    Cancelled: { variant: 'danger', label: 'Cancelled' },
   };
 
-  const config = configs[status] || { color: 'slate', label: status };
+  const config = configs[status] || { variant: 'neutral', label: status };
 
-  const colorClasses = {
-    slate: 'bg-slate-100 text-slate-700 border border-slate-200',
-    blue: 'bg-blue-100 text-blue-700 border border-blue-200',
-    indigo: 'bg-indigo-100 text-indigo-700 border border-indigo-200',
-    amber: 'bg-amber-100 text-amber-700 border border-amber-200',
-    emerald: 'bg-emerald-100 text-emerald-700 border border-emerald-200',
-    red: 'bg-red-100 text-red-700 border border-red-200',
+  const variantClasses = {
+    neutral: 'bg-sunken text-ink-secondary',
+    info: 'bg-info-soft text-info',
+    warning: 'bg-warning-soft text-warning',
+    success: 'bg-success-soft text-success',
+    danger: 'bg-danger-soft text-danger',
   };
 
   return (
-    <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium ${colorClasses[config.color]}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-chip px-2 py-0.5 text-label font-medium ${variantClasses[config.variant]}`}>
+      <span className="size-1.5 rounded-full bg-current shrink-0" aria-hidden="true" />
       {config.label}
     </span>
   );

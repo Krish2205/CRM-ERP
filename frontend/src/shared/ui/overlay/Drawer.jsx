@@ -1,7 +1,15 @@
 import { X } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useId, useRef } from 'react';
+import { AnimatePresence, motion as Motion } from 'framer-motion';
+import { drawer, scrim } from '@/shared/motion/motion.js';
+import { useOverlayA11y } from '@/shared/ui/overlay/useOverlayA11y.js';
 
 export default function Drawer({ isOpen, onClose, title, children, position = 'right' }) {
+  const panelRef = useRef(null);
+  const titleId = useId();
+
+  useOverlayA11y(isOpen, onClose, panelRef);
+
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
@@ -14,54 +22,61 @@ export default function Drawer({ isOpen, onClose, title, children, position = 'r
   }, [isOpen]);
 
   const positionClasses = {
-    right: 'right-0 inset-y-0',
-    left: 'left-0 inset-y-0',
-    top: 'top-0 inset-x-0',
-    bottom: 'bottom-0 inset-x-0',
-  };
-
-  const transformClasses = {
-    right: isOpen ? 'translate-x-0' : 'translate-x-full',
-    left: isOpen ? 'translate-x-0' : '-translate-x-full',
-    top: isOpen ? 'translate-y-0' : '-translate-y-full',
-    bottom: isOpen ? 'translate-y-0' : 'translate-y-full',
+    right: 'right-0 inset-y-0 w-full sm:max-w-md border-l border-line',
+    left: 'left-0 inset-y-0 w-full sm:max-w-md border-r border-line',
+    top: 'top-0 inset-x-0 max-h-[90dvh] border-b border-line',
+    bottom: 'bottom-0 inset-x-0 max-h-[90dvh] border-t border-line',
   };
 
   return (
-    <>
-      {/* Backdrop */}
+    <AnimatePresence>
       {isOpen && (
-        <div
-          className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 transition-opacity"
-          onClick={onClose}
-        />
-      )}
+        <div className="fixed inset-0 z-(--z-drawer)">
+          {/* Backdrop */}
+          <Motion.div
+            variants={scrim}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="absolute inset-0 bg-slate-900/50"
+            onClick={onClose}
+          />
 
-      {/* Drawer */}
-      <div
-        className={`fixed ${positionClasses[position]} w-[560px] max-w-[95vw] bg-white border-l border-slate-200 shadow-md transform transition-transform duration-300 z-50 flex flex-col ${transformClasses[position]}`}
-      >
-        
-        {/* Header */}
-        <div className="bg-white border-b border-slate-200 px-6 py-4 flex-shrink-0">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+          {/* Drawer */}
+          <Motion.div
+            ref={panelRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={title ? titleId : undefined}
+            tabIndex={-1}
+            variants={drawer(position)}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className={`fixed ${positionClasses[position] || positionClasses.right} flex flex-col bg-surface shadow-overlay outline-none`}
+          >
+            {/* Header */}
+            <div className="flex flex-shrink-0 items-center justify-between border-b border-line px-5 py-3">
+              <h2 id={titleId} className="text-section font-semibold text-ink">
+                {title}
+              </h2>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close drawer"
+                className="inline-flex size-9 pointer-coarse:size-11 items-center justify-center rounded-full text-ink-muted hover:bg-sunken hover:text-ink cursor-pointer"
+              >
+                <X size={18} />
+              </button>
             </div>
-            <button
-              onClick={onClose}
-              className="p-2 hover:bg-slate-100 rounded-lg text-slate-600 transition-colors"
-            >
-              <X size={20} />
-            </button>
-          </div>
-        </div>
 
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6">
-          {children}
+            {/* Content */}
+            <div className="flex-1 overflow-y-auto px-5 py-4">
+              {children}
+            </div>
+          </Motion.div>
         </div>
-      </div>
-    </>
+      )}
+    </AnimatePresence>
   );
 }

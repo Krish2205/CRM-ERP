@@ -1,5 +1,8 @@
 import { X } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useId, useRef } from 'react';
+import { AnimatePresence, motion as Motion } from 'framer-motion';
+import { dialog, scrim } from '@/shared/motion/motion.js';
+import { useOverlayA11y } from '@/shared/ui/overlay/useOverlayA11y.js';
 
 export default function Modal({
   isOpen,
@@ -10,11 +13,19 @@ export default function Modal({
   size = 'md',
   showCloseButton = true,
   actions = null,
-  maxHeightClass = 'max-h-[92vh]',
+  maxHeightClass = 'max-h-[92dvh]',
   contentScrollable = true,
-  contentPaddingClass = 'p-6',
+  contentPaddingClass = 'px-5 py-4',
   contentClassName = '',
+  role = 'dialog',
+  ariaDescribedBy,
+  zIndexClass = 'z-(--z-modal)',
 }) {
+  const panelRef = useRef(null);
+  const titleId = useId();
+
+  useOverlayA11y(isOpen, onClose, panelRef);
+
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
@@ -26,60 +37,84 @@ export default function Modal({
     };
   }, [isOpen]);
 
-  if (!isOpen) return null;
-
   const sizeClasses = {
-    xs: 'max-w-[400px]',
-    sm: 'max-w-[540px]',
-    md: 'max-w-[720px]',
-    lg: 'max-w-[960px]',
-    xl: 'max-w-[1200px]',
-    full: 'max-w-[calc(100vw-64px)]',
+    xs: 'sm:max-w-[400px]',
+    sm: 'sm:max-w-md',
+    md: 'sm:max-w-2xl',
+    lg: 'sm:max-w-4xl',
+    xl: 'sm:max-w-6xl',
+    full: 'sm:max-w-[calc(100vw-64px)]',
   };
 
   return (
-    <div className="fixed inset-0 z-[999] flex items-center justify-center p-4">
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-slate-900/45 transition-opacity duration-200"
-        onClick={onClose}
-      />
+    <AnimatePresence>
+      {isOpen && (
+        <div className={`fixed inset-0 ${zIndexClass} flex items-end justify-center sm:items-center sm:p-4`}>
+          {/* Backdrop */}
+          <Motion.div
+            variants={scrim}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="absolute inset-0 bg-slate-900/50"
+            onClick={onClose}
+          />
 
-      {/* Modal */}
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className={`relative z-[1000] pointer-events-auto bg-white rounded-lg shadow-lg w-full ${sizeClasses[size]} ${maxHeightClass} flex flex-col border border-slate-200 overflow-hidden`}>
-        
-        {/* Header */}
-        {title && (
-          <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between flex-shrink-0">
-            <div className="flex items-center gap-3">
-              <div>
-                <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-                {subtitle && (
-                  <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>
-                )}
+          {/* Modal */}
+          <Motion.div
+            ref={panelRef}
+            role={role}
+            aria-modal="true"
+            aria-labelledby={title ? titleId : undefined}
+            aria-describedby={ariaDescribedBy}
+            tabIndex={-1}
+            variants={dialog}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            onClick={(e) => e.stopPropagation()}
+            className={`relative z-10 pointer-events-auto flex w-full flex-col overflow-hidden rounded-t-overlay sm:rounded-overlay border border-line bg-surface shadow-overlay outline-none ${sizeClasses[size] || sizeClasses.md} ${maxHeightClass}`}
+          >
+            {/* Header */}
+            {(title || actions || showCloseButton) && (
+              <div className="flex flex-shrink-0 items-center justify-between border-b border-line px-5 py-3">
+                <div className="min-w-0 pr-2">
+                  {title && (
+                    <h2 id={titleId} className="text-section font-semibold text-ink truncate">
+                      {title}
+                    </h2>
+                  )}
+                  {subtitle && (
+                    <p className="mt-0.5 text-label text-ink-muted">{subtitle}</p>
+                  )}
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {actions}
+                  {showCloseButton && (
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      aria-label="Close dialog"
+                      className="inline-flex size-9 pointer-coarse:size-11 items-center justify-center rounded-full text-ink-muted hover:bg-sunken hover:text-ink cursor-pointer"
+                    >
+                      <X size={18} />
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
-            <div className="flex items-center gap-3">
-              {actions}
-              {showCloseButton && (
-                <button
-                  onClick={onClose}
-                  className="w-9 h-9 flex items-center justify-center bg-white hover:bg-slate-100 rounded-lg transition-colors text-slate-600"
-                >
-                  <X size={18} />
-                </button>
-              )}
-            </div>
-          </div>
-        )}
+            )}
 
-        {/* Content */}
-        <div className={`${contentPaddingClass} ${contentScrollable ? 'overflow-y-auto overflow-x-hidden' : 'overflow-hidden'} flex-1 min-h-0 ${contentClassName}`}>
-          {children}
+            {/* Content */}
+            <div
+              className={`${contentPaddingClass} ${
+                contentScrollable ? 'overflow-y-auto overflow-x-hidden' : 'overflow-hidden'
+              } flex-1 min-h-0 ${contentClassName}`}
+            >
+              {children}
+            </div>
+          </Motion.div>
         </div>
-      </div>
-    </div>
+      )}
+    </AnimatePresence>
   );
 }

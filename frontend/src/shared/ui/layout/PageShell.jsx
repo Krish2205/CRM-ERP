@@ -1,21 +1,16 @@
+import EmptyState from '@/shared/ui/feedback/EmptyState.jsx';
+
 /**
  * PageShell — Shared page layout wrapper.
  * Provides the consistent header, KPI strip, filter bar, and table shell
  * used by every CRM list page (Leads, Campaigns, Quotations, Sales Orders, Invoices).
- *
- * Optimised for large datasets:
- *  - Header stays sticky, table area scrolls independently
- *  - Filter inputs reset pagination on change (caller responsibility)
- *  - Compact row height for maximum data density
  */
 
 /* ── Page Root ─────────────────────────────────────────────────── */
 export function PageRoot({ children }) {
   return (
-    <div
-      className="h-full bg-slate-50 flex flex-col overflow-hidden"
-    >
-      <div className="max-w-[1600px] mx-auto w-full px-6 pt-6 pb-4 flex flex-col h-full min-h-0 gap-5">
+    <div className="h-full bg-canvas flex flex-col overflow-hidden">
+      <div className="max-w-[1600px] mx-auto w-full px-4 md:px-6 pt-4 md:pt-6 pb-16 md:pb-4 flex flex-col h-full min-h-0 gap-4">
         {children}
       </div>
     </div>
@@ -25,20 +20,20 @@ export function PageRoot({ children }) {
 /* ── Page Header ───────────────────────────────────────────────── */
 export function PageHeader({ section, title, subtitle, actions }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 pb-5 border-b border-slate-200 shrink-0">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between shrink-0">
       <div>
         {section && (
-          <p className="text-[11px] font-semibold text-indigo-600 uppercase tracking-widest mb-1">
+          <p className="text-micro font-medium text-ink-muted uppercase tracking-wider mb-0.5">
             {section}
           </p>
         )}
-        <h1 className="text-xl font-semibold text-slate-900 tracking-tight">{title}</h1>
+        <h1 className="text-title font-semibold text-ink tracking-tight">{title}</h1>
         {subtitle && (
-          <p className="text-xs text-slate-400 mt-0.5 font-medium">{subtitle}</p>
+          <p className="text-body text-ink-muted mt-0.5">{subtitle}</p>
         )}
       </div>
       {actions && (
-        <div className="flex items-center gap-2 flex-wrap">{actions}</div>
+        <div className="flex flex-wrap items-center gap-2">{actions}</div>
       )}
     </div>
   );
@@ -47,7 +42,7 @@ export function PageHeader({ section, title, subtitle, actions }) {
 /* ── KPI Strip ─────────────────────────────────────────────────── */
 export function KpiStrip({ children }) {
   return (
-    <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 shrink-0">
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4 shrink-0">
       {children}
     </div>
   );
@@ -56,27 +51,25 @@ export function KpiStrip({ children }) {
 /* ── Filter Toolbar ────────────────────────────────────────────── */
 export function FilterBar({ children }) {
   return (
-    <div className="bg-white border border-slate-200 rounded-lg px-4 py-3 shrink-0">
-      <div className="flex flex-wrap items-center gap-3">
-        {children}
-      </div>
+    <div className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface p-2 shrink-0">
+      {children}
     </div>
   );
 }
 
 /* ── Shared filter input styles (apply as className) ───────────── */
 export const inputCls =
-  'h-8 px-3 bg-white border border-slate-200 rounded-md text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-400 focus:border-indigo-400 transition-colors';
+  'h-9 pointer-coarse:h-11 px-3 bg-surface border border-control rounded-control text-body text-ink placeholder:text-ink-muted focus:border-accent-strong focus:outline-2 focus:outline-accent transition-colors';
 
 export const selectCls =
-  'h-8 px-3 bg-white border border-slate-200 rounded-md text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-indigo-400 focus:border-indigo-400 transition-colors appearance-none cursor-pointer';
+  'h-9 pointer-coarse:h-11 px-3 bg-surface border border-control rounded-control text-body text-ink focus:border-accent-strong focus:outline-2 focus:outline-accent transition-colors appearance-none cursor-pointer';
 
 /* ── Primary Button ────────────────────────────────────────────── */
 export function PrimaryButton({ children, onClick, className = '', ...props }) {
   return (
     <button
       onClick={onClick}
-      className={`h-9 px-4 bg-indigo-600 text-white hover:bg-indigo-700 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer ${className}`}
+      className={`inline-flex h-9 pointer-coarse:h-11 items-center justify-center gap-2 rounded-full px-4 text-body font-medium active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none bg-ink text-white hover:bg-slate-700 cursor-pointer ${className}`}
       {...props}
     >
       {children}
@@ -89,7 +82,7 @@ export function SecondaryButton({ children, onClick, className = '', ...props })
   return (
     <button
       onClick={onClick}
-      className={`h-9 px-4 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${className}`}
+      className={`inline-flex h-9 pointer-coarse:h-11 items-center justify-center gap-2 rounded-full px-4 text-body font-medium active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none border border-line bg-surface text-ink-secondary hover:bg-sunken cursor-pointer ${className}`}
       {...props}
     >
       {children}
@@ -101,8 +94,8 @@ export function SecondaryButton({ children, onClick, className = '', ...props })
 export function TableShell({ children }) {
   return (
     <div
-      className="flex-1 min-h-0 overflow-y-auto bg-white rounded-lg border border-slate-200"
-      style={{ scrollbarWidth: 'thin', scrollbarColor: '#e2e8f0 transparent' }}
+      className="flex-1 min-h-0 overflow-y-auto rounded-card border border-line bg-surface"
+      style={{ scrollbarWidth: 'thin', scrollbarColor: '#e2e2e0 transparent' }}
     >
       {children}
     </div>
@@ -119,24 +112,42 @@ export function Pagination({ currentPage, totalPages, totalItems, pageSize, onPa
   const pages = buildPageRange(currentPage, totalPages);
 
   return (
-    <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100 bg-white rounded-b-lg shrink-0">
-      <p className="text-[11px] text-slate-400 font-medium tabular-nums">
+    <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-t border-line bg-surface rounded-b-card shrink-0 text-label text-ink-muted">
+      <p className="font-medium tabular-nums">
         {start.toLocaleString()}–{end.toLocaleString()} of {totalItems.toLocaleString()} records
       </p>
       <div className="flex items-center gap-1">
-        <PageBtn onClick={() => onPageChange(currentPage - 1)} disabled={currentPage === 1}>
+        <PageBtn
+          onClick={() => onPageChange(currentPage - 1)}
+          disabled={currentPage === 1}
+          aria-label="Previous page"
+        >
           ‹
         </PageBtn>
-        {pages.map((p, i) =>
-          p === '…' ? (
-            <span key={`ellipsis-${i}`} className="px-2 text-[11px] text-slate-400 select-none">…</span>
-          ) : (
-            <PageBtn key={p} onClick={() => onPageChange(p)} active={p === currentPage}>
-              {p}
-            </PageBtn>
-          )
-        )}
-        <PageBtn onClick={() => onPageChange(currentPage + 1)} disabled={currentPage === totalPages}>
+        <span className="sm:hidden px-2 tabular-nums font-medium">
+          {currentPage} / {totalPages}
+        </span>
+        <div className="hidden sm:flex items-center gap-1">
+          {pages.map((p, i) =>
+            p === '…' ? (
+              <span key={`ellipsis-${i}`} className="px-2 text-label text-ink-muted select-none">…</span>
+            ) : (
+              <PageBtn
+                key={p}
+                onClick={() => onPageChange(p)}
+                active={p === currentPage}
+                aria-current={p === currentPage ? 'page' : undefined}
+              >
+                {p}
+              </PageBtn>
+            )
+          )}
+        </div>
+        <PageBtn
+          onClick={() => onPageChange(currentPage + 1)}
+          disabled={currentPage === totalPages}
+          aria-label="Next page"
+        >
           ›
         </PageBtn>
       </div>
@@ -144,16 +155,17 @@ export function Pagination({ currentPage, totalPages, totalItems, pageSize, onPa
   );
 }
 
-function PageBtn({ children, onClick, disabled, active }) {
+function PageBtn({ children, onClick, disabled, active, ...props }) {
   return (
     <button
       onClick={onClick}
       disabled={disabled}
-      className={`min-w-[28px] h-7 px-2 rounded text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed ${
+      className={`size-8 pointer-coarse:size-11 inline-flex items-center justify-center rounded-control text-label font-medium tabular-nums transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed ${
         active
-          ? 'bg-indigo-600 text-white'
-          : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+          ? 'bg-ink text-white'
+          : 'bg-surface border border-line text-ink-secondary hover:bg-sunken'
       }`}
+      {...props}
     >
       {children}
     </button>
@@ -171,12 +183,8 @@ function buildPageRange(current, total) {
 export function EmptyTableRow({ colSpan, icon: Icon, message, hint }) {
   return (
     <tr>
-      <td colSpan={colSpan} className="px-6 py-16 text-center">
-        <div className="flex flex-col items-center gap-2 text-slate-300">
-          {Icon && <Icon size={28} strokeWidth={1.5} />}
-          <p className="text-[12px] font-medium text-slate-400">{message}</p>
-          {hint && <p className="text-[11px] text-slate-300">{hint}</p>}
-        </div>
+      <td colSpan={colSpan} className="px-6 py-10">
+        <EmptyState icon={Icon} message={message} hint={hint} />
       </td>
     </tr>
   );
@@ -185,7 +193,8 @@ export function EmptyTableRow({ colSpan, icon: Icon, message, hint }) {
 /* ── Status badge ──────────────────────────────────────────────── */
 export function StatusBadge({ label, colorClass }) {
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold ${colorClass}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-chip px-2 py-0.5 text-label font-medium ${colorClass}`}>
+      <span className="size-1.5 rounded-full bg-current shrink-0" aria-hidden="true" />
       {label}
     </span>
   );

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CircleAlert, CircleCheck, Info, X } from "lucide-react";
+import { AnimatePresence, motion as Motion } from "framer-motion";
+import { toast as toastVariant } from "@/shared/motion/motion.js";
 
 export const TOAST_EVENT_NAME = "app:toast";
 const DEFAULT_DURATION_MS = 4500;
@@ -28,22 +30,19 @@ function createToast(detail) {
 function toastStyles(type) {
   if (type === "error") {
     return {
-      icon: <CircleAlert size={16} />,
-      wrap: "border-rose-200 bg-gradient-to-r from-rose-50 to-red-50 text-rose-900",
-      iconWrap: "bg-rose-100 text-rose-700",
+      icon: <CircleAlert size={18} />,
+      iconColor: "text-danger",
     };
   }
   if (type === "success") {
     return {
-      icon: <CircleCheck size={16} />,
-      wrap: "border-emerald-200 bg-gradient-to-r from-emerald-50 to-teal-50 text-emerald-900",
-      iconWrap: "bg-emerald-100 text-emerald-700",
+      icon: <CircleCheck size={18} />,
+      iconColor: "text-success",
     };
   }
   return {
-    icon: <Info size={16} />,
-    wrap: "border-slate-200 bg-white text-slate-900",
-    iconWrap: "bg-slate-100 text-slate-600",
+    icon: <Info size={18} />,
+    iconColor: "text-info",
   };
 }
 
@@ -81,25 +80,29 @@ export default function ToastProvider({ children }) {
       toasts.map((toast) => {
         const style = toastStyles(toast.type);
         return (
-          <div
+          <Motion.div
             key={toast.id}
             role={toast.type === "error" ? "alert" : "status"}
-            className={`pointer-events-auto flex items-start gap-3 rounded-xl border px-3 py-2 shadow-md backdrop-blur animate-[fadeIn_160ms_ease-out] ${style.wrap}`}
+            variants={toastVariant}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="pointer-events-auto flex items-start gap-3 rounded-card border border-line bg-surface p-3 text-body text-ink shadow-float"
           >
-            <span className={`mt-0.5 rounded-md p-1 ${style.iconWrap}`}>{style.icon}</span>
+            <span className={`mt-0.5 shrink-0 ${style.iconColor}`}>{style.icon}</span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold uppercase tracking-wide opacity-70">{toast.title}</p>
-              <p className="text-sm font-medium leading-snug">{toast.message}</p>
+              <p className="truncate text-label font-medium text-ink-muted">{toast.title}</p>
+              <p className="text-body font-medium leading-snug text-ink">{toast.message}</p>
             </div>
             <button
               type="button"
               onClick={() => dismiss(toast.id)}
-              className="mt-0.5 rounded p-0.5 hover:bg-black/5"
+              className="mt-0.5 rounded-full p-1 text-ink-muted hover:bg-sunken hover:text-ink cursor-pointer"
               aria-label="Dismiss notification"
             >
               <X size={14} />
             </button>
-          </div>
+          </Motion.div>
         );
       }),
     [toasts, dismiss]
@@ -108,8 +111,8 @@ export default function ToastProvider({ children }) {
   return (
     <>
       {children}
-      <div className="pointer-events-none fixed right-4 top-4 z-[200] flex w-[min(26rem,calc(100vw-2rem))] flex-col gap-2">
-        {renderedToasts}
+      <div className="pointer-events-none fixed z-(--z-toast) inset-x-4 bottom-4 sm:left-auto sm:w-96 flex flex-col gap-2">
+        <AnimatePresence>{renderedToasts}</AnimatePresence>
       </div>
     </>
   );
