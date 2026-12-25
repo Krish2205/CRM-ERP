@@ -7,6 +7,8 @@ import StatusBadge from '@/shared/ui/feedback/StatusBadge.jsx';
 import { formatCurrency } from '@/shared/lib/formatters.js';
 import { confirmAction, showError } from '@/shared/lib/errors.js';
 import AccentStatCard from '@/shared/ui/cards/AccentStatCard.jsx';
+import Skeleton from '@/shared/ui/feedback/Skeleton.jsx';
+import EmptyState from '@/shared/ui/feedback/EmptyState.jsx';
 import { GridTableContainer, GridTableHeader, GridTableTh, GridTableTbody, GridTableTr, GridTableTd } from '@/shared/design/EnterpriseGrid.jsx';
 
 export default function MaterialMasterPage() {
@@ -121,7 +123,7 @@ export default function MaterialMasterPage() {
         </div>
 
         {/* Tailored Analytics Bar */}
-        <div className="grid grid-cols-4 gap-6 mb-10 shrink-0">
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 mb-6 shrink-0">
           <AccentStatCard label="Total Registry" value={materials.filter(m => m.is_active).length} sub="Active" icon={<Package className="text-slate-500" size={16}/>} accent="slate" />
           <AccentStatCard label="Raw Materials" value={materials.filter(m => m.is_active && m.material_type === 'RM').length} sub="Input" icon={<Zap className="text-amber-500" size={16}/>} accent="amber" />
           <AccentStatCard label="Semi-Finished" value={materials.filter(m => m.is_active && m.material_type === 'SF').length} sub="Assembly" icon={<Layers className="text-indigo-500" size={16}/>} accent="indigo" />
@@ -130,21 +132,23 @@ export default function MaterialMasterPage() {
 
         {/* Sophisticated Data View */}
         <div className="bg-white border border-slate-200 rounded-lg shadow-[0_4px_20px_rgba(0,0,0,0.02)] overflow-hidden flex-1 min-h-0 flex flex-col">
-          <div className="bg-slate-50/50 border-b border-slate-100 px-6 py-4 flex items-center justify-between shrink-0">
-            <div className="flex bg-white p-1 rounded-xl border border-slate-200 shadow-sm gap-1">
+          <div className="bg-sunken/60 border-b border-line px-4 py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <div className="flex flex-wrap bg-surface p-1 rounded-full border border-line gap-1" role="group" aria-label="Filter materials by type">
               {[
-                { id: 'ALL', label: 'All records', color: 'slate' },
-                { id: 'RM', label: 'Raw (RM)', color: 'amber' },
-                { id: 'SF', label: 'Semi (SF)', color: 'indigo' },
-                { id: 'FG', label: 'Final (FG)', color: 'emerald' }
+                { id: 'ALL', label: 'All records' },
+                { id: 'RM', label: 'Raw (RM)' },
+                { id: 'SF', label: 'Semi (SF)' },
+                { id: 'FG', label: 'Final (FG)' }
               ].map((t) => (
                 <button
                   key={t.id}
+                  type="button"
+                  aria-pressed={filterType === t.id}
                   onClick={() => setFilterType(t.id)}
-                  className={`px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${
-                    filterType === t.id 
-                      ? `bg-slate-900 text-white shadow-md` 
-                      : `text-slate-400 hover:text-slate-600 hover:bg-slate-50`
+                  className={`px-3.5 py-1.5 rounded-full text-label font-medium transition-colors cursor-pointer ${
+                    filterType === t.id
+                      ? 'bg-ink text-white'
+                      : 'text-ink-muted hover:text-ink hover:bg-sunken'
                   }`}
                 >
                   {t.label}
@@ -169,15 +173,18 @@ export default function MaterialMasterPage() {
             </GridTableHeader>
             <GridTableTbody>
               {loading ? (
-                <tr>
-                  <td colSpan="7" className="py-24 text-center">
-                    <div className="w-8 h-8 border-[3px] border-slate-100 border-t-indigo-500 rounded-full animate-spin mx-auto mb-4" />
-                    <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.4em]">Querying Registry...</p>
-                  </td>
-                </tr>
+                [...Array(5)].map((_, i) => (
+                  <tr key={i} aria-busy="true">
+                    <td colSpan="7" className="px-4 py-2.5">
+                      <Skeleton className="h-6 w-full" />
+                    </td>
+                  </tr>
+                ))
               ) : filteredMaterials.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="py-24 text-center opacity-40 italic text-slate-400 text-xs">No active records match parameters.</td>
+                  <td colSpan="7" className="px-6 py-10">
+                    <EmptyState icon={Package} message="No active records match parameters." />
+                  </td>
                 </tr>
               ) : (
                 filteredMaterials.map((material) => (

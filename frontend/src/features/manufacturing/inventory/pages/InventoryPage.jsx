@@ -12,6 +12,8 @@ import {
   CheckCircle,
 } from "lucide-react";
 import { inventoryApi } from "../api/inventoryApi";
+import StatCard from "@/shared/ui/cards/StatCard.jsx";
+import ErrorBanner from "@/shared/ui/feedback/ErrorBanner.jsx";
 
 export default function InventoryPage() {
   const [items, setItems] = useState([]);
@@ -175,66 +177,59 @@ export default function InventoryPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 bg-slate-100 p-1 rounded-lg self-start">
-          <button
-            onClick={() => setActiveTab("stock")}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition ${
-              activeTab === "stock"
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            <Package size={14} className="inline mr-1.5" />
-            Stock Levels
-          </button>
-          <button
-            onClick={() => setActiveTab("transactions")}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition ${
-              activeTab === "transactions"
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            <History size={14} className="inline mr-1.5" />
-            Transactions
-          </button>
-          <button
-            onClick={() => setActiveTab("po")}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition ${
-              activeTab === "po"
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            <ShoppingBag size={14} className="inline mr-1.5" />
-            Purchase Orders ({purchaseOrders.length})
-          </button>
+        <div
+          role="tablist"
+          aria-label="Inventory sections"
+          onKeyDown={(e) => {
+            const order = ["stock", "transactions", "po"];
+            const idx = order.indexOf(activeTab);
+            if (e.key === "ArrowRight") {
+              e.preventDefault();
+              setActiveTab(order[(idx + 1) % order.length]);
+            } else if (e.key === "ArrowLeft") {
+              e.preventDefault();
+              setActiveTab(order[(idx - 1 + order.length) % order.length]);
+            }
+          }}
+          className="flex gap-1 overflow-x-auto border-b border-line self-start sm:self-auto"
+        >
+          {[
+            { id: "stock", label: "Stock Levels", icon: Package },
+            { id: "transactions", label: "Transactions", icon: History },
+            { id: "po", label: `Purchase Orders (${purchaseOrders.length})`, icon: ShoppingBag },
+          ].map((tab) => {
+            const TabIcon = tab.icon;
+            const selected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => setActiveTab(tab.id)}
+                className={`relative flex h-10 items-center gap-1.5 whitespace-nowrap px-3 text-body font-medium transition-colors cursor-pointer ${
+                  selected ? "text-ink" : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                <TabIcon size={15} />
+                {tab.label}
+                {selected && (
+                  <span className="absolute inset-x-0 bottom-0 h-0.5 bg-accent" aria-hidden="true" />
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs font-medium text-slate-500">Tracked Materials</p>
-          <p className="text-2xl font-bold text-slate-900 mt-1">{items.length}</p>
-        </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs font-medium text-slate-500">Low Stock Alerts</p>
-          <p className="text-2xl font-bold text-rose-600 mt-1">{lowStockCount}</p>
-        </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs font-medium text-slate-500">Recent Movements</p>
-          <p className="text-2xl font-bold text-slate-900 mt-1">
-            {transactions.length}
-          </p>
-        </div>
+      <div className="grid grid-cols-2 xl:grid-cols-3 gap-3 max-xl:[&>*:last-child]:col-span-2">
+        <StatCard label="Tracked Materials" value={items.length} icon={<Package />} tone="neutral" />
+        <StatCard label="Low Stock Alerts" value={lowStockCount} icon={<AlertTriangle />} tone={lowStockCount > 0 ? "warning" : "neutral"} />
+        <StatCard label="Recent Movements" value={transactions.length} icon={<History />} tone="neutral" />
       </div>
 
-      {error && (
-        <div className="bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-lg text-sm">
-          {error}
-        </div>
-      )}
+      <ErrorBanner message={error} onRetry={loadData} />
 
       {activeTab === "stock" ? (
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">

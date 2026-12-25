@@ -99,9 +99,9 @@ export default function BOMTreeView({ items, onAddAssembly, onAddComponent, onEd
     const characteristicLines = buildCharacteristicLines(characteristicNamesRaw, characteristicValuesRaw);
 
     return (
-      <div key={item.id} className="border-l border-slate-100 ml-3">
+      <div key={item.id} className="ml-3 pl-2 sm:ml-4 sm:pl-3 border-l border-line">
         <div
-          className={`flex items-center gap-3 px-5 py-3 hover:bg-slate-50/80 rounded-xl transition-all group relative ${hasChildren ? 'cursor-pointer' : ''}`}
+          className={`flex min-h-10 items-center gap-2 rounded-chip px-2 py-2 hover:bg-sunken transition-colors group relative ${hasChildren ? 'cursor-pointer' : ''}`}
           style={{ paddingLeft: `${level * 24 + 20}px` }}
           onClick={() => hasChildren && toggleExpand(item.id)}
           onKeyDown={(e) => {
@@ -121,11 +121,14 @@ export default function BOMTreeView({ items, onAddAssembly, onAddComponent, onEd
           {/* Expand/Collapse */}
           {hasChildren ? (
             <button
+              type="button"
+              aria-expanded={isExpanded}
+              aria-label={isExpanded ? 'Collapse item' : 'Expand item'}
               onClick={(e) => {
                 e.stopPropagation();
                 toggleExpand(item.id);
               }}
-              className="w-6 h-6 flex items-center justify-center bg-white border border-slate-200 rounded-md hover:bg-slate-900 hover:text-white transition-all shadow-sm"
+              className="size-6 flex items-center justify-center bg-surface border border-line rounded-chip text-ink-secondary hover:bg-sunken transition-colors cursor-pointer"
             >
               {isExpanded ? (
                 <ChevronDown size={14} strokeWidth={3} />

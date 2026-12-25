@@ -439,7 +439,7 @@ export default function BOMManagementPage() {
         </div>
 
         {/* Tailored Analytics Bar */}
-        <div className="grid grid-cols-4 gap-6 mb-10 shrink-0">
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 mb-6 shrink-0">
           <AccentStatCard label="Total BOM Registry" value={boms.length} sub="Configs" icon={<Layers className="text-slate-500" size={16}/>} accent="slate" />
           <AccentStatCard label="Configurable FG" value={new Set(boms.map(b => b.finished_good_id)).size} sub="Products" icon={<Package className="text-indigo-500" size={16}/>} accent="indigo" />
           <AccentStatCard label="Registry Density" value={boms.filter(b => b.finished_good_characteristic_class_code).length} sub="Classified" icon={<AlertCircle className="text-amber-500" size={16}/>} accent="amber" />
