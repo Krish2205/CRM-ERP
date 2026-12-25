@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import api from '@/shared/api/httpClient.js';
 import { RefreshCw, Shield, Users } from 'lucide-react';
 import { useAuth } from '@/features/auth/state/AuthProvider.jsx';
+import { FilterBar, inputCls, selectCls } from '@/shared/ui/layout/PageShell.jsx';
 import PasswordStrengthMeter from '@/features/auth/components/PasswordStrengthMeter.jsx';
 import { evaluatePasswordStrength } from '@/features/auth/utils/passwordPolicy.js';
 
@@ -384,12 +385,12 @@ export default function SecurityCenterPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-2">
+        <FilterBar>
           <input
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
             placeholder="Search by name or email"
-            className="md:col-span-2 px-3 py-2 border border-slate-300 rounded-lg text-sm"
+            className={`${inputCls} flex-1 min-w-48`}
           />
           <select
             value={roleFilter}
@@ -397,7 +398,7 @@ export default function SecurityCenterPage() {
               setPage(1);
               setRoleFilter(event.target.value);
             }}
-            className="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+            className={`${selectCls} w-full sm:w-44`}
           >
             <option value="">All roles</option>
             {roles.map((role) => (
@@ -410,7 +411,7 @@ export default function SecurityCenterPage() {
               setPage(1);
               setStatusFilter(event.target.value);
             }}
-            className="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+            className={`${selectCls} w-full sm:w-40`}
           >
             <option value="all">All status</option>
             <option value="active">Active</option>
@@ -422,13 +423,13 @@ export default function SecurityCenterPage() {
               setPage(1);
               setPasswordChangeFilter(event.target.value);
             }}
-            className="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+            className={`${selectCls} w-full sm:w-52`}
           >
             <option value="all">All security states</option>
             <option value="required">Password change required</option>
             <option value="not_required">Password change not required</option>
           </select>
-        </div>
+        </FilterBar>
 
         <div className="overflow-x-auto border border-slate-200 rounded-lg">
           <table className="min-w-full text-sm">
