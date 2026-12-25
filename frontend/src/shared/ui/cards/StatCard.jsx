@@ -1,5 +1,6 @@
 import { cloneElement, isValidElement } from 'react';
 import { TrendingDown, TrendingUp } from 'lucide-react';
+import AnimatedNumber from '@/shared/motion/AnimatedNumber.jsx';
 
 const TONE_ICON_CLASSES = {
   neutral: 'text-ink',
@@ -94,7 +95,7 @@ export default function StatCard({
         }`}
         title={displayValue !== null && displayValue !== undefined ? String(displayValue) : ''}
       >
-        {displayValue}
+        {Number.isInteger(value) ? <AnimatedNumber value={value} /> : displayValue}
       </p>
 
       {subValue && (

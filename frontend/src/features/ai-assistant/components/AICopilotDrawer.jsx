@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
+import { AnimatePresence, motion as Motion } from "framer-motion";
 import { Sparkles, X, Send, Trash2, Bot } from "lucide-react";
+import { drawer } from "@/shared/motion/motion.js";
 import { aiApi } from "../api/aiApi";
 
 const QUICK_PROMPTS = [
@@ -64,144 +66,166 @@ export default function AICopilotDrawer() {
       {/* Floating Trigger Button */}
       {!open && (
         <button
+          type="button"
           onClick={() => setOpen(true)}
           title="Open AI Copilot"
-          className="fixed bottom-6 right-6 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-slate-900 text-white shadow-lg hover:bg-slate-800 transition cursor-pointer"
+          aria-label="Open AI Copilot"
+          className="fixed bottom-4 right-4 z-(--z-fab) grid size-12 place-items-center rounded-full bg-ink text-accent shadow-float hover:bg-slate-800 active:scale-[0.98] cursor-pointer"
         >
-          <Sparkles size={18} className="text-indigo-400" />
-          <span className="text-xs font-semibold tracking-wide">AI Copilot</span>
+          <Sparkles size={20} />
         </button>
       )}
 
       {/* Slide-over Drawer */}
-      {open && (
-        <div className="fixed bottom-6 right-6 z-50 w-[380px] max-w-[calc(100vw-2rem)] h-[540px] max-h-[calc(100vh-4rem)] bg-white border border-slate-200 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-          {/* Header */}
-          <div className="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Bot size={18} className="text-indigo-400" />
-              <div>
-                <p className="text-sm font-semibold leading-tight">AI Copilot</p>
-                <p className="text-[10px] text-slate-400">CRM & Inventory Assistant</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <button
-                onClick={() =>
-                  setMessages([
-                    {
-                      role: "assistant",
-                      content: "Conversation cleared. How can I help?",
-                    },
-                  ])
-                }
-                title="Clear chat"
-                className="p-1.5 text-slate-400 hover:text-white rounded-lg"
-              >
-                <Trash2 size={15} />
-              </button>
-              <button
-                onClick={() => setOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-white rounded-lg"
-              >
-                <X size={16} />
-              </button>
-            </div>
-          </div>
-
-          {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50">
-            {briefing && (
-              <div className="bg-white border border-indigo-100 rounded-xl p-3 shadow-xs space-y-2">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-600">
-                  Today&apos;s Briefing
-                </p>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="bg-slate-50 rounded-lg px-2.5 py-1.5">
-                    <span className="text-slate-500">Leads:</span>{" "}
-                    <strong className="text-slate-900">{briefing.total_leads}</strong>
-                  </div>
-                  <div className="bg-slate-50 rounded-lg px-2.5 py-1.5">
-                    <span className="text-slate-500">Orders:</span>{" "}
-                    <strong className="text-slate-900">{briefing.total_sales_orders}</strong>
-                  </div>
-                  <div className="bg-slate-50 rounded-lg px-2.5 py-1.5">
-                    <span className="text-slate-500">Quotes:</span>{" "}
-                    <strong className="text-slate-900">{briefing.total_quotations}</strong>
-                  </div>
-                  <div className="bg-rose-50 rounded-lg px-2.5 py-1.5">
-                    <span className="text-rose-600">Low Stock:</span>{" "}
-                    <strong className="text-rose-700">{briefing.low_stock_count}</strong>
-                  </div>
+      <AnimatePresence>
+        {open && (
+          <Motion.div
+            variants={drawer('right')}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            role="dialog"
+            aria-label="AI Copilot"
+            className="fixed inset-y-0 right-0 z-(--z-drawer) w-full sm:w-[400px] bg-surface border-l border-line shadow-overlay flex flex-col overflow-hidden"
+          >
+            {/* Header */}
+            <div className="px-4 py-3 bg-ink text-white flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2">
+                <Bot size={18} className="text-accent" />
+                <div>
+                  <p className="text-body font-semibold leading-tight">AI Copilot</p>
+                  <p className="text-micro text-white/70">CRM & Inventory Assistant</p>
                 </div>
               </div>
-            )}
-            {messages.map((m, idx) => (
-              <div
-                key={idx}
-                className={`flex ${
-                  m.role === "user" ? "justify-end" : "justify-start"
-                }`}
-              >
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMessages([
+                      {
+                        role: "assistant",
+                        content: "Conversation cleared. How can I help?",
+                      },
+                    ])
+                  }
+                  title="Clear chat"
+                  aria-label="Clear chat"
+                  className="p-2 text-white/70 hover:text-white rounded-full cursor-pointer"
+                >
+                  <Trash2 size={15} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label="Close AI Copilot"
+                  className="p-2 text-white/70 hover:text-white rounded-full cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            </div>
+
+            {/* Messages */}
+            <div
+              role="log"
+              aria-live="polite"
+              className="flex-1 overflow-y-auto p-4 space-y-3 bg-canvas"
+            >
+              {briefing && (
+                <div className="bg-surface border border-line rounded-card p-3 space-y-2">
+                  <p className="text-micro font-medium uppercase tracking-wider text-ink-muted">
+                    Today&apos;s Briefing
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 text-label">
+                    <div className="bg-sunken rounded-control px-2.5 py-1.5">
+                      <span className="text-ink-muted">Leads:</span>{" "}
+                      <strong className="text-ink tabular-nums">{briefing.total_leads}</strong>
+                    </div>
+                    <div className="bg-sunken rounded-control px-2.5 py-1.5">
+                      <span className="text-ink-muted">Orders:</span>{" "}
+                      <strong className="text-ink tabular-nums">{briefing.total_sales_orders}</strong>
+                    </div>
+                    <div className="bg-sunken rounded-control px-2.5 py-1.5">
+                      <span className="text-ink-muted">Quotes:</span>{" "}
+                      <strong className="text-ink tabular-nums">{briefing.total_quotations}</strong>
+                    </div>
+                    <div className="bg-warning-soft rounded-control px-2.5 py-1.5">
+                      <span className="text-warning">Low Stock:</span>{" "}
+                      <strong className="text-warning tabular-nums">{briefing.low_stock_count}</strong>
+                    </div>
+                  </div>
+                </div>
+              )}
+              {messages.map((m, idx) => (
                 <div
-                  className={`max-w-[85%] rounded-xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-wrap ${
-                    m.role === "user"
-                      ? "bg-indigo-600 text-white"
-                      : "bg-white border border-slate-200 text-slate-700"
+                  key={idx}
+                  className={`flex ${
+                    m.role === "user" ? "justify-end" : "justify-start"
                   }`}
                 >
-                  {m.content}
+                  <div
+                    className={`max-w-[85%] rounded-card px-3.5 py-2.5 text-body leading-relaxed whitespace-pre-wrap ${
+                      m.role === "user"
+                        ? "bg-ink text-white"
+                        : "bg-sunken text-ink"
+                    }`}
+                  >
+                    {m.content}
+                  </div>
                 </div>
-              </div>
-            ))}
-            {loading && (
-              <div className="flex justify-start">
-                <div className="bg-white border border-slate-200 text-slate-400 rounded-xl px-3.5 py-2 text-xs">
-                  Thinking...
+              ))}
+              {loading && (
+                <div className="flex justify-start">
+                  <div className="bg-sunken text-ink-muted rounded-card px-3.5 py-2 text-body">
+                    Thinking...
+                  </div>
                 </div>
-              </div>
-            )}
-            <div ref={endRef} />
-          </div>
+              )}
+              <div ref={endRef} />
+            </div>
 
-          {/* Quick Prompts */}
-          <div className="px-3 py-2 border-t border-slate-100 bg-white flex flex-wrap gap-1.5">
-            {QUICK_PROMPTS.map((q) => (
-              <button
-                key={q}
-                onClick={() => sendMessage(q)}
-                className="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
-              >
-                {q}
-              </button>
-            ))}
-          </div>
+            {/* Quick Prompts */}
+            <div className="px-3 py-2 border-t border-line bg-surface flex flex-wrap gap-1.5 shrink-0">
+              {QUICK_PROMPTS.map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  onClick={() => sendMessage(q)}
+                  className="text-label px-2.5 py-1 rounded-full bg-sunken hover:bg-slate-200 text-ink-secondary cursor-pointer"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
 
-          {/* Input */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              sendMessage();
-            }}
-            className="p-3 border-t border-slate-200 bg-white flex items-center gap-2"
-          >
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about stock, orders, or CRM..."
-              className="flex-1 text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 outline-none focus:border-indigo-400"
-            />
-            <button
-              type="submit"
-              disabled={loading || !input.trim()}
-              className="p-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-40 transition"
+            {/* Input */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                sendMessage();
+              }}
+              className="p-3 border-t border-line bg-surface flex items-center gap-2 shrink-0"
             >
-              <Send size={15} />
-            </button>
-          </form>
-        </div>
-      )}
+              <input
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Ask about stock, orders, or CRM..."
+                aria-label="Message AI Copilot"
+                className="flex-1 h-9 bg-surface border border-control rounded-control px-3 text-body text-ink placeholder:text-ink-muted outline-none focus:border-accent-strong"
+              />
+              <button
+                type="submit"
+                disabled={loading || !input.trim()}
+                aria-label="Send message"
+                className="inline-flex size-9 items-center justify-center rounded-full bg-ink text-white hover:bg-slate-700 disabled:opacity-40 cursor-pointer"
+              >
+                <Send size={15} />
+              </button>
+            </form>
+          </Motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { motion as Motion } from 'framer-motion';
+import { spring } from '@/shared/motion/motion.js';
 import CharacteristicsManager from '@/features/admin/configuration/pages/CharacteristicsManagerPage.jsx';
 import CharacteristicClassManager from '@/features/admin/configuration/pages/CharacteristicClassManagerPage.jsx';
 import CompanyProfilesManagerPage from '@/features/admin/configuration/pages/CompanyProfilesManagerPage.jsx';
@@ -60,7 +62,9 @@ export default function ConfigurationMaster() {
                   <Icon size={16} />
                   {tab.label}
                   {selected && (
-                    <span
+                    <Motion.span
+                      layoutId="config-tab-indicator"
+                      transition={spring.snappy}
                       className="absolute inset-x-0 bottom-0 h-0.5 bg-accent"
                       aria-hidden="true"
                     />

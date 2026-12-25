@@ -1,3 +1,5 @@
+import AnimatedNumber from '@/shared/motion/AnimatedNumber.jsx';
+
 export default function HeroMetrics({ items = [], className = '' }) {
   const [primary, ...rest] = items;
 
@@ -24,7 +26,7 @@ export default function HeroMetrics({ items = [], className = '' }) {
             className="mt-2 truncate text-hero font-semibold tabular-nums tracking-tight text-white"
             title={primary.value !== undefined && primary.value !== null ? String(primary.value) : ''}
           >
-            {primary.value ?? '–'}
+            {Number.isInteger(primary.value) ? <AnimatedNumber value={primary.value} /> : (primary.value ?? '–')}
           </p>
           {primary.sub && (
             <p className="mt-2 text-label font-medium text-white/80">{primary.sub}</p>
@@ -55,7 +57,7 @@ export default function HeroMetrics({ items = [], className = '' }) {
                   className="shrink-0 text-section font-semibold tabular-nums text-white"
                   title={item.value !== undefined && item.value !== null ? String(item.value) : ''}
                 >
-                  {item.value ?? '–'}
+                  {Number.isInteger(item.value) ? <AnimatedNumber value={item.value} /> : (item.value ?? '–')}
                 </p>
               </ItemTag>
             );

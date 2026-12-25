@@ -1,4 +1,6 @@
 import React, { useEffect, useState, useMemo } from "react";
+import { motion as Motion } from "framer-motion";
+import { spring } from "@/shared/motion/motion.js";
 import {
   Package,
   AlertTriangle,
@@ -214,7 +216,12 @@ export default function InventoryPage() {
                 <TabIcon size={15} />
                 {tab.label}
                 {selected && (
-                  <span className="absolute inset-x-0 bottom-0 h-0.5 bg-accent" aria-hidden="true" />
+                  <Motion.span
+                    layoutId="inventory-tab-indicator"
+                    transition={spring.snappy}
+                    className="absolute inset-x-0 bottom-0 h-0.5 bg-accent"
+                    aria-hidden="true"
+                  />
                 )}
               </button>
             );
