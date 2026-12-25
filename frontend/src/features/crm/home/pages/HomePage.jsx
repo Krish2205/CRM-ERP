@@ -5,24 +5,23 @@ export default function Home() {
   const navigate = useNavigate();
 
   return (
-    <div className="page-shell">
-      <div className="max-w-3xl mx-auto py-10">
-        <div className="section-card p-8">
-          <div className="w-12 h-12 rounded-lg bg-indigo-600 text-white flex items-center justify-center mb-4">
-            <LayoutDashboard size={22} />
-          </div>
-          <h1 className="text-2xl font-semibold text-slate-900">Welcome to Enterprise CRM</h1>
-          <p className="text-slate-600 mt-2">
-            Use the left navigation to manage leads, campaigns, quotations, invoices, and manufacturing workflows.
-          </p>
-          <button
-            onClick={() => navigate("/")}
-            className="btn-primary mt-6 inline-flex items-center gap-2"
-          >
-            Open Dashboard
-            <ArrowRight size={15} />
-          </button>
+    <div className="h-full bg-canvas overflow-y-auto">
+      <div className="max-w-xl rounded-card border border-line bg-surface p-6">
+        <div className="grid size-12 place-items-center rounded-card bg-ink text-accent mb-4">
+          <LayoutDashboard size={22} />
         </div>
+        <h1 className="text-title font-semibold text-ink">Welcome to Enterprise CRM</h1>
+        <p className="mt-2 text-body text-ink-muted">
+          Use the left navigation to manage leads, campaigns, quotations, invoices, and manufacturing workflows.
+        </p>
+        <button
+          type="button"
+          onClick={() => navigate("/")}
+          className="mt-6 inline-flex h-9 pointer-coarse:h-11 items-center justify-center gap-2 rounded-full bg-ink px-4 text-body font-medium text-white hover:bg-slate-700 active:scale-[0.98] cursor-pointer"
+        >
+          Open Dashboard
+          <ArrowRight size={15} />
+        </button>
       </div>
     </div>
   );
