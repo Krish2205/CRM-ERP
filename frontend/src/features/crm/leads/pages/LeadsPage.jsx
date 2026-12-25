@@ -344,7 +344,7 @@ export default function LeadsPage() {
           placeholder="Search name, email, company…"
           value={search}
           onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
-          className={`${inputCls} w-56`}
+          className={`${inputCls} flex-1 min-w-48`}
         />
         <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }} className={selectCls}>
           <option value="All">All Statuses</option>
@@ -370,7 +370,7 @@ export default function LeadsPage() {
       <TableShell>
         <GridTableContainer className="border-0 rounded-none">
           <GridTableHeader>
-            <GridTableTh>Lead</GridTableTh>
+            <GridTableTh className="sticky left-0 z-(--z-sticky) bg-sunken">Lead</GridTableTh>
             <GridTableTh>Company</GridTableTh>
             <GridTableTh>Contact</GridTableTh>
             <GridTableTh>Source</GridTableTh>
@@ -396,9 +396,9 @@ export default function LeadsPage() {
                     setIsEditing(false);
                   }}
                 >
-                  <GridTableTd>
+                  <GridTableTd className="sticky left-0 bg-surface group-hover:bg-accent-soft/60">
                     <div className="flex items-center gap-2 truncate">
-                      <div className="w-5 h-5 rounded-full bg-violet-500 flex items-center justify-center text-white text-[9px] font-semibold shrink-0">
+                      <div className="w-5 h-5 rounded-full bg-ink flex items-center justify-center text-white text-[9px] font-semibold shrink-0">
                         {lead.name?.charAt(0).toUpperCase()}
                       </div>
                       <div className="min-w-0">

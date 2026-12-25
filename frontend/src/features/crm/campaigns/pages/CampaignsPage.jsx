@@ -339,7 +339,7 @@ export default function CampaignsPage() {
       <FilterBar>
         <input type="text" placeholder="Search campaigns, owners, types…" value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className={`${inputCls} w-56`} />
+          className={`${inputCls} flex-1 min-w-48`} />
         <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={selectCls}>
           <option value="All">All Statuses</option>
           <option value="Planned">Planned</option>
@@ -363,12 +363,12 @@ export default function CampaignsPage() {
       <TableShell>
         <GridTableContainer className="border-0 rounded-none">
           <GridTableHeader>
-            <GridTableTh>Campaign</GridTableTh>
+            <GridTableTh className="sticky left-0 z-(--z-sticky) bg-sunken">Campaign</GridTableTh>
             <GridTableTh>Owner</GridTableTh>
             <GridTableTh>Timeline</GridTableTh>
-            <GridTableTh>Budget</GridTableTh>
-            <GridTableTh>Revenue</GridTableTh>
-            <GridTableTh>ROI</GridTableTh>
+            <GridTableTh className="text-right">Budget</GridTableTh>
+            <GridTableTh className="text-right">Revenue</GridTableTh>
+            <GridTableTh className="text-right">ROI</GridTableTh>
             <GridTableTh>Status</GridTableTh>
             <GridTableTh className="text-right">Actions</GridTableTh>
           </GridTableHeader>
@@ -395,9 +395,9 @@ export default function CampaignsPage() {
                       openModal(campaign);
                     }}
                   >
-                    <GridTableTd>
+                    <GridTableTd className="sticky left-0 bg-surface group-hover:bg-accent-soft/60">
                       <div className="flex items-center gap-1.5 truncate">
-                        <span className="font-medium text-slate-800 truncate" title={campaign.name}>
+                        <span className="font-medium text-ink truncate" title={campaign.name}>
                           {campaign.name}
                         </span>
                         {campaign.type && (
@@ -425,45 +425,46 @@ export default function CampaignsPage() {
                         {formatDate(campaign.startDate)} – {formatDate(campaign.endDate)}
                       </span>
                     </GridTableTd>
-                    <GridTableTd>
-                      <div className="flex items-center justify-between gap-2">
+                    <GridTableTd className="text-right tabular-nums">
+                      <div className="flex flex-col items-end gap-0.5">
                         <div className="flex items-center gap-1">
                           {campaign.budgetedCost > 0 && (
                             <span
                               className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                                 budgetUtilization > 100
-                                  ? "bg-red-500"
+                                  ? "bg-danger"
                                   : budgetUtilization > 80
-                                  ? "bg-orange-500"
-                                  : "bg-emerald-500"
+                                  ? "bg-warning"
+                                  : "bg-success"
                               }`}
                               title={`Budget utilization: ${budgetUtilization.toFixed(1)}%`}
                             />
                           )}
-                          <span className="font-medium text-slate-800">
+                          <span className="font-medium text-ink">
                             {formatCurrency(campaign.budgetedCost)}
                           </span>
                         </div>
-                        <span className="text-[10px] text-slate-400">
+                        <span className="text-micro text-ink-muted">
                           {formatCurrency(campaign.actualCost)} spent
                         </span>
                       </div>
                     </GridTableTd>
-                    <GridTableTd>
-                      <span className="font-medium text-emerald-700">
+                    <GridTableTd className="text-right tabular-nums">
+                      <span className="font-medium text-success">
                         {formatCurrency(campaign.expectedRevenue)}
                       </span>
                     </GridTableTd>
-                    <GridTableTd>
-                      <div className={`flex items-center gap-0.5 font-semibold ${
-                        roi >= 0 ? "text-emerald-700" : "text-red-600"
+                    <GridTableTd className="text-right tabular-nums">
+                      <div className={`inline-flex items-center justify-end gap-1 font-semibold ${
+                        roi >= 0 ? "text-success" : "text-danger"
                       }`}>
-                        {roi >= 0 ? <TrendingUp size={11} /> : <TrendingDown size={11} />}
+                        {roi >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
                         <span>{roi.toFixed(1)}%</span>
                       </div>
                     </GridTableTd>
                     <GridTableTd>
-                      <span className={`inline-flex px-2 py-0.5 text-[10px] font-semibold rounded border ${getStatusColor(campaign.status)}`}>
+                      <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-label font-medium rounded-chip border ${getStatusColor(campaign.status)}`}>
+                        <span className="size-1.5 rounded-full bg-current shrink-0" aria-hidden="true" />
                         {campaign.status}
                       </span>
                     </GridTableTd>
@@ -471,27 +472,33 @@ export default function CampaignsPage() {
                       <div className="flex justify-end gap-1">
                         {campaign.is_active ? (
                           <button
+                            type="button"
                             onClick={(e) => { e.stopPropagation(); deleteCampaign(campaign.id); }}
-                            className="p-1 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
+                            className="p-1.5 text-ink-muted hover:text-danger hover:bg-danger-soft rounded-full transition-colors cursor-pointer"
                             title="Archive Campaign"
+                            aria-label="Archive Campaign"
                           >
-                            <Trash2 size={12} />
+                            <Trash2 size={14} />
                           </button>
                         ) : (
                           <>
                             <button
+                              type="button"
                               onClick={(e) => { e.stopPropagation(); restoreCampaign(campaign.id); }}
-                              className="p-1 text-slate-300 hover:text-emerald-600 hover:bg-emerald-50 rounded transition-colors"
+                              className="p-1.5 text-ink-muted hover:text-success hover:bg-success-soft rounded-full transition-colors cursor-pointer"
                               title="Restore Campaign"
+                              aria-label="Restore Campaign"
                             >
-                              <RotateCcw size={12} />
+                              <RotateCcw size={14} />
                             </button>
                             <button
+                              type="button"
                               onClick={(e) => { e.stopPropagation(); deleteCampaign(campaign.id, true); }}
-                              className="p-1 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
+                              className="p-1.5 text-ink-muted hover:text-danger hover:bg-danger-soft rounded-full transition-colors cursor-pointer"
                               title="Permanently Delete"
+                              aria-label="Permanently Delete Campaign"
                             >
-                              <Trash2 size={12} />
+                              <Trash2 size={14} />
                             </button>
                           </>
                         )}

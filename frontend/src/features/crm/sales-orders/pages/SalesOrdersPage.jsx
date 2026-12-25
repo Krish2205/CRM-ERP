@@ -177,7 +177,7 @@ export default function SalesOrdersPage() {
       <FilterBar>
         <input type="text" placeholder="Search SO #, PO #, lead, quote…" value={searchTerm}
           onChange={e => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-          className={`${inputCls} w-64`} />
+          className={`${inputCls} flex-1 min-w-48`} />
         <select value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setCurrentPage(1); }} className={selectCls}>
           <option value="All">All Statuses</option>
           <option value="Open">Open</option>
@@ -196,7 +196,7 @@ export default function SalesOrdersPage() {
       <TableShell>
         <GridTableContainer className="border-0 rounded-none">
           <GridTableHeader>
-            <GridTableTh>SO #</GridTableTh>
+            <GridTableTh className="sticky left-0 z-(--z-sticky) bg-sunken">SO #</GridTableTh>
             <GridTableTh>Lead / Customer</GridTableTh>
             <GridTableTh>Quote Ref</GridTableTh>
             <GridTableTh>PO Number</GridTableTh>
@@ -215,8 +215,8 @@ export default function SalesOrdersPage() {
               const lead = leads.find(l => l.id === so.leadId || l.name === so.leadName);
               return (
                 <GridTableTr key={so.id} onClick={() => openDetail(so)}>
-                  <GridTableTd>
-                    <button onClick={() => openDetail(so)} className="font-semibold text-indigo-600 hover:text-indigo-700 text-xs font-mono">
+                  <GridTableTd className="sticky left-0 bg-surface group-hover:bg-accent-soft/60">
+                    <button type="button" onClick={() => openDetail(so)} className="font-semibold text-ink hover:text-accent-strong text-body font-mono tabular-nums cursor-pointer">
                       {so.salesOrderNumber}
                     </button>
                   </GridTableTd>

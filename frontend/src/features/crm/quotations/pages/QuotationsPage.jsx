@@ -406,11 +406,12 @@ export default function QuotationsPage() {
         >
           <GridTableContainer className="border-0 rounded-none">
           <GridTableHeader>
-            <GridTableTh className="w-10">
+            <GridTableTh className="w-10 sticky left-0 z-(--z-sticky) bg-sunken">
               <input type="checkbox"
+                aria-label="Select all quotations"
                 checked={selectedQuotes.length === paginatedQuotes.length && paginatedQuotes.length > 0}
                 onChange={toggleSelectAll}
-                className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 transition-all cursor-pointer"
+                className="rounded border-control text-ink focus:ring-accent cursor-pointer"
               />
             </GridTableTh>
             <GridTableTh className="w-32">Quotation ID</GridTableTh>
@@ -437,14 +438,14 @@ export default function QuotationsPage() {
                   isActive={q.is_active}
                   onClick={() => q.is_active && openDetail(q.id)}
                 >
-                  <GridTableTd onClick={e => e.stopPropagation()}>
-                    <input type="checkbox" checked={selectedQuotes.includes(q.id)}
+                  <GridTableTd className="sticky left-0 bg-surface group-hover:bg-accent-soft/60" onClick={e => e.stopPropagation()}>
+                    <input type="checkbox" aria-label={`Select quotation ${q.quoteNumber}`} checked={selectedQuotes.includes(q.id)}
                       onChange={() => toggleSelectQuote(q.id)}
-                      className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 transition-all cursor-pointer"
+                      className="rounded border-control text-ink focus:ring-accent cursor-pointer"
                     />
                   </GridTableTd>
                   <GridTableTd>
-                    <span className="text-xs font-semibold text-indigo-600 font-mono tracking-tight">{q.quoteNumber}</span>
+                    <span className="text-body font-semibold text-ink font-mono tabular-nums tracking-tight">{q.quoteNumber}</span>
                   </GridTableTd>
                   <GridTableTd>
                     <span className="text-xs text-slate-700 truncate block max-w-[160px]" title={q.name || "Enterprise Proposal"}>
@@ -482,36 +483,44 @@ export default function QuotationsPage() {
                   <GridTableTd className="text-right" onClick={e => e.stopPropagation()}>
                     <div className="flex items-center justify-end gap-1">
                       <button
+                        type="button"
                         onClick={() => openDetail(q.id)}
                         disabled={!q.is_active}
-                        className="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded transition-colors disabled:opacity-30"
+                        className="size-7 flex items-center justify-center text-ink-muted hover:text-ink hover:bg-sunken rounded-full transition-colors disabled:opacity-30 cursor-pointer"
                         title="View Record"
+                        aria-label={`View quotation ${q.quoteNumber}`}
                       >
-                        <Pencil size={11} />
+                        <Pencil size={13} />
                       </button>
                       {q.is_active ? (
                         <button
+                          type="button"
                           onClick={() => deleteQuote(q.id, false)}
-                          className="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded transition-colors"
+                          className="size-7 flex items-center justify-center text-ink-muted hover:text-warning hover:bg-warning-soft rounded-full transition-colors cursor-pointer"
                           title="Archive Record"
+                          aria-label={`Archive quotation ${q.quoteNumber}`}
                         >
-                          <Archive size={11} />
+                          <Archive size={13} />
                         </button>
                       ) : (
                         <button
+                          type="button"
                           onClick={() => restoreQuote(q.id)}
-                          className="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded transition-colors"
+                          className="size-7 flex items-center justify-center text-ink-muted hover:text-success hover:bg-success-soft rounded-full transition-colors cursor-pointer"
                           title="Recover Record"
+                          aria-label={`Recover quotation ${q.quoteNumber}`}
                         >
-                          <RotateCcw size={11} />
+                          <RotateCcw size={13} />
                         </button>
                       )}
                       <button
+                        type="button"
                         onClick={() => deleteQuote(q.id, !q.is_active)}
-                        className="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
+                        className="size-7 flex items-center justify-center text-ink-muted hover:text-danger hover:bg-danger-soft rounded-full transition-colors cursor-pointer"
                         title={q.is_active ? "Direct Delete" : "Permanent Delete"}
+                        aria-label={q.is_active ? `Delete quotation ${q.quoteNumber}` : `Permanently delete quotation ${q.quoteNumber}`}
                       >
-                        <Trash2 size={11} />
+                        <Trash2 size={13} />
                       </button>
                     </div>
                   </GridTableTd>
