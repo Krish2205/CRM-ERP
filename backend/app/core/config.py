@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 43200
 
+    # AI assistant
+    AI_API_KEY: Optional[str] = None
+    AI_MODEL: str = "gemini-2.5-flash"
+
     # OIDC SSO
     OIDC_ENABLED: bool = False
     OIDC_ISSUER_URL: Optional[str] = None

@@ -1,6 +1,6 @@
 # UI & UX Architecture Documentation (`ui-style.md`)
 
-> **Scope**: Factual documentation of the current UI, layout, workflows, components, design system, and technical boundaries of the BOPP ERP / Manufacturing CRM application. Evaluation and improvement opportunities are isolated exclusively in **Section 10**.
+> **Scope**: Documentation of the current UI, layout, workflows, components, design system, and technical boundaries of the BOPP ERP / Manufacturing CRM application. **Section 10** records implementation notes that affect visual consistency.
 
 ---
 
@@ -159,23 +159,24 @@ flowchart TD
 
 ### Global Layout Shell
 - **Component**: `DashboardLayout` (`frontend/src/app/layouts/DashboardLayout.jsx`)
-- **Structure**: `flex h-screen bg-slate-50 overflow-hidden`
-  - **Left**: `Sidebar` (`w-64` expanded, `w-20` collapsed, `bg-slate-900 text-white min-h-screen border-r border-slate-800`).
-  - **Right**: `<main className="flex-1 overflow-hidden flex flex-col">` with inner `<div className="flex-1 p-4 md:p-6 flex flex-col min-h-0"><Outlet /></div>`.
+- **Structure**: `flex h-dvh flex-col md:flex-row bg-canvas overflow-hidden`.
+  - **Desktop navigation**: `Sidebar` is a light surface with a right hairline border; it is `w-64` expanded and `w-20` collapsed. Navigation is grouped into CRM, Manufacturing ERP, and Administration sections. Active items use an ink pill with an orange icon.
+  - **Mobile navigation**: `MobileTopBar` is shown below the `md` breakpoint. Its menu button opens `MobileNav`, a left slide-over with the same permission-filtered navigation and logout action.
+  - **Content**: the main area fills the remaining width and height, clips shell overflow, and gives route content `p-4 md:p-6`. `PageTransition` fades route content in.
 - **Persistence**: `Sidebar` persists across all protected routes inside `DashboardLayout`.
 
 ### Screen Layouts & Responsive Behavior
 - **CRM List Pages (`LeadsPage`, `CampaignsPage`, `QuotationsPage`, `SalesOrdersPage`, `InvoicesPage`)**:
-  - Uses `PageRoot` (`max-w-[1600px] mx-auto px-6 pt-6 pb-4 flex flex-col h-full min-h-0 gap-5`) -> `PageHeader` (stacks `flex-col sm:flex-row`) -> `KpiStrip` (`grid-cols-2 xl:grid-cols-4 gap-4`) -> `FilterBar` (`flex-wrap`) -> `TableShell` (independent scroll) -> `Pagination`.
+  - Uses `PageRoot` (centered, max width 1600px, responsive page padding, vertical flex layout) -> `PageHeader` (stacks on narrow screens) -> optional `KpiStrip` (2 columns, 4 at `xl`) -> wrapping `FilterBar` -> independently scrolling `TableShell` -> responsive `Pagination`.
 - **Dashboard (`DashboardPage`)**:
-  - Header + 4-column KPI strip + 3-column main grid (`col-span-2` left charts/tables, `col-span-1` right panels).
+  - Scrollable page with header/actions, an ink-and-ember `HeroMetrics` panel, and responsive chart, table, and summary cards. Main content uses one column until `lg`, then a 2:1 content/sidebar grid.
 - **Manufacturing (`MaterialMasterPage`, `InventoryPage`, `BOMManagementPage`, `BOMDetailsPage`)**:
   - Custom headers, `AccentStatCard` strips, filter bars, `EnterpriseGrid` tables, and full-screen/split-pane BOM tree views.
 - **Admin (`ConfigurationMasterPage`, `SecurityCenterPage`)**:
   - `ConfigurationMasterPage` has a sticky top header with 3-tab switcher (`Characteristics`, `Classes`, `Company Profile`).
   - `SecurityCenterPage` has user/role/permission management panels with search, filters, and pagination.
 - **Auth Pages (`LoginPage`, `SSOCallbackPage`, `FirstLoginPasswordChangePage`, `AccessDeniedPage`)**:
-  - Centered single-card layout on `bg-slate-100` (`min-h-screen flex items-center justify-center px-4`).
+  - Login uses a centered, narrow white card on a warm orange-to-neutral canvas gradient. Form controls and primary actions are full-width and touch-friendly. Other auth pages use their own focused layouts.
 
 ---
 
@@ -183,29 +184,26 @@ flowchart TD
 
 ### 5.1 Global Shell (`DashboardLayout` + `Sidebar`)
 ```text
-+------------------+-------------------------------------------------------+
-| BOPP ERP         | <main> (p-4 md:p-6, bg-slate-50, flex-1)              |
-| Manufacturing CRM|                                                       |
-| [Collapse <]     |   [ <Outlet /> — Active Page Content ]                |
-|------------------|                                                       |
-| Dashboard        |                                                       |
-| Campaigns        |                                                       |
-| Leads            |                                                       |
-| Quotations       |                                                       |
-| Sales Orders     |                                                       |
-| Invoices         |                                                       |
-| -- MFG ERP --    |                                                       |
-| Materials        |                                                       |
-| Inventory        |                                                       |
-| Bill of Materials|                                                       |
-| -- ADMIN --      |                                                       |
-| Dynamic Config   |                                                       |
-| Security         |                                                       |
-|------------------|                                                       |
-| [Logout]         |                                                       |
-+------------------+-------------------------------------------------------+
++------------------------+----------------------------------------------+
+| Light sidebar          | Canvas (p-4 / p-6)                           |
+| BOPP ERP               |                                              |
+| [Collapse]             |  [Active route content]                      |
+| CRM                    |  Header, cards, charts, tables or editor     |
+| Dashboard              |                                              |
+| Campaigns              |                                              |
+| Leads                  |                                              |
+| ...                    |                                              |
+| Manufacturing ERP      |                                              |
+| Materials / Inventory  |                                              |
+| Bill of Materials      |                                              |
+| Administration         |                                              |
+| Dynamic Config/Security|                                              |
+| [Logout]               |                                              |
++------------------------+----------------------------------------------+
+
+At < md: sticky BOPP ERP top bar; menu opens a left navigation drawer.
 ```
-*Files*: `frontend/src/app/layouts/DashboardLayout.jsx`, `frontend/src/app/layouts/Sidebar.jsx`
+*Files*: `DashboardLayout.jsx`, `Sidebar.jsx`, `MobileTopBar.jsx`, `MobileNav.jsx`
 
 ### 5.2 Auth Screens (`LoginPage`, `SSOCallbackPage`, `FirstLoginPasswordChangePage`, `AccessDeniedPage`)
 ```text
@@ -317,34 +315,30 @@ flowchart TD
 ## 7. Current Design System
 
 ### Colors & CSS Variables (`frontend/src/index.css`)
-- `--color-primary`: `#2563eb` (Blue 600) — note: `PageShell.jsx` and `Sidebar.jsx` predominantly use Tailwind `indigo-600` (`#4f46e5`) and `slate-900` (`#0f172a`).
-- `--color-primary-dark`: `#1d4ed8`
-- `--color-text`: `#0f172a`
-- `--color-muted`: `#64748b`
-- `--color-bg`: `#f8fafc`
-- `--color-surface`: `#ffffff`
-- **Pipeline Colors (`DashboardPage.jsx`)**: `New: #6366f1`, `Contacted: #8b5cf6`, `Qualified: #a78bfa`, `Negotiation: #f59e0b`, `Won: #10b981`, `Lost: #f43f5e`.
+- **Direction**: warm neutral canvas, near-black ink for text and primary actions, and ember orange for emphasis and focus. The light theme is the default; there is no dark-mode switch.
+- **Canvas and surfaces**: `--color-canvas: #f2f2f0`, `--color-surface: #ffffff`, `--color-sunken: #ececeb`, `--color-line: #e2e2e0`.
+- **Ink**: `--color-ink: #171719`, `--color-ink-secondary: #38383e`, `--color-ink-muted: #5f5f66`, `--color-control: #86868e`.
+- **Accent**: `--color-accent: #ff6a00`, `--color-accent-strong: #b84a00`, `--color-accent-soft: #fff1e6`. Primary actions use ink; orange marks focus, selected icon emphasis, and the dashboard hero.
+- **Status**: success `#047857`, warning `#805b00`, danger `#b4123c`, info `#2f5597`, each with a pale matching background token. Dashboard pipeline stages have separate tokens: new `#86868e`, contacted `#5f82c9`, qualified `#27272b`, negotiation `#d45800`, won `#0f8a5f`, lost `#c8102e`.
+- **Legacy utility mapping**: Tailwind `slate-*` utilities map to the warm neutral scale and `indigo-*` utilities map to ink neutrals. New shared UI should use semantic tokens (`bg-canvas`, `text-ink`, `border-line`, `bg-accent`) directly.
 
 ### Typography
-- `--font-sans` & `--font-display`: `Inter, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`
-- Headings: `text-xl` / `text-2xl` / `text-3xl`, `font-semibold` / `font-bold` / `font-extrabold`.
-- Body/Table: `text-sm` (`14px`) and `text-xs` (`12px`).
+- `@fontsource-variable/onest` supplies the `Onest Variable` font. Both `--font-sans` and `--font-display` use Onest first, followed by system sans-serif fallbacks.
+- Semantic type sizes: micro `11px`, label `12px`, body `14px`, section `16px`, title `22px`, KPI `26px`, display `28px`, hero `48px` (with the line heights defined in `@theme`).
+- Body and table copy are compact. Headings use the same sans family with tight/neutral tracking and mostly semibold weight.
 
 ### Spacing, Radius, Shadows & Breakpoints
-- **Border Radius**: `--radius-md: 8px` (`rounded-lg`), `rounded-md` (6px), `rounded-xl` (12px), `rounded-2xl` (16px).
-- **Shadows**: `--shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05)`, `--shadow-md: 0 8px 20px rgba(15, 23, 42, 0.08)`, plus Tailwind `shadow-lg`, `shadow-2xl`.
-- **Breakpoints**: Standard Tailwind v4 (`sm`, `md`, `lg`, `xl`).
-- **Icons**: `lucide-react` (`14px`–`22px`).
-- **Dark/Light Mode**: Light mode only (`bg-slate-50` / `bg-white`), with a dark `Sidebar` (`bg-slate-900`).
+- **Radius tokens**: chip `6px`, control `10px`, card `16px`, overlay `20px`; shared list actions are full pills.
+- **Shadows**: raised `0 1px 2px rgb(23 23 25 / 0.05)`, float `0 8px 24px rgb(23 23 25 / 0.10)`, overlay `0 24px 56px rgb(23 23 25 / 0.22)`.
+- **Breakpoints**: Tailwind `sm`, `md`, `lg`, `xl`; navigation switches at `md`, and major dashboard grids expand at `lg`.
+- **Controls**: shared list controls are 36px high and grow to 44px for coarse pointers; touch navigation and overlay close buttons use 44px targets.
+- **Icons**: Lucide React, typically 16–20px in controls and navigation.
+- **Surfaces**: white cards and tables sit on the warm neutral canvas with fine borders; the desktop sidebar is also a light surface.
 
 ### Animations & Transitions (`frontend/src/index.css`)
-- `button`: `transition-colors duration-150`
-- `Sidebar`: `transition-all duration-300` (collapse width)
-- `Drawer`: `transition-transform duration-300`
-- `Modal` backdrop: `transition-opacity duration-200`
-- `@keyframes shake` (`.animate-shake`, `0.4s ease-in-out`)
-- `@keyframes fadeIn` (`160ms ease-out` used in `ToastProvider.jsx`)
-- `DashboardSkeleton`: `animate-pulse`
+- Shared motion variants live in `frontend/src/shared/motion/motion.js`: route fade (`200ms`), modal scale/fade, drawer spring, and toast/tree transitions. Buttons transition color/background/border/opacity and use a short active press scale.
+- CSS includes staggered row entrance (`200ms`), shimmer, and the login error shake (`400ms`). Loading skeletons use pulse styling.
+- `prefers-reduced-motion: reduce` reduces animation and transition duration to `1ms`.
 
 ---
 
@@ -363,21 +357,20 @@ flowchart TD
 ## 9. Accessibility Features Present
 
 - `LoginPage.jsx`: `<label htmlFor="email">` and `<label htmlFor="password">` associated with inputs; `required` and `autoFocus` on email.
+- Login password visibility control has a state-dependent accessible label (`Show password` / `Hide password`).
 - `ToastProvider.jsx`: `role={toast.type === "error" ? "alert" : "status"}` on toast items; `aria-label="Dismiss notification"` on close button.
-- `Sidebar.jsx`: `title={collapsed ? item.label : ''}` on `NavLink` items; `onFocus={() => preloadRoute(item.to)}`.
-- `AICopilotDrawer.jsx`: `title="Open AI Copilot"` and `title="Clear chat"` on icon buttons.
-- `Modal.jsx` & `Drawer.jsx`: Lock `document.body.style.overflow = 'hidden'` when open.
+- `Sidebar.jsx`: collapsed links expose `title` and `aria-label`; route preloading is triggered on hover, focus, and touch.
+- `MobileTopBar.jsx` and `MobileNav.jsx`: menu button exposes expanded state; navigation drawer has dialog semantics and closes after route navigation.
+- `Modal.jsx`, `Drawer.jsx`, and `MobileNav.jsx`: dialog semantics, focus placement/trapping, Escape close, focus return, and body scroll lock are handled by `useOverlayA11y` and overlay components.
+- Global `:focus-visible` uses a visible ember outline; `.on-dark` switches it to the brighter accent.
+- `AICopilotDrawer.jsx`: icon-only open/clear controls have descriptive `title` attributes.
 
 ---
 
-## 10. UI Problems and Opportunities
+## 10. Current UI Notes
 
-| Screen/Component | File Path | Problem | Impact | Opportunity |
-| :--- | :--- | :--- | :--- | :--- |
-| Global Design System | `frontend/src/index.css` vs `PageShell.jsx` & `Sidebar.jsx` | `--color-primary` is `#2563eb` (blue-600) while `PageShell` and `Sidebar` use `indigo-600` (`#4f46e5`). | Inconsistent brand accent between `.btn-primary` and `PrimaryButton`. | Unify primary brand token to one color palette across CSS variables and Tailwind classes. |
-| `Sidebar` | `frontend/src/app/layouts/Sidebar.jsx` | No mobile drawer/hamburger toggle; fixed `w-20`/`w-64` sidebar stays visible on small screens. | Squeezes main content area on narrow/mobile viewports. | Add a responsive mobile drawer/sheet for `< md` viewports. |
-| `Modal` & `Drawer` | `frontend/src/shared/ui/overlay/Modal.jsx`, `Drawer.jsx` | Missing `Escape` key handler, focus trap, and `aria-modal="true"` / `role="dialog"`. | Keyboard and screen-reader users can tab behind open modals. | Add `role="dialog"`, `aria-modal="true"`, `Escape` close, and focus management. |
-| `LeadsPage`, `CampaignsPage`, `QuotationsPage` | `frontend/src/features/crm/*/pages/*.jsx` | Very large monolithic page files (1,000–3,000+ lines) with inline modal/table markup. | Hard to maintain visual consistency across modals and tables. | Extract modal forms and detail views into dedicated presentational components. |
-| `DashboardPage` | `frontend/src/features/crm/dashboard/pages/DashboardPage.jsx` | `DashboardSkeleton` uses `grid-cols-4` and `grid-cols-3` without responsive breakpoints. | Skeleton layout overflows or crushes on smaller screens. | Match skeleton grid classes (`grid-cols-2 xl:grid-cols-4`, `grid-cols-1 lg:grid-cols-3`) to the loaded layout. |
-| `InventoryPage` & `BOMManagementPage` | `frontend/src/features/manufacturing/inventory/pages/InventoryPage.jsx`, `BOMManagementPage.jsx` | Loading/empty/error states vary between spinner-only, plain text, and `EmptyTableRow`. | Inconsistent user feedback during async operations. | Standardize skeleton loaders, empty-state illustrations/actions, and inline error banners. |
-| `LoginPage` | `frontend/src/features/auth/pages/LoginPage.jsx` | Password visibility toggle button lacks an `aria-label`. | Screen readers announce an unlabeled button. | Add `aria-label={showPwd ? "Hide password" : "Show password"}`. |
+- The shell is responsive: desktop uses a collapsible light sidebar; narrow layouts use a top bar and modal navigation drawer.
+- CRM list pages share `PageShell` primitives. Manufacturing and administration pages retain feature-specific layouts, so table density and card arrangements can vary between areas.
+- The design tokens remap legacy `slate-*` and `indigo-*` utilities. Prefer semantic tokens for new components so ink, canvas, accent, and status roles remain explicit.
+- `index.css` still defines legacy `.btn-primary`, `.btn-secondary`, `.input-field`, `.card-premium`, and `.app-card` helpers. The current CRM list primitives define their own ink, pill-shaped actions in `PageShell.jsx`; check actual consumers before choosing a helper.
+- Dashboard uses an ember gradient hero panel; the rest of the application favors neutral surfaces, thin borders, restrained shadows, and colored status treatments.
