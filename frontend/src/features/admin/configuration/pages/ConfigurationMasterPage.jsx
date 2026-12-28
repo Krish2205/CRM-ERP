@@ -4,12 +4,14 @@ import { spring } from '@/shared/motion/motion.js';
 import CharacteristicsManager from '@/features/admin/configuration/pages/CharacteristicsManagerPage.jsx';
 import CharacteristicClassManager from '@/features/admin/configuration/pages/CharacteristicClassManagerPage.jsx';
 import CompanyProfilesManagerPage from '@/features/admin/configuration/pages/CompanyProfilesManagerPage.jsx';
-import { Settings, Layers, Building2 } from 'lucide-react';
+import { Settings, Layers, Building2, SlidersHorizontal } from 'lucide-react';
+import WorkspaceSettingsPage from '@/features/admin/configuration/pages/WorkspaceSettingsPage.jsx';
 
 const CONFIG_TABS = [
   { id: 'characteristics', label: 'Characteristics', icon: Settings },
   { id: 'classes', label: 'Classes', icon: Layers },
   { id: 'companies', label: 'Company Profile', icon: Building2 },
+  { id: 'workspace', label: 'Workspace', icon: SlidersHorizontal },
 ];
 
 export default function ConfigurationMaster() {
@@ -35,7 +37,7 @@ export default function ConfigurationMaster() {
               Dynamic Configuration Center
             </h1>
             <p className="text-body text-ink-muted mt-0.5">
-              Manage global characteristics and characteristic classes
+              Configure workspace defaults, shared terminology, and product characteristics
             </p>
           </div>
 
@@ -89,12 +91,16 @@ export default function ConfigurationMaster() {
           <div className="flex-1 min-h-0 flex flex-col">
             <CharacteristicClassManager />
           </div>
-        ) : (
+        ) : activeTab === 'companies' ? (
           <div
             className="flex-1 min-h-0 overflow-y-auto custom-scrollbar max-w-3xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6"
             style={{ scrollbarWidth: 'thin', scrollbarColor: '#e2e2e0 transparent' }}
           >
             <CompanyProfilesManagerPage />
+          </div>
+        ) : (
+          <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar max-w-4xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6">
+            <WorkspaceSettingsPage />
           </div>
         )}
       </div>
