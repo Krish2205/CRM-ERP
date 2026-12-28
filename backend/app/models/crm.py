@@ -37,6 +37,7 @@ class CRMLead(Base):
     lead_status = Column(String(50))
     lead_source = Column(String(50))
     campaign_id = Column(Integer, ForeignKey("campaigns.id"), nullable=True)
+    workflow_pipeline_id = Column(Integer, ForeignKey("crm_workflow_pipelines.id", ondelete="SET NULL"), nullable=True, index=True)
     type = Column(String(50))
     assigned_to = Column(String(100))
     description = Column(Text)
@@ -212,12 +213,41 @@ class CRMSalesOrderItem(Base):
 class CRMLeadFollowUp(Base):
     __tablename__ = "lead_follow_ups"
     id = Column(Integer, primary_key=True)
-    lead_id = Column(Integer, ForeignKey("leads.id", ondelete="CASCADE"), nullable=False)
+    lead_id = Column(Integer, ForeignKey("leads.id", ondelete="CASCADE"), nullable=True)
     activity_type = Column(String(50), nullable=False)
     follow_up_date = Column(DateTime, default=datetime.datetime.utcnow)
     notes = Column(Text)
     next_follow_up_date = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    entity_type = Column(String(50), nullable=False, default="lead", index=True)
+    record_id = Column(String(100), nullable=True, index=True)
+    assigned_to = Column(String(100), nullable=True)
+    is_completed = Column(Boolean, nullable=False, default=False)
 
     lead = relationship("CRMLead", back_populates="follow_ups")
+
+
+class CRMWorkflowPipeline(Base):
+    __tablename__ = "crm_workflow_pipelines"
+    id = Column(Integer, primary_key=True)
+    name = Column(String(120), nullable=False)
+    entity_type = Column(String(50), nullable=False, default="lead", index=True)
+    stages = Column(Text, nullable=False, default="[]")
+    is_default = Column(Boolean, nullable=False, default=False)
+    is_active = Column(Boolean, nullable=False, default=True)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+
+
+class CRMWorkflowRule(Base):
+    __tablename__ = "crm_workflow_rules"
+    id = Column(Integer, primary_key=True)
+    pipeline_id = Column(Integer, ForeignKey("crm_workflow_pipelines.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(120), nullable=False)
+    from_stage = Column(String(120), nullable=True)
+    to_stage = Column(String(120), nullable=False)
+    action_type = Column(String(40), nullable=False, default="create_activity")
+    action_config = Column(Text, nullable=False, default="{}")
+    is_active = Column(Boolean, nullable=False, default=True)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
 

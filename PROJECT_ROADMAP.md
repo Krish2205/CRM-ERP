@@ -16,24 +16,10 @@ Each numbered step is intended to be implemented and committed independently. Ke
 | 4 | Custom fields in lead create and edit workflows | `feat(leads): integrate custom fields into create and edit workflows` |
 | 5 | Custom fields in quotation create and edit workflows | `feat(quotations): integrate custom fields into create and edit workflows` |
 | 6 | Custom fields in campaigns, sales orders, and invoices | `feat(crm): add custom fields to remaining core records` |
+| 7 | Configurable CRM options and editable starter configurations | `feat(config): add workspace options and editable templates` |
+| 8 | Lead pipelines, guarded transitions, stage-triggered activities, and shared timelines | `feat(workflows): add configurable pipelines and activities` |
 
 ## Remaining steps
-
-### Step 7 — Configure workspace options and starter templates
-
-Move lead sources, activity types, and similar fixed option lists into workspace-managed settings. Offer optional starter configurations for common business patterns, such as professional services, manufacturing, distribution, and subscription sales. Templates seed editable workspace configuration and support a blank setup. Prevent removal of options still referenced by records, or provide an explicit migration path.
-
-**Done when:** admins can manage options without code changes, existing records remain readable, and new workspaces can preview and edit a starter setup before applying it.
-
-**Commit:** `feat(config): add workspace options and editable templates`
-
-### Step 8 — Add configurable workflows and shared activities
-
-Support multiple pipelines with configurable stages, order, required fields, and permitted transitions. Add lightweight automation rules triggered by record creation, field changes, or stage transitions, with loop protection and a clear activity log. Provide a shared timeline for notes, calls, meetings, emails, tasks, and status changes, including assignment, due dates, and reminders.
-
-**Done when:** a workspace can configure a pipeline and basic rules, the API enforces them, and users can manage assigned activities from records in one consistent timeline.
-
-**Commit:** `feat(workflows): add configurable pipelines and activities`
 
 ### Step 9 — Improve navigation, record views, and analytics
 

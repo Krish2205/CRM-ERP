@@ -4,6 +4,7 @@ import SimpleStatCard from "@/shared/ui/cards/SimpleStatCard.jsx";
 import { PageRoot, PageHeader, KpiStrip, FilterBar, TableShell, Pagination, EmptyTableRow, PrimaryButton, SecondaryButton, inputCls, selectCls } from "@/shared/ui/layout/PageShell.jsx";
 import api from "@/shared/api/httpClient.js";
 import CustomFieldsEditor from "@/shared/ui/forms/CustomFieldsEditor.jsx";
+import RecordActivityTimeline from "@/shared/ui/forms/RecordActivityTimeline.jsx";
 import { confirmAction, showError } from "@/shared/lib/errors.js";
 import { GridTableContainer, GridTableHeader, GridTableTh, GridTableTbody, GridTableTr, GridTableTd } from "@/shared/design/EnterpriseGrid.jsx";
 import {
@@ -65,6 +66,7 @@ export default function LeadsPage() {
     companyAddress: "",
     pincode: "",
     leadSource: "",
+    pipelineId: "",
     campaignId: "",
     leadStatus: "New",
     assignedTo: "",
@@ -74,6 +76,7 @@ export default function LeadsPage() {
   const [leadSources, setLeadSources] = useState([]);
   const [stages, setStages] = useState([]);
   const [activityTypes, setActivityTypes] = useState([]);
+  const [pipelines, setPipelines] = useState([]);
   const [teamMembers, setTeamMembers] = useState([]);
 
   useEffect(() => {
@@ -126,18 +129,24 @@ export default function LeadsPage() {
 
     (async () => {
       try {
-        const [leadsRes, campaignsRes, picklistsRes] = await Promise.all([
+        const [leadsRes, campaignsRes, picklistsRes, workflowsRes] = await Promise.all([
           api.get(API_URL, { signal: controller.signal }),
           api.get("/api/campaigns", { signal: controller.signal }),
-          api.get("/config/crm-picklists", { signal: controller.signal })
+          api.get("/config/crm-picklists", { signal: controller.signal }),
+          api.get("/api/v1/workflows/pipelines", { params: { entity_type: "lead" }, signal: controller.signal }),
         ]);
         if (active) {
           setLeads(leadsRes.data || []);
           setCampaigns(campaignsRes.data || []);
           const values = (items) => (items || []).filter(item => item.is_active !== false).map(item => item.value);
           const unique = (items) => [...new Set(items.filter(Boolean))];
+          const workflowPipelines = workflowsRes.data || [];
+          setPipelines(workflowPipelines);
+          const defaultPipeline = workflowPipelines.find((pipeline) => pipeline.is_default) || workflowPipelines[0];
+          const defaultStages = (defaultPipeline?.stages || []).map((stage) => stage.name);
+          setStages(unique([...(defaultStages.length ? defaultStages : values(picklistsRes.data?.leadStages)), ...(leadsRes.data || []).map(lead => lead.leadStatus)]));
+          if (defaultPipeline) setNewLead((current) => current.pipelineId ? current : ({ ...current, pipelineId: String(defaultPipeline.id), leadStatus: defaultStages[0] || current.leadStatus }));
           setLeadSources(unique([...values(picklistsRes.data?.leadSources), ...(leadsRes.data || []).map(lead => lead.leadSource)]));
-          setStages(unique([...values(picklistsRes.data?.leadStages), ...(leadsRes.data || []).map(lead => lead.leadStatus)]));
           setActivityTypes(values(picklistsRes.data?.activityTypes));
           setTeamMembers(unique([...values(picklistsRes.data?.campaignOwners), ...(leadsRes.data || []).map(lead => lead.assignedTo)]));
         }
@@ -269,7 +278,7 @@ export default function LeadsPage() {
     }
 
     try {
-      await api.post(API_URL, { ...newLead, customFields: newLeadCustomFields });
+      await api.post(API_URL, { ...newLead, pipelineId: newLead.pipelineId || String((pipelines.find((pipeline) => pipeline.is_default) || pipelines[0])?.id || ""), customFields: newLeadCustomFields });
       fetchLeads();
       setShowAddModal(false);
       setErrors({});
@@ -283,8 +292,9 @@ export default function LeadsPage() {
         companyAddress: "",
         pincode: "",
         leadSource: "",
+        pipelineId: String((pipelines.find((pipeline) => pipeline.is_default) || pipelines[0])?.id || ""),
         campaignId: "",
-        leadStatus: "New",
+        leadStatus: (pipelines.find((pipeline) => pipeline.is_default) || pipelines[0])?.stages?.[0]?.name || "New",
         assignedTo: "",
         description: "",
       });
@@ -520,6 +530,7 @@ export default function LeadsPage() {
           leadSources={leadSources}
           stages={stages}
           teamMembers={teamMembers}
+          pipelines={pipelines}
         />
       )}
 
@@ -544,6 +555,7 @@ export default function LeadsPage() {
           leadSources={leadSources}
           stages={stages}
           teamMembers={teamMembers}
+          pipelines={pipelines}
           activityTypes={activityTypes}
           campaigns={campaigns}
           getStatusColor={getStatusColor}
@@ -569,7 +581,10 @@ function AddLeadModal({
   leadSources,
   stages,
   teamMembers,
+  pipelines,
 }) {
+  const selectedPipeline = pipelines.find((pipeline) => String(pipeline.id) === String(newLead.pipelineId));
+  const pipelineStages = (selectedPipeline?.stages || []).map((stage) => stage.name);
   return (
     <Modal
       isOpen={true}
@@ -594,6 +609,16 @@ function AddLeadModal({
               <textarea rows={2} value={newLead.companyAddress || ""} onChange={(e) => setNewLead({ ...newLead, companyAddress: e.target.value })} className="w-full border border-slate-200 rounded-lg px-5 py-4 text-sm transition-all outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-slate-50/30" />
             </div>
             <SelectField label="Lead Source" field="leadSource" value={newLead.leadSource} onChange={(f, v) => setNewLead({ ...newLead, [f]: v })} options={leadSources} error={errors.leadSource} required />
+            <SelectField
+              label="Pipeline"
+              field="pipelineId"
+              value={newLead.pipelineId}
+              options={pipelines.map((pipeline) => ({ value: String(pipeline.id), label: pipeline.name }))}
+              onChange={(field, value) => {
+                const pipeline = pipelines.find((item) => String(item.id) === String(value));
+                setNewLead({ ...newLead, [field]: value, leadStatus: pipeline?.stages?.[0]?.name || "" });
+              }}
+            />
             <div className="space-y-2">
               <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider">
                 Campaign
@@ -611,7 +636,7 @@ function AddLeadModal({
                 ))}
               </select>
             </div>
-            <SelectField label="Lead Status" field="leadStatus" value={newLead.leadStatus} onChange={(f, v) => setNewLead({ ...newLead, [f]: v })} options={stages} error={errors.leadStatus} required />
+            <SelectField label="Lead Status" field="leadStatus" value={newLead.leadStatus} onChange={(f, v) => setNewLead({ ...newLead, [f]: v })} options={pipelineStages.length ? pipelineStages : stages} error={errors.leadStatus} required />
             <SelectField label="Assigned To" field="assignedTo" value={newLead.assignedTo} onChange={(f, v) => setNewLead({ ...newLead, [f]: v })} options={teamMembers} error={errors.assignedTo} required />
             <div className="md:col-span-2">
               <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Description / Notes</label>
@@ -622,7 +647,7 @@ function AddLeadModal({
           
           <div className="pt-8 border-t border-slate-100 flex justify-end gap-3 mt-8">
             <button type="button" onClick={() => setShowAddModal(false)} className="px-6 h-12 border border-slate-200 rounded-lg text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:bg-slate-50 transition-all">Cancel</button>
-            <button type="submit" className="px-8 h-12 bg-indigo-600 text-white rounded-lg text-[10px] font-black uppercase tracking-[0.2em] shadow-lg shadow-indigo-100 hover:bg-indigo-700 transition-all">Create Lead</button>
+            <button type="submit" disabled={!pipelines.length} className="px-8 h-12 bg-indigo-600 text-white rounded-lg text-[10px] font-black uppercase tracking-[0.2em] shadow-lg shadow-indigo-100 hover:bg-indigo-700 disabled:opacity-50 transition-all">{pipelines.length ? "Create Lead" : "Loading pipeline…"}</button>
           </div>
         </form>
       </div>
@@ -650,10 +675,13 @@ function LeadDetailModal({
   stages,
   teamMembers,
   activityTypes,
+  pipelines,
   campaigns,
   getStatusColor,
   getStatusIcon,
 }) {
+  const selectedPipeline = pipelines.find((pipeline) => String(pipeline.id) === String(editLead?.pipelineId));
+  const pipelineStages = (selectedPipeline?.stages || []).map((stage) => stage.name);
   const [followUps, setFollowUps] = useState([]);
   const [activeTab, setActiveTab] = useState("overview");
   const [loading, setLoading] = useState(false);
@@ -793,7 +821,17 @@ function LeadDetailModal({
                     ))}
                   </select>
                 </div>
-                <SelectField label="Status" field="leadStatus" value={editLead.leadStatus} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} options={stages} error={errors.leadStatus} required />
+                <SelectField
+                  label="Pipeline"
+                  field="pipelineId"
+                  value={editLead.pipelineId}
+                  options={pipelines.map((pipeline) => ({ value: String(pipeline.id), label: pipeline.name }))}
+                  onChange={(field, value) => {
+                    const pipeline = pipelines.find((item) => String(item.id) === String(value));
+                    setEditLead({ ...editLead, [field]: value, leadStatus: pipeline?.stages?.[0]?.name || "" });
+                  }}
+                />
+                <SelectField label="Status" field="leadStatus" value={editLead.leadStatus} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} options={pipelineStages.length ? pipelineStages : stages} error={errors.leadStatus} required />
                 <SelectField label="Custodian" field="assignedTo" value={editLead.assignedTo} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} options={teamMembers} error={errors.assignedTo} required />
                 <div className="md:col-span-2">
                   <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Qualitative Assessment</label>
@@ -804,7 +842,7 @@ function LeadDetailModal({
               
               <div className="pt-8 border-t border-slate-100 flex justify-end gap-3 mt-8">
                 <button type="button" onClick={() => { setIsEditing(false); setEditLead({ ...selectedLead }); setCustomFields(savedCustomFields || {}); }} className="px-6 h-12 border border-slate-200 rounded-lg text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:bg-slate-50 transition-all">Discard Changes</button>
-                <button type="submit" disabled={customFieldsLoading || customFieldsError} className="px-8 h-12 bg-indigo-600 text-white rounded-lg text-[10px] font-black uppercase tracking-[0.2em] shadow-lg shadow-indigo-100 hover:bg-indigo-700 disabled:opacity-50 transition-all">{customFieldsLoading ? 'Loading fields…' : customFieldsError ? 'Fields unavailable' : 'Commit'}</button>
+                <button type="submit" disabled={customFieldsLoading || customFieldsError || !pipelines.length} className="px-8 h-12 bg-indigo-600 text-white rounded-lg text-[10px] font-black uppercase tracking-[0.2em] shadow-lg shadow-indigo-100 hover:bg-indigo-700 disabled:opacity-50 transition-all">{customFieldsLoading ? 'Loading fields…' : customFieldsError ? 'Fields unavailable' : !pipelines.length ? 'Loading pipeline…' : 'Commit'}</button>
               </div>
             </form>
           </div>
@@ -836,11 +874,6 @@ function LeadDetailModal({
                     }`}
                   >
                     Follow-up Log & Activities
-                    {followUps.length > 0 && (
-                      <span className="bg-slate-100 text-slate-600 rounded-full px-1.5 py-0.25 text-[10px] font-bold">
-                        {followUps.length}
-                      </span>
-                    )}
                   </button>
                 </div>
 
@@ -918,6 +951,8 @@ function LeadDetailModal({
                   </div>
                 ) : (
                   <div className="space-y-6">
+                    <RecordActivityTimeline entityType="lead" recordId={selectedLead.id} />
+                    <div className="hidden" aria-hidden="true">
                     {/* Follow-up Section */}
                     <div className="bg-white border border-slate-200/80 rounded-xl p-6 shadow-sm space-y-6">
                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
@@ -1042,6 +1077,7 @@ function LeadDetailModal({
                           </div>
                         )}
                       </div>
+                    </div>
                     </div>
                   </div>
                 )}
@@ -1197,8 +1233,8 @@ function SelectField({ label, field, value, onChange, options, error, required }
       >
         <option value="">Select {label}</option>
         {options.map((opt) => (
-          <option key={opt} value={opt}>
-            {opt}
+          <option key={typeof opt === "object" ? opt.value : opt} value={typeof opt === "object" ? opt.value : opt}>
+            {typeof opt === "object" ? opt.label : opt}
           </option>
         ))}
       </select>

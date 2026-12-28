@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from "react";
 import Modal from "@/shared/ui/overlay/Modal.jsx";
 import CustomFieldsEditor from "@/shared/ui/forms/CustomFieldsEditor.jsx";
+import RecordActivityTimeline from "@/shared/ui/forms/RecordActivityTimeline.jsx";
 import api from "@/shared/api/httpClient.js";
 import { formatCurrency as formatCurrencyValue, formatDate as formatDateValue } from "@/shared/lib/formatters.js";
 import { confirmAction, showError, showMessage } from "@/shared/lib/errors.js";
@@ -686,6 +687,7 @@ function CampaignModal({
           </div>
         ) : (
           <div className="p-6 max-w-6xl mx-auto">
+            <RecordActivityTimeline entityType="campaign" recordId={selectedCampaign.id} />
             <div className="flex flex-col lg:flex-row gap-6 items-stretch">
               <CustomFieldsEditor entityType="campaign" values={customFields} readOnly />
               {/* Main Content Column (Left) */}

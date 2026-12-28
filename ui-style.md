@@ -327,6 +327,7 @@ At < md: sticky BOPP ERP top bar; menu opens a left navigation drawer.
 - **Workspace defaults**: Currency and locale preferences drive shared currency, number, and date formatters. Workspace terminology keys can override CRM list headings; supported CRM heading keys include `leads`, `campaigns`, `quotations`, `salesOrders`, and `invoices`.
 - **Custom fields**: Definitions are scoped to a configurable record type and support text, number, date, boolean, single-choice, and multiple-choice values. Leads, quotations, and campaigns support custom fields in their create/edit flows. Sales orders and invoices expose saved custom fields in their detail views with inline editing. The shared editor handles input and read-only rendering.
 - **CRM options**: Campaign owners and types, lead sources and stages, and activity types are managed in the CRM Fields configuration screen. Starter configurations add suggested options without replacing current values; each option can be renamed, reordered, deactivated, or deleted when no records use it.
+- **CRM workflows**: Lead pipelines support configurable stages, order, required fields, and allowed transitions. Stage rules can create assigned activities with reminders. Lead, campaign, quotation, sales order, and invoice detail views use a shared activity timeline.
 
 ### Typography
 - `@fontsource-variable/onest` supplies the `Onest Variable` font. Both `--font-sans` and `--font-display` use Onest first, followed by system sans-serif fallbacks.

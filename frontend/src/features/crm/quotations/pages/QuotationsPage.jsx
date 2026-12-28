@@ -18,6 +18,7 @@ import {
 
 import Modal from "@/shared/ui/overlay/Modal.jsx";
 import CustomFieldsEditor from "@/shared/ui/forms/CustomFieldsEditor.jsx";
+import RecordActivityTimeline from "@/shared/ui/forms/RecordActivityTimeline.jsx";
 
 const API = "/api";
 
@@ -1308,6 +1309,7 @@ function DetailModal({
                         </div>
                       </div>
                       <CustomFieldsEditor entityType="quotation" values={customFields} onChange={setCustomFields} />
+                      <RecordActivityTimeline entityType="quotation" recordId={quote.id} />
                     </>
                   )}
 

@@ -86,7 +86,7 @@ CRM_PICKLISTS = {
         "name": "CRM Activity Type",
         "description": "Selectable CRM record activity types",
         "sequence": 904,
-        "default_values": ["Call", "Email", "Meeting", "Other"],
+        "default_values": ["Call", "Email", "Meeting", "Task", "Other"],
     },
 }
 

@@ -7,6 +7,7 @@ import { showError, showMessage, confirmAction } from "@/shared/lib/errors.js";
 import { downloadPdf } from "@/shared/lib/downloads.js";
 import Modal from "@/shared/ui/overlay/Modal.jsx";
 import CustomFieldsRecordPanel from "@/shared/ui/forms/CustomFieldsRecordPanel.jsx";
+import RecordActivityTimeline from "@/shared/ui/forms/RecordActivityTimeline.jsx";
 import { PageRoot, PageHeader, KpiStrip, FilterBar, TableShell, Pagination, EmptyTableRow, inputCls, selectCls } from "@/shared/ui/layout/PageShell.jsx";
 import SimpleStatCard from "@/shared/ui/cards/SimpleStatCard.jsx";
 import { GridTableContainer, GridTableHeader, GridTableTh, GridTableTbody, GridTableTr, GridTableTd } from "@/shared/design/EnterpriseGrid.jsx";
@@ -755,6 +756,7 @@ function SalesOrderModal({ order, companyProfile, onClose, onUpdateStatus, onCon
                   </table>
                 </div>
                 <CustomFieldsRecordPanel entityType="sales_order" recordId={order.id} />
+                <RecordActivityTimeline entityType="sales_order" recordId={order.id} />
               </div>
             ) : (
               /* SAP Preview Tab */

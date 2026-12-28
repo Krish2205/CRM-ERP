@@ -50,6 +50,7 @@ from app.db import model_registry  # noqa: F401
 from app.db.base import Base as ERPBase
 from app.api.v1.endpoints.api import api_router
 from app.services.custom_field_service import replace_custom_field_values
+from app.api.v1.endpoints.workflows import enforce_lead_stage_transition, get_pipeline_by_id
 from app.models import (
     Material, BOMHeader, User as ERPUser, BOMSimple,
     CRMUser, CRMCampaign, CRMLead, CRMCompanyProfile, CRMQuotation, CRMQuotationItem, CRMQuotationVersion, CRMInvoice, CRMLeadFollowUp,
@@ -1072,6 +1073,7 @@ def get_leads(db: Session = Depends(get_crm_db)):
         "companyAddress": l.company_address, "pincode": l.pincode,
         "email": l.email, "phone": l.phone, "leadStatus": l.lead_status,
         "leadSource": l.lead_source, "campaignId": l.campaign_id,
+        "pipelineId": l.workflow_pipeline_id,
         "campaignName": (db.query(CRMCampaign).get(l.campaign_id).name if l.campaign_id else None),
         "type": l.type, "assignedTo": l.assigned_to,
         "description": l.description, "createdAt": l.created_at.isoformat(),
@@ -1088,16 +1090,24 @@ def add_lead(data: dict = Body(...), db: Session = Depends(get_crm_db)):
         except Exception:
             campaign_id = None
 
+    pipeline_id = data.get("pipelineId")
+    try:
+        pipeline_id = int(pipeline_id) if pipeline_id not in (None, "") else None
+    except (TypeError, ValueError) as error:
+        raise HTTPException(422, "Invalid pipeline ID") from error
+    pipeline = get_pipeline_by_id(db, pipeline_id, "lead")
     l = CRMLead(
         name=data["name"], job_title=data.get("jobTitle"), company=data.get("company"),
         company_address=data.get("companyAddress"), pincode=data.get("pincode"),
         email=data.get("email"), phone=data.get("phone"), lead_status=data.get("leadStatus", "New"),
         lead_source=data.get("leadSource"), campaign_id=campaign_id,
+        workflow_pipeline_id=pipeline.id if pipeline else None,
         type=data.get("type"), assigned_to=data.get("assignedTo"),
         description=data.get("description")
     )
     db.add(l)
     db.flush()
+    enforce_lead_stage_transition(db, l, None)
     replace_custom_field_values(db, "lead", str(l.id), data.get("customFields", {}))
     db.commit()
     return {"message": "Lead added", "id": l.id}
@@ -1106,6 +1116,8 @@ def add_lead(data: dict = Body(...), db: Session = Depends(get_crm_db)):
 def update_lead(id: int, data: dict = Body(...), db: Session = Depends(get_crm_db)):
     l = db.query(CRMLead).get(id)
     if not l: raise HTTPException(404, "Lead not found")
+    previous_stage = l.lead_status
+    previous_pipeline_id = l.workflow_pipeline_id
     for k, v in data.items():
         key = k
         if k == "jobTitle": key = "job_title"
@@ -1120,9 +1132,19 @@ def update_lead(id: int, data: dict = Body(...), db: Session = Depends(get_crm_d
                     v = int(v)
                 except Exception:
                     v = None
+        elif k == "pipelineId":
+            key = "workflow_pipeline_id"
+            if v in (None, ""):
+                v = None
+            else:
+                try:
+                    v = int(v)
+                except (TypeError, ValueError) as error:
+                    raise HTTPException(422, "Invalid pipeline ID") from error
         elif k == "assignedTo": key = "assigned_to"
         elif k == "companyAddress": key = "company_address"
         if hasattr(l, key): setattr(l, key, v)
+    enforce_lead_stage_transition(db, l, None if l.workflow_pipeline_id != previous_pipeline_id else previous_stage)
     if "customFields" in data:
         replace_custom_field_values(db, "lead", str(l.id), data.get("customFields") or {})
     db.commit()
@@ -1190,6 +1212,8 @@ def add_lead_followup(id: int, data: dict = Body(...), db: Session = Depends(get
 
     f = CRMLeadFollowUp(
         lead_id=id,
+        entity_type="lead",
+        record_id=str(id),
         activity_type=data.get("activityType", "Call"),
         follow_up_date=fu_date,
         notes=data.get("notes"),
@@ -1210,22 +1234,44 @@ def delete_lead_followup(followup_id: int, db: Session = Depends(get_crm_db)):
 
 @app.get("/api/tasks/upcoming")
 def get_upcoming_tasks(db: Session = Depends(get_crm_db)):
-    """Fetch all follow-ups that have a next_follow_up_date, ordered by that date."""
-    follow_ups = db.query(CRMLeadFollowUp).join(CRMLead).filter(
+    """Fetch all incomplete record activities with reminders."""
+    follow_ups = db.query(CRMLeadFollowUp).filter(
         CRMLeadFollowUp.next_follow_up_date.isnot(None),
-        CRMLead.is_active == True
+        CRMLeadFollowUp.is_completed.is_(False),
     ).order_by(CRMLeadFollowUp.next_follow_up_date.asc()).all()
-    
-    return [{
-        "id": f.id,
-        "leadId": f.lead_id,
-        "leadName": f.lead.name if f.lead else "Unknown",
-        "leadCompany": f.lead.company if f.lead else "",
-        "activityType": f.activity_type,
-        "notes": f.notes,
-        "nextFollowUpDate": f.next_follow_up_date.isoformat() if f.next_follow_up_date else None,
-        "createdAt": f.created_at.isoformat() if f.created_at else None
-    } for f in follow_ups]
+    result = []
+    for activity in follow_ups:
+        lead_name = activity.lead.name if activity.lead else ""
+        company = activity.lead.company if activity.lead else ""
+        record_label = lead_name or "Record"
+        if activity.entity_type == "campaign":
+            record = db.query(CRMCampaign).get(int(activity.record_id or 0))
+            record_label = record.name if record else "Campaign"
+        elif activity.entity_type == "quotation":
+            record = db.query(CRMQuotation).get(int(activity.record_id or 0))
+            record_label = record.quote_number if record else "Quotation"
+        elif activity.entity_type == "sales_order":
+            record = db.query(CRMSalesOrder).get(int(activity.record_id or 0))
+            record_label = record.sales_order_number if record else "Sales order"
+        elif activity.entity_type == "invoice":
+            record = db.query(CRMInvoice).get(int(activity.record_id or 0))
+            record_label = record.invoice_number if record else "Invoice"
+        result.append({
+            "id": activity.id,
+            "leadId": activity.lead_id,
+            "entityType": activity.entity_type,
+            "recordId": activity.record_id,
+            "recordLabel": record_label,
+            "leadName": lead_name or record_label,
+            "leadCompany": company,
+            "activityType": activity.activity_type,
+            "assignedTo": activity.assigned_to,
+            "isCompleted": bool(activity.is_completed),
+            "notes": activity.notes,
+            "nextFollowUpDate": activity.next_follow_up_date.isoformat() if activity.next_follow_up_date else None,
+            "createdAt": activity.created_at.isoformat() if activity.created_at else None,
+        })
+    return result
 
 # Quotations
 @app.get("/api/quotations")

@@ -22,6 +22,8 @@ MODULES = [
     "auth",
     "workspace",
     "custom_fields",
+    "activities",
+    "workflows",
 ]
 
 ACTIONS = ["read", "create", "update", "delete", "manage"]
@@ -66,6 +68,14 @@ DEFAULT_PERMISSION_DESCRIPTIONS: Dict[str, str] = {
     "custom_fields:create": "Create custom field definitions",
     "custom_fields:update": "Update custom field definitions and values",
     "custom_fields:delete": "Delete custom field definitions",
+    "activities:read": "Read record activities and reminders",
+    "activities:create": "Create record activities and reminders",
+    "activities:update": "Update record activities and reminders",
+    "activities:delete": "Delete record activities and reminders",
+    "workflows:read": "Read workflow pipelines and rules",
+    "workflows:create": "Create workflow pipelines and rules",
+    "workflows:update": "Update workflow pipelines and rules",
+    "workflows:delete": "Delete workflow pipelines and rules",
 }
 
 
@@ -137,6 +147,12 @@ def seed_rbac_defaults(db: Session, admin_user: Optional[User]) -> None:
             "bom:update",
             "config:update",
             "custom_fields:update",
+            "activities:create",
+            "activities:update",
+            "activities:delete",
+            "workflows:create",
+            "workflows:update",
+            "workflows:delete",
         }
     }
     viewer_codes = {c for c in all_permissions if c.endswith(":read")}
@@ -224,6 +240,8 @@ def route_permission_from_request(path: str, method: str) -> Optional[str]:
         ("/api/v1/bom-variants", "bom"),
         ("/api/v1/config", "config"),
         ("/api/v1/custom-fields", "custom_fields"),
+        ("/api/v1/activities", "activities"),
+        ("/api/v1/workflows", "workflows"),
         ("/api/v1/workspace", "workspace"),
         ("/api/campaigns", "campaigns"),
         ("/api/leads", "leads"),

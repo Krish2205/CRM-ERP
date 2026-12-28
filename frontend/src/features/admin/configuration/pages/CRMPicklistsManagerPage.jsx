@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, Edit2, Plus, Save, Trash2, User, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Edit2, Plus, Save, Trash2, User, X } from 'lucide-react';
 import api from '@/shared/api/httpClient.js';
 import { confirmAction, showError, showMessage } from '@/shared/lib/errors.js';
 
@@ -24,13 +24,6 @@ const PICKLISTS = [
     title: 'Lead Sources',
     description: 'Where leads originate, such as referrals or web inquiries.',
     icon: Plus,
-  },
-  {
-    field: 'lead-stage',
-    key: 'leadStages',
-    title: 'Lead Stages',
-    description: 'Stages available in the lead pipeline.',
-    icon: Check,
   },
   {
     field: 'activity-type',
@@ -96,6 +89,13 @@ export default function CRMPicklistsManagerPage() {
   const [forms, setForms] = useState({});
   const [editing, setEditing] = useState({});
   const [loading, setLoading] = useState(false);
+  const [pipelines, setPipelines] = useState([]);
+  const [activePipelineId, setActivePipelineId] = useState('');
+  const [pipelineName, setPipelineName] = useState('Default Lead Pipeline');
+  const [pipelineIsDefault, setPipelineIsDefault] = useState(false);
+  const [stageDraft, setStageDraft] = useState([]);
+  const [rules, setRules] = useState([]);
+  const [ruleDraft, setRuleDraft] = useState({ name: '', from_stage: '', to_stage: '', activity_type: '', notes: '', due_in_days: 0 });
 
   const loadPicklists = async () => {
     setLoading(true);
@@ -117,7 +117,106 @@ export default function CRMPicklistsManagerPage() {
 
   useEffect(() => {
     loadPicklists();
+    loadPipelines();
   }, []);
+
+  const loadPipelines = async () => {
+    try {
+      const response = await api.get('/api/v1/workflows/pipelines', { params: { entity_type: 'lead' } });
+      const rows = response.data || [];
+      setPipelines(rows);
+      const selected = rows.find((item) => item.id === Number(activePipelineId)) || rows.find((item) => item.is_default) || rows[0];
+      if (selected) {
+        setActivePipelineId(String(selected.id));
+        setPipelineName(selected.name);
+        setPipelineIsDefault(Boolean(selected.is_default));
+        setStageDraft(selected.stages || []);
+        const rulesResponse = await api.get('/api/v1/workflows/rules', { params: { pipeline_id: selected.id } });
+        setRules(rulesResponse.data || []);
+      }
+    } catch (error) {
+      showError(error, 'Failed to load workflow pipelines');
+    }
+  };
+
+  const selectPipeline = async (pipelineId) => {
+    const selected = pipelines.find((item) => item.id === Number(pipelineId));
+    if (!selected) return;
+    setActivePipelineId(String(selected.id));
+    setPipelineName(selected.name);
+    setPipelineIsDefault(Boolean(selected.is_default));
+    setStageDraft(selected.stages || []);
+    try {
+      const response = await api.get('/api/v1/workflows/rules', { params: { pipeline_id: selected.id } });
+      setRules(response.data || []);
+    } catch (error) {
+      showError(error, 'Failed to load workflow rules');
+    }
+  };
+
+  const savePipeline = async () => {
+    if (!pipelineName.trim() || !stageDraft.length) {
+      showMessage('Add a pipeline name and at least one stage.');
+      return;
+    }
+    try {
+      const payload = { name: pipelineName.trim(), entity_type: 'lead', stages: stageDraft, is_default: pipelineIsDefault, is_active: true };
+      const response = activePipelineId
+        ? await api.put(`/api/v1/workflows/pipelines/${activePipelineId}`, payload)
+        : await api.post('/api/v1/workflows/pipelines', payload);
+      showMessage('Pipeline saved.');
+      await loadPipelines();
+      setActivePipelineId(String(response.data.id));
+      setPipelineName(response.data.name);
+      setPipelineIsDefault(Boolean(response.data.is_default));
+      setStageDraft(response.data.stages || []);
+      const rulesResponse = await api.get('/api/v1/workflows/rules', { params: { pipeline_id: response.data.id } });
+      setRules(rulesResponse.data || []);
+    } catch (error) {
+      showError(error, 'Could not save pipeline');
+    }
+  };
+
+  const addPipeline = async () => {
+    setActivePipelineId('');
+    setPipelineName('New Lead Pipeline');
+    setPipelineIsDefault(false);
+    setStageDraft([]);
+    setRules([]);
+    setRuleDraft({ name: '', from_stage: '', to_stage: '', activity_type: '', notes: '', due_in_days: 0 });
+  };
+
+  const saveRule = async () => {
+    if (!activePipelineId || !ruleDraft.name.trim() || !ruleDraft.to_stage) {
+      showMessage('Choose a target stage and enter a rule name.');
+      return;
+    }
+    try {
+      const response = await api.post(`/api/v1/workflows/pipelines/${activePipelineId}/rules`, {
+        name: ruleDraft.name.trim(),
+        from_stage: ruleDraft.from_stage || null,
+        to_stage: ruleDraft.to_stage,
+        action_type: 'create_activity',
+        action_config: { activity_type: ruleDraft.activity_type || 'Task', notes: ruleDraft.notes || ruleDraft.name, assigned_to: ruleDraft.assigned_to || null, due_in_days: Number(ruleDraft.due_in_days) || 0 },
+        is_active: true,
+      });
+      setRules((current) => [...current, response.data]);
+      setRuleDraft({ name: '', from_stage: '', to_stage: '', activity_type: '', notes: '', assigned_to: '', due_in_days: 0 });
+      showMessage('Workflow rule added.');
+    } catch (error) {
+      showError(error, 'Could not add workflow rule');
+    }
+  };
+
+  const deleteRule = async (rule) => {
+    if (!(await confirmAction(`Delete workflow rule “${rule.name}”?`, { confirmLabel: 'Delete' }))) return;
+    try {
+      await api.delete(`/api/v1/workflows/rules/${rule.id}`);
+      setRules((current) => current.filter((item) => item.id !== rule.id));
+    } catch (error) {
+      showError(error, 'Could not delete workflow rule');
+    }
+  };
 
   const setFormValue = (field, value) => {
     setForms((prev) => ({
@@ -204,7 +303,28 @@ export default function CRMPicklistsManagerPage() {
           }
         }
       }
+      const pipelineResponse = await api.get('/api/v1/workflows/pipelines', { params: { entity_type: 'lead' } });
+      const defaultPipeline = (pipelineResponse.data || []).find((pipeline) => pipeline.is_default);
+      if (defaultPipeline) {
+        const oldStages = defaultPipeline.stages || [];
+        const oldNames = new Set(oldStages.map((stage) => stage.name.toLowerCase()));
+        const addedNames = (template.values['lead-stage'] || []).filter((name) => !oldNames.has(name.toLowerCase()));
+        if (addedNames.length) {
+          const allNames = [...oldStages.map((stage) => stage.name), ...addedNames];
+          const mergedStages = [
+            ...oldStages.map((stage) => ({
+              ...stage,
+              allowed_next_stages: stage.allowed_next_stages?.length
+                ? [...new Set([...stage.allowed_next_stages, ...addedNames])]
+                : [],
+            })),
+            ...addedNames.map((name) => ({ name, required_fields: [], allowed_next_stages: allNames })),
+          ];
+          await api.put(`/api/v1/workflows/pipelines/${defaultPipeline.id}`, { ...defaultPipeline, stages: mergedStages });
+        }
+      }
       await loadPicklists();
+      await loadPipelines();
       showMessage(`${template.name} values added. You can edit them below.`, { type: 'success' });
     } catch (error) {
       showError(error, 'Could not apply starter configuration');
@@ -230,6 +350,83 @@ export default function CRMPicklistsManagerPage() {
             </article>
           ))}
         </div>
+      </section>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-5">
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="min-w-52 flex-1 text-xs font-semibold text-slate-600">
+            Lead pipeline
+            <select value={activePipelineId} onChange={(event) => selectPipeline(event.target.value)} className="mt-1 block h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800">
+              {pipelines.map((pipeline) => <option key={pipeline.id} value={pipeline.id}>{pipeline.name}{pipeline.is_default ? ' (default)' : ''}</option>)}
+              {!activePipelineId && <option value="">New pipeline</option>}
+            </select>
+          </label>
+          <button type="button" onClick={addPipeline} className="h-10 rounded-lg border border-slate-200 px-4 text-sm font-semibold text-slate-700">New pipeline</button>
+          <label className="min-w-52 flex-1 text-xs font-semibold text-slate-600">
+            Pipeline name
+            <input value={pipelineName} onChange={(event) => setPipelineName(event.target.value)} className="mt-1 block h-10 w-full rounded-lg border border-slate-200 px-3 text-sm" />
+          </label>
+          <label className="flex h-10 items-center gap-2 px-2 text-xs text-slate-600">
+            <input type="checkbox" checked={pipelineIsDefault} onChange={(event) => setPipelineIsDefault(event.target.checked)} />
+            Default pipeline
+          </label>
+          <button type="button" onClick={savePipeline} className="h-10 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700">Save pipeline</button>
+        </div>
+
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="font-semibold text-slate-900">Stages and transitions</h3>
+              <p className="text-xs text-slate-500">Leave allowed next stages empty to allow any transition. Required fields use lead field keys, separated by commas.</p>
+            </div>
+            <button type="button" onClick={() => setStageDraft((current) => [...current, { name: '', required_fields: [], allowed_next_stages: [] }])} className="rounded-md border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700">Add stage</button>
+          </div>
+          {stageDraft.map((stage, index) => (
+            <div key={`${index}-${stage.name}`} className="grid gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 lg:grid-cols-[1fr_1.2fr_1.6fr_auto]">
+              <label className="text-[11px] font-semibold text-slate-500">Stage name
+                <input value={stage.name} onChange={(event) => setStageDraft((current) => current.map((item, i) => i === index ? { ...item, name: event.target.value } : item))} className="mt-1 h-9 w-full rounded border border-slate-200 bg-white px-2 text-sm text-slate-800" />
+              </label>
+              <label className="text-[11px] font-semibold text-slate-500">Required fields
+                <input value={(stage.required_fields || []).join(', ')} onChange={(event) => setStageDraft((current) => current.map((item, i) => i === index ? { ...item, required_fields: event.target.value.split(',').map((part) => part.trim()).filter(Boolean) } : item))} placeholder="company, email" className="mt-1 h-9 w-full rounded border border-slate-200 bg-white px-2 text-sm text-slate-800" />
+              </label>
+              <label className="text-[11px] font-semibold text-slate-500">Allowed next stages
+                <input value={(stage.allowed_next_stages || []).join(', ')} onChange={(event) => setStageDraft((current) => current.map((item, i) => i === index ? { ...item, allowed_next_stages: event.target.value.split(',').map((part) => part.trim()).filter(Boolean) } : item))} placeholder="Qualified, Lost" className="mt-1 h-9 w-full rounded border border-slate-200 bg-white px-2 text-sm text-slate-800" />
+              </label>
+              <div className="flex self-end gap-1">
+                <button type="button" disabled={index === 0} onClick={() => setStageDraft((current) => { const next = [...current]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; return next; })} className="rounded border border-slate-200 p-2 text-slate-600 disabled:opacity-40" title="Move stage up"><ArrowUp size={14} /></button>
+                <button type="button" disabled={index === stageDraft.length - 1} onClick={() => setStageDraft((current) => { const next = [...current]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; return next; })} className="rounded border border-slate-200 p-2 text-slate-600 disabled:opacity-40" title="Move stage down"><ArrowDown size={14} /></button>
+                <button type="button" onClick={() => setStageDraft((current) => current.filter((_, i) => i !== index))} className="rounded border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-600">Remove</button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {activePipelineId && (
+          <div className="border-t border-slate-100 pt-5 space-y-3">
+            <div>
+              <h3 className="font-semibold text-slate-900">Stage automation</h3>
+              <p className="text-xs text-slate-500">Create an assigned activity when a lead enters a selected stage.</p>
+            </div>
+            <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-8">
+              <input value={ruleDraft.name} onChange={(event) => setRuleDraft((current) => ({ ...current, name: event.target.value }))} placeholder="Rule name" className="h-10 rounded border border-slate-200 px-3 text-sm" />
+              <select value={ruleDraft.from_stage} onChange={(event) => setRuleDraft((current) => ({ ...current, from_stage: event.target.value }))} className="h-10 rounded border border-slate-200 px-3 text-sm"><option value="">From any stage</option>{stageDraft.map((stage) => <option key={stage.name} value={stage.name}>{stage.name}</option>)}</select>
+              <select value={ruleDraft.to_stage} onChange={(event) => setRuleDraft((current) => ({ ...current, to_stage: event.target.value }))} className="h-10 rounded border border-slate-200 px-3 text-sm"><option value="">When entering…</option>{stageDraft.map((stage) => <option key={stage.name} value={stage.name}>{stage.name}</option>)}</select>
+              <select value={ruleDraft.activity_type} onChange={(event) => setRuleDraft((current) => ({ ...current, activity_type: event.target.value }))} className="h-10 rounded border border-slate-200 px-3 text-sm"><option value="">Activity type</option>{(picklists.activityTypes || []).filter((item) => item.is_active !== false).map((item) => <option key={item.id} value={item.value}>{item.value}</option>)}</select>
+              <input value={ruleDraft.notes} onChange={(event) => setRuleDraft((current) => ({ ...current, notes: event.target.value }))} placeholder="Activity notes" className="h-10 rounded border border-slate-200 px-3 text-sm" />
+              <input value={ruleDraft.assigned_to || ''} onChange={(event) => setRuleDraft((current) => ({ ...current, assigned_to: event.target.value }))} placeholder="Assign to" className="h-10 rounded border border-slate-200 px-3 text-sm" />
+              <input type="number" min="0" value={ruleDraft.due_in_days} onChange={(event) => setRuleDraft((current) => ({ ...current, due_in_days: Number(event.target.value) || 0 }))} placeholder="Due in days" className="h-10 rounded border border-slate-200 px-3 text-sm" />
+              <button type="button" onClick={saveRule} className="h-10 rounded bg-slate-900 px-3 text-sm font-semibold text-white">Add rule</button>
+            </div>
+            <div className="space-y-2">
+              {rules.map((rule) => (
+                <div key={rule.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 px-3 py-2 text-xs">
+                  <span className="font-semibold text-slate-800">{rule.name}: {rule.from_stage || 'any stage'} → {rule.to_stage} · {rule.action_config?.activity_type || 'Task'}</span>
+                  <button type="button" onClick={() => deleteRule(rule)} className="text-rose-600">Delete</button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
