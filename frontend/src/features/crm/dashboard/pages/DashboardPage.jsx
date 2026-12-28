@@ -8,7 +8,7 @@ import EmptyState from "@/shared/ui/feedback/EmptyState.jsx";
 import {
   FileText, Plus, RefreshCw, ChevronRight,
   CheckCircle2, AlertTriangle, Calendar, Activity,
-  BarChart3, Target,
+  BarChart3, Target, SlidersHorizontal,
 } from "lucide-react";
 
 const API = "/api";
@@ -37,6 +37,14 @@ const PIPELINE_COLORS = {
   Won:         "var(--color-stage-won)",
   Lost:        "var(--color-stage-lost)",
 };
+
+const DASHBOARD_WIDGETS = [
+  ["pipeline", "Lead pipeline"],
+  ["quotes", "Recent quotations"],
+  ["tasks", "Upcoming tasks"],
+  ["campaigns", "Campaign budget"],
+  ["activity", "Recent activity"],
+];
 
 /* ─────────────────────────────────────────────
    Loading Skeleton
@@ -115,6 +123,15 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(null);
+  const [showWidgetSettings, setShowWidgetSettings] = useState(false);
+  const [visibleWidgets, setVisibleWidgets] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("crm:dashboard-widgets") || "null");
+      return saved || Object.fromEntries(DASHBOARD_WIDGETS.map(([key]) => [key, true]));
+    } catch {
+      return Object.fromEntries(DASHBOARD_WIDGETS.map(([key]) => [key, true]));
+    }
+  });
   const navigate = useNavigate();
 
   const fetchData = useCallback(async (isRefresh = false) => {
@@ -132,6 +149,14 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => { fetchData(); }, [fetchData]);
+
+  const toggleWidget = (key) => {
+    setVisibleWidgets((current) => {
+      const next = { ...current, [key]: !current[key] };
+      localStorage.setItem("crm:dashboard-widgets", JSON.stringify(next));
+      return next;
+    });
+  };
 
   if (loading) return <DashboardSkeleton />;
 
@@ -220,6 +245,14 @@ export default function DashboardPage() {
             </button>
             <button
               type="button"
+              onClick={() => setShowWidgetSettings((current) => !current)}
+              aria-expanded={showWidgetSettings}
+              className="inline-flex h-9 pointer-coarse:h-11 items-center justify-center gap-2 rounded-full border border-line bg-surface px-3.5 text-body font-medium text-ink-secondary hover:bg-sunken cursor-pointer"
+            >
+              <SlidersHorizontal size={14} /> Widgets
+            </button>
+            <button
+              type="button"
               onClick={() => navigate("/leads")}
               className="inline-flex h-9 pointer-coarse:h-11 items-center justify-center gap-2 rounded-full border border-line bg-surface px-4 text-body font-medium text-ink-secondary hover:bg-sunken active:scale-[0.98] cursor-pointer"
             >
@@ -235,6 +268,17 @@ export default function DashboardPage() {
           </div>
         </div>
 
+        {showWidgetSettings && (
+          <div className="grid gap-2 rounded-card border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-5" aria-label="Dashboard widget visibility">
+            {DASHBOARD_WIDGETS.map(([key, label]) => (
+              <label key={key} className="flex items-center gap-2 rounded-control px-2 py-2 text-body text-ink-secondary hover:bg-sunken">
+                <input type="checkbox" checked={visibleWidgets[key] !== false} onChange={() => toggleWidget(key)} />
+                {label}
+              </label>
+            ))}
+          </div>
+        )}
+
         {/* ── Ember Hero Metrics ── */}
         <HeroMetrics items={heroItems} />
 
@@ -245,7 +289,7 @@ export default function DashboardPage() {
           <div className="lg:col-span-2 flex flex-col gap-4 min-w-0">
 
             {/* Pipeline Funnel */}
-            <section className="rounded-card border border-line bg-surface overflow-hidden">
+            <section className={`${visibleWidgets.pipeline === false ? "hidden" : ""} rounded-card border border-line bg-surface overflow-hidden`}>
               <div className="flex items-center justify-between px-5 py-4 border-b border-line">
                 <div>
                   <h2 className="text-section font-semibold text-ink">Lead Pipeline</h2>
@@ -307,7 +351,7 @@ export default function DashboardPage() {
             </section>
 
             {/* Recent Quotations Table */}
-            <section className="rounded-card border border-line bg-surface overflow-hidden">
+            <section className={`${visibleWidgets.quotes === false ? "hidden" : ""} rounded-card border border-line bg-surface overflow-hidden`}>
               <div className="flex items-center justify-between px-5 py-4 border-b border-line">
                 <div>
                   <h2 className="text-section font-semibold text-ink">Recent Quotations</h2>
@@ -380,7 +424,7 @@ export default function DashboardPage() {
           <div className="flex flex-col gap-4 min-w-0">
 
             {/* Upcoming Tasks */}
-            <section className="rounded-card border border-line bg-surface overflow-hidden">
+            <section className={`${visibleWidgets.tasks === false ? "hidden" : ""} rounded-card border border-line bg-surface overflow-hidden`}>
               <div className="flex items-center justify-between px-5 py-4 border-b border-line">
                 <div className="flex items-center gap-2">
                   <Calendar size={16} className="text-ink-muted" />
@@ -453,7 +497,7 @@ export default function DashboardPage() {
             </section>
 
             {/* Campaign Budget */}
-            <section className="rounded-card border border-line bg-surface overflow-hidden">
+            <section className={`${visibleWidgets.campaigns === false ? "hidden" : ""} rounded-card border border-line bg-surface overflow-hidden`}>
               <div className="flex items-center justify-between px-5 py-4 border-b border-line">
                 <div className="flex items-center gap-2">
                   <BarChart3 size={16} className="text-ink-muted" />
@@ -501,7 +545,7 @@ export default function DashboardPage() {
             </section>
 
             {/* Recent Activity Feed */}
-            <section className="rounded-card border border-line bg-surface overflow-hidden">
+            <section className={`${visibleWidgets.activity === false ? "hidden" : ""} rounded-card border border-line bg-surface overflow-hidden`}>
               <div className="px-5 py-4 border-b border-line">
                 <div className="flex items-center gap-2">
                   <Activity size={16} className="text-ink-muted" />

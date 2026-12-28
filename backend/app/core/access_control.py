@@ -24,6 +24,7 @@ MODULES = [
     "custom_fields",
     "activities",
     "workflows",
+    "search",
 ]
 
 ACTIONS = ["read", "create", "update", "delete", "manage"]
@@ -76,6 +77,7 @@ DEFAULT_PERMISSION_DESCRIPTIONS: Dict[str, str] = {
     "workflows:create": "Create workflow pipelines and rules",
     "workflows:update": "Update workflow pipelines and rules",
     "workflows:delete": "Delete workflow pipelines and rules",
+    "search:read": "Search records the user can access",
 }
 
 

@@ -16,7 +16,7 @@ export default function BOMManagementPage() {
   const [bomTree, setBomTree] = useState(null);
   const [loadingBoms, setLoadingBoms] = useState(true);
   const [showFullScreen, setShowFullScreen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState(() => new URLSearchParams(window.location.search).get('search') || '');
   
   // Finished Goods for BOM creation
   const [finishedGoods, setFinishedGoods] = useState([]);
@@ -51,6 +51,10 @@ export default function BOMManagementPage() {
     loadBOMs();
     loadAllCharacteristics();
   }, []);
+
+  useEffect(() => {
+    if (searchParams.has('search')) setSearchTerm(searchParams.get('search') || '');
+  }, [searchParams]);
 
   // Auto-open BOM from ?open=<id> query param (e.g. from View BOM in quotations)
   useEffect(() => {

@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { useEffect, useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import api from "@/shared/api/httpClient.js";
 import { formatCurrency, formatDate } from "@/shared/lib/formatters.js";
 import { showError, showMessage, confirmAction } from "@/shared/lib/errors.js";
@@ -8,6 +8,7 @@ import { downloadPdf } from "@/shared/lib/downloads.js";
 import Modal from "@/shared/ui/overlay/Modal.jsx";
 import CustomFieldsRecordPanel from "@/shared/ui/forms/CustomFieldsRecordPanel.jsx";
 import RecordActivityTimeline from "@/shared/ui/forms/RecordActivityTimeline.jsx";
+import SavedViewsControl from "@/shared/ui/layout/SavedViewsControl.jsx";
 import { PageRoot, PageHeader, KpiStrip, FilterBar, TableShell, Pagination, EmptyTableRow, inputCls, selectCls } from "@/shared/ui/layout/PageShell.jsx";
 import SimpleStatCard from "@/shared/ui/cards/SimpleStatCard.jsx";
 import { GridTableContainer, GridTableHeader, GridTableTh, GridTableTbody, GridTableTr, GridTableTd } from "@/shared/design/EnterpriseGrid.jsx";
@@ -23,12 +24,14 @@ const API = "/api";
 
 export default function SalesOrdersPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [orders, setOrders] = useState([]);
   const [leads, setLeads] = useState([]);
   const [companyProfile, setCompanyProfile] = useState(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [selected, setSelected] = useState(null);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState(() => new URLSearchParams(window.location.search).get("search") || "");
+  useEffect(() => { if (searchParams.has("search")) setSearchTerm(searchParams.get("search") || ""); }, [searchParams]);
   const [statusFilter, setStatusFilter] = useState("All");
   const [sortBy, setSortBy] = useState("newest");
   const [currentPage, setCurrentPage] = useState(1);
@@ -194,6 +197,11 @@ export default function SalesOrdersPage() {
           <option value="value-high">Highest Value</option>
           <option value="value-low">Lowest Value</option>
         </select>
+        <SavedViewsControl
+          moduleKey="sales-orders"
+          currentView={{ searchTerm, statusFilter, sortBy }}
+          onApply={(view) => { setSearchTerm(view.searchTerm || ""); setStatusFilter(view.statusFilter || "All"); setSortBy(view.sortBy || "newest"); setCurrentPage(1); }}
+        />
       </FilterBar>
 
       <TableShell>

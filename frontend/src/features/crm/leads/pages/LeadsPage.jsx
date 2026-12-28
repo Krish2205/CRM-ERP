@@ -1,10 +1,12 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import Modal from "@/shared/ui/overlay/Modal.jsx";
 import SimpleStatCard from "@/shared/ui/cards/SimpleStatCard.jsx";
 import { PageRoot, PageHeader, KpiStrip, FilterBar, TableShell, Pagination, EmptyTableRow, PrimaryButton, SecondaryButton, inputCls, selectCls } from "@/shared/ui/layout/PageShell.jsx";
 import api from "@/shared/api/httpClient.js";
 import CustomFieldsEditor from "@/shared/ui/forms/CustomFieldsEditor.jsx";
 import RecordActivityTimeline from "@/shared/ui/forms/RecordActivityTimeline.jsx";
+import SavedViewsControl from "@/shared/ui/layout/SavedViewsControl.jsx";
 import { confirmAction, showError } from "@/shared/lib/errors.js";
 import { GridTableContainer, GridTableHeader, GridTableTh, GridTableTbody, GridTableTr, GridTableTd } from "@/shared/design/EnterpriseGrid.jsx";
 import {
@@ -35,6 +37,7 @@ const API_URL = "/api/leads";
 const ITEMS_PER_PAGE = 10;
 
 export default function LeadsPage() {
+  const [searchParams] = useSearchParams();
   const [leads, setLeads] = useState([]);
   const [campaigns, setCampaigns] = useState([]);
   const [selectedLead, setSelectedLead] = useState(null);
@@ -47,7 +50,8 @@ export default function LeadsPage() {
   const [editCustomFieldsLoading, setEditCustomFieldsLoading] = useState(false);
   const [editCustomFieldsError, setEditCustomFieldsError] = useState(false);
 
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get("search") || "");
+  useEffect(() => { if (searchParams.has("search")) setSearch(searchParams.get("search") || ""); }, [searchParams]);
   const [statusFilter, setStatusFilter] = useState("All");
   const [sourceFilter, setSourceFilter] = useState("All");
   const [assignedFilter, setAssignedFilter] = useState("All");
@@ -417,6 +421,11 @@ export default function LeadsPage() {
           <option value="name">Name (A–Z)</option>
           <option value="company">Company (A–Z)</option>
         </select>
+        <SavedViewsControl
+          moduleKey="leads"
+          currentView={{ search, statusFilter, sourceFilter, assignedFilter, sortBy }}
+          onApply={(view) => { setSearch(view.search || ""); setStatusFilter(view.statusFilter || "All"); setSourceFilter(view.sourceFilter || "All"); setAssignedFilter(view.assignedFilter || "All"); setSortBy(view.sortBy || "newest"); setCurrentPage(1); }}
+        />
       </FilterBar>
 
       {/* Table */}

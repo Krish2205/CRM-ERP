@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, useMemo, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import api from "@/shared/api/httpClient.js";
 import { getWorkspaceLabel } from "@/shared/lib/workspacePreferences.js";
 import { formatCurrency, formatDate } from "@/shared/lib/formatters.js";
@@ -19,6 +19,7 @@ import {
 import Modal from "@/shared/ui/overlay/Modal.jsx";
 import CustomFieldsEditor from "@/shared/ui/forms/CustomFieldsEditor.jsx";
 import RecordActivityTimeline from "@/shared/ui/forms/RecordActivityTimeline.jsx";
+import SavedViewsControl from "@/shared/ui/layout/SavedViewsControl.jsx";
 
 const API = "/api";
 
@@ -27,6 +28,7 @@ const API = "/api";
 ═══════════════════════════════════════════════════════════ */
 export default function QuotationsPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [quotes, setQuotes] = useState([]);
   const [leads, setLeads] = useState([]);
   const [campaigns, setCampaigns] = useState([]);
@@ -37,7 +39,8 @@ export default function QuotationsPage() {
   const [selectedQuote, setSelectedQuote] = useState(null);
   const [newQuoteCustomFields, setNewQuoteCustomFields] = useState({});
   const [quoteCustomFields, setQuoteCustomFields] = useState({});
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState(() => new URLSearchParams(window.location.search).get("search") || "");
+  useEffect(() => { if (searchParams.has("search")) setSearchTerm(searchParams.get("search") || ""); }, [searchParams]);
   const [statusFilter, setStatusFilter] = useState("All");
   const [leadFilter, setLeadFilter] = useState("All");
   const [selectedQuotes, setSelectedQuotes] = useState([]);
@@ -395,6 +398,11 @@ export default function QuotationsPage() {
                 {sel.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             ))}
+            <SavedViewsControl
+              moduleKey="quotations"
+              currentView={{ searchTerm, statusFilter, leadFilter, sortBy }}
+              onApply={(view) => { setSearchTerm(view.searchTerm || ""); setStatusFilter(view.statusFilter || "All"); setLeadFilter(view.leadFilter || "All"); setSortBy(view.sortBy || "newest"); setCurrentPage(1); }}
+            />
           </div>
         </div>
 

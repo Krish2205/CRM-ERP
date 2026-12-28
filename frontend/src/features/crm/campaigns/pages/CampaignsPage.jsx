@@ -1,7 +1,9 @@
 import { useEffect, useState, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import Modal from "@/shared/ui/overlay/Modal.jsx";
 import CustomFieldsEditor from "@/shared/ui/forms/CustomFieldsEditor.jsx";
 import RecordActivityTimeline from "@/shared/ui/forms/RecordActivityTimeline.jsx";
+import SavedViewsControl from "@/shared/ui/layout/SavedViewsControl.jsx";
 import api from "@/shared/api/httpClient.js";
 import { formatCurrency as formatCurrencyValue, formatDate as formatDateValue } from "@/shared/lib/formatters.js";
 import { confirmAction, showError, showMessage } from "@/shared/lib/errors.js";
@@ -48,6 +50,7 @@ const getStatusColor = (status) => {
 };
 
 export default function CampaignsPage() {
+  const [searchParams] = useSearchParams();
   const [campaigns, setCampaigns] = useState([]);
   const [campaignPicklists, setCampaignPicklists] = useState({
     campaignOwners: [],
@@ -60,7 +63,8 @@ export default function CampaignsPage() {
   const [campaignCustomFieldsLoadFailed, setCampaignCustomFieldsLoadFailed] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
 
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState(() => new URLSearchParams(window.location.search).get("search") || "");
+  useEffect(() => { if (searchParams.has("search")) setSearchTerm(searchParams.get("search") || ""); }, [searchParams]);
   const [statusFilter, setStatusFilter] = useState("All");
   const [typeFilter, setTypeFilter] = useState("All");
   const [sortBy, setSortBy] = useState("newest");
@@ -381,6 +385,11 @@ export default function CampaignsPage() {
           <option value="budget-low">Lowest Budget</option>
           <option value="roi">Best ROI</option>
         </select>
+        <SavedViewsControl
+          moduleKey="campaigns"
+          currentView={{ searchTerm, statusFilter, typeFilter, sortBy }}
+          onApply={(view) => { setSearchTerm(view.searchTerm || ""); setStatusFilter(view.statusFilter || "All"); setTypeFilter(view.typeFilter || "All"); setSortBy(view.sortBy || "newest"); }}
+        />
       </FilterBar>
 
       <TableShell>

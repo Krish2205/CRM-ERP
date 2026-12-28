@@ -328,6 +328,7 @@ At < md: sticky BOPP ERP top bar; menu opens a left navigation drawer.
 - **Custom fields**: Definitions are scoped to a configurable record type and support text, number, date, boolean, single-choice, and multiple-choice values. Leads, quotations, and campaigns support custom fields in their create/edit flows. Sales orders and invoices expose saved custom fields in their detail views with inline editing. The shared editor handles input and read-only rendering.
 - **CRM options**: Campaign owners and types, lead sources and stages, and activity types are managed in the CRM Fields configuration screen. Starter configurations add suggested options without replacing current values; each option can be renamed, reordered, deactivated, or deleted when no records use it.
 - **CRM workflows**: Lead pipelines support configurable stages, order, required fields, and allowed transitions. Stage rules can create assigned activities with reminders. Lead, campaign, quotation, sales order, and invoice detail views use a shared activity timeline.
+- **Navigation and views**: Workspace search opens from the Search button or Ctrl/Command+K and only returns records the current user can read. Lead, campaign, quotation, sales order, and invoice lists support browser-local saved filters and sort orders. Dashboard users can hide or restore individual widgets.
 
 ### Typography
 - `@fontsource-variable/onest` supplies the `Onest Variable` font. Both `--font-sans` and `--font-display` use Onest first, followed by system sans-serif fallbacks.

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import api from '@/shared/api/httpClient.js';
 import { Package, Plus, Edit2, Trash2, Search, Filter, Layers, Box, Zap, RotateCcw, Archive, ChevronRight } from 'lucide-react';
 import { useMaterials } from '@/features/manufacturing/materials/hooks/useMaterials.js';
@@ -12,6 +13,7 @@ import EmptyState from '@/shared/ui/feedback/EmptyState.jsx';
 import { GridTableContainer, GridTableHeader, GridTableTh, GridTableTbody, GridTableTr, GridTableTd } from '@/shared/design/EnterpriseGrid.jsx';
 
 export default function MaterialMasterPage() {
+  const [searchParams] = useSearchParams();
   const [filterType, setFilterType] = useState('ALL');
   const { materials, loading, createMaterial, updateMaterial, deleteMaterial, restoreMaterial, refresh } = useMaterials(filterType === 'ALL' ? null : filterType);
   
@@ -37,7 +39,8 @@ export default function MaterialMasterPage() {
     };
     loadConfig();
   }, []);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState(() => new URLSearchParams(window.location.search).get('search') || '');
+  useEffect(() => { if (searchParams.has('search')) setSearchTerm(searchParams.get('search') || ''); }, [searchParams]);
 
   const filteredMaterials = (materials || []).filter(m =>
     m.name.toLowerCase().includes(searchTerm.toLowerCase()) ||

@@ -18,16 +18,9 @@ Each numbered step is intended to be implemented and committed independently. Ke
 | 6 | Custom fields in campaigns, sales orders, and invoices | `feat(crm): add custom fields to remaining core records` |
 | 7 | Configurable CRM options and editable starter configurations | `feat(config): add workspace options and editable templates` |
 | 8 | Lead pipelines, guarded transitions, stage-triggered activities, and shared timelines | `feat(workflows): add configurable pipelines and activities` |
+| 9 | Cross-module search, saved CRM views, and dashboard widget preferences | `feat(ux): add configurable views search and analytics` |
 
 ## Remaining steps
-
-### Step 9 — Improve navigation, record views, and analytics
-
-Add saved filters and views, configurable visible columns, bulk actions, better empty states, and cross-module search. Add a command menu for common navigation and actions. Let users configure dashboard widgets and build permission-aware reports with filters and CSV export. Keep the layout responsive and keyboard accessible.
-
-**Done when:** users can save and reuse list views, perform supported bulk actions, find records across modules, and save dashboard or report configurations.
-
-**Commit:** `feat(ux): add configurable views search and analytics`
 
 ### Step 10 — Build reliable data import and export
 
