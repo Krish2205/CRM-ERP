@@ -24,8 +24,8 @@ export default function CustomFieldsManagerPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const { hasPermission } = useAuth();
-  const canCreate = hasPermission('config:create');
-  const canUpdate = hasPermission('config:update');
+  const canCreate = hasPermission('custom_fields:create');
+  const canUpdate = hasPermission('custom_fields:update');
 
   const loadDefinitions = useCallback(async (type = entityType) => {
     setLoading(true);

@@ -49,6 +49,7 @@ from app.db.session import engine as erp_engine, SessionLocal as ERPSessionLocal
 from app.db import model_registry  # noqa: F401
 from app.db.base import Base as ERPBase
 from app.api.v1.endpoints.api import api_router
+from app.services.custom_field_service import replace_custom_field_values
 from app.models import (
     Material, BOMHeader, User as ERPUser, BOMSimple,
     CRMUser, CRMCampaign, CRMLead, CRMCompanyProfile, CRMQuotation, CRMQuotationItem, CRMQuotationVersion, CRMInvoice, CRMLeadFollowUp,
@@ -1096,6 +1097,8 @@ def add_lead(data: dict = Body(...), db: Session = Depends(get_crm_db)):
         description=data.get("description")
     )
     db.add(l)
+    db.flush()
+    replace_custom_field_values(db, "lead", str(l.id), data.get("customFields", {}))
     db.commit()
     return {"message": "Lead added", "id": l.id}
 
@@ -1120,6 +1123,8 @@ def update_lead(id: int, data: dict = Body(...), db: Session = Depends(get_crm_d
         elif k == "assignedTo": key = "assigned_to"
         elif k == "companyAddress": key = "company_address"
         if hasattr(l, key): setattr(l, key, v)
+    if "customFields" in data:
+        replace_custom_field_values(db, "lead", str(l.id), data.get("customFields") or {})
     db.commit()
     return {"message": "Lead updated"}
 

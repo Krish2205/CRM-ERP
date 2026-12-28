@@ -3,6 +3,7 @@ import Modal from "@/shared/ui/overlay/Modal.jsx";
 import SimpleStatCard from "@/shared/ui/cards/SimpleStatCard.jsx";
 import { PageRoot, PageHeader, KpiStrip, FilterBar, TableShell, Pagination, EmptyTableRow, PrimaryButton, SecondaryButton, inputCls, selectCls } from "@/shared/ui/layout/PageShell.jsx";
 import api from "@/shared/api/httpClient.js";
+import CustomFieldsEditor from "@/shared/ui/forms/CustomFieldsEditor.jsx";
 import { confirmAction, showError } from "@/shared/lib/errors.js";
 import { GridTableContainer, GridTableHeader, GridTableTh, GridTableTbody, GridTableTr, GridTableTd } from "@/shared/design/EnterpriseGrid.jsx";
 import {
@@ -39,6 +40,11 @@ export default function LeadsPage() {
   const [editLead, setEditLead] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [newLeadCustomFields, setNewLeadCustomFields] = useState({});
+  const [editLeadCustomFields, setEditLeadCustomFields] = useState({});
+  const [savedLeadCustomFields, setSavedLeadCustomFields] = useState({});
+  const [editCustomFieldsLoading, setEditCustomFieldsLoading] = useState(false);
+  const [editCustomFieldsError, setEditCustomFieldsError] = useState(false);
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -68,6 +74,41 @@ export default function LeadsPage() {
   const leadSources = ["Website", "LinkedIn", "Referral", "Cold Call", "Event", "Partner"];
   const stages = ["New", "Contacted", "Qualified", "Negotiation", "Won", "Lost"];
   const [teamMembers, setTeamMembers] = useState(["Krish", "Rahul", "Priya", "Amit", "Sneha"]);
+
+  useEffect(() => {
+    if (!selectedLead?.id) {
+      setEditLeadCustomFields({});
+      setEditCustomFieldsLoading(false);
+      setEditCustomFieldsError(false);
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    let active = true;
+    setEditLeadCustomFields({});
+    setSavedLeadCustomFields({});
+    setEditCustomFieldsLoading(true);
+    setEditCustomFieldsError(false);
+    api.get(`/api/v1/custom-fields/entities/lead/${selectedLead.id}/values`, { signal: controller.signal })
+      .then(({ data }) => {
+        if (!active) return;
+        const values = data?.values || {};
+        setEditLeadCustomFields(values);
+        setSavedLeadCustomFields(values);
+      })
+      .catch((error) => {
+        if (active && error?.code !== 'ERR_CANCELED' && error?.name !== 'CanceledError') {
+          setEditCustomFieldsError(true);
+          showError(error, 'Unable to load lead custom fields');
+        }
+      })
+      .finally(() => { if (active) setEditCustomFieldsLoading(false); });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [selectedLead?.id]);
 
   async function fetchLeads() {
     try {
@@ -229,10 +270,11 @@ export default function LeadsPage() {
     }
 
     try {
-      await api.post(API_URL, newLead);
+      await api.post(API_URL, { ...newLead, customFields: newLeadCustomFields });
       fetchLeads();
       setShowAddModal(false);
       setErrors({});
+      setNewLeadCustomFields({});
       setNewLead({
         name: "",
         email: "",
@@ -263,8 +305,9 @@ export default function LeadsPage() {
     try {
       const campaignObj = campaigns.find(c => String(c.id) === String(editLead.campaignId));
       const campaignName = campaignObj ? campaignObj.name : null;
-      const updated = { ...editLead, campaignName, updatedAt: new Date().toISOString() };
+      const updated = { ...editLead, campaignName, updatedAt: new Date().toISOString(), customFields: editLeadCustomFields };
       await api.put(`${API_URL}/${editLead.id}`, updated);
+      setSavedLeadCustomFields(editLeadCustomFields);
       setSelectedLead(updated);
       setIsEditing(false);
       fetchLeads();
@@ -394,6 +437,8 @@ export default function LeadsPage() {
                     if (!lead.is_active) return;
                     setSelectedLead(lead);
                     setEditLead({ ...lead });
+                    setEditLeadCustomFields({});
+                    setSavedLeadCustomFields({});
                     setIsEditing(false);
                   }}
                 >
@@ -466,6 +511,8 @@ export default function LeadsPage() {
         <AddLeadModal
           newLead={newLead}
           setNewLead={setNewLead}
+          customFields={newLeadCustomFields}
+          setCustomFields={setNewLeadCustomFields}
           campaigns={campaigns}
           addLead={addLead}
           setShowAddModal={setShowAddModal}
@@ -486,6 +533,11 @@ export default function LeadsPage() {
           setIsEditing={setIsEditing}
           editLead={editLead}
           setEditLead={setEditLead}
+          customFields={editLeadCustomFields}
+          setCustomFields={setEditLeadCustomFields}
+          savedCustomFields={savedLeadCustomFields}
+          customFieldsLoading={editCustomFieldsLoading}
+          customFieldsError={editCustomFieldsError}
           updateLead={updateLead}
           deleteLead={deleteLead}
           errors={errors}
@@ -507,6 +559,8 @@ export default function LeadsPage() {
 function AddLeadModal({
   newLead,
   setNewLead,
+  customFields,
+  setCustomFields,
   campaigns,
   addLead,
   setShowAddModal,
@@ -527,7 +581,7 @@ function AddLeadModal({
       contentClassName="bg-slate-50/70"
     >
       <div className={`p-8 max-w-4xl mx-auto ${shake ? "animate-shake" : ""}`}>
-        <div className="bg-white border border-slate-200/80 rounded-xl p-8 shadow-sm space-y-6">
+        <form onSubmit={(event) => { event.preventDefault(); addLead(); }} className="bg-white border border-slate-200/80 rounded-xl p-8 shadow-sm space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <InputField label="Full Name" field="name" value={newLead.name} onChange={(f, v) => setNewLead({ ...newLead, [f]: v })} error={errors.name} required />
             <InputField label="Email Address" field="email" type="email" value={newLead.email} onChange={(f, v) => setNewLead({ ...newLead, [f]: v })} error={errors.email} required />
@@ -563,13 +617,14 @@ function AddLeadModal({
               <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Description / Notes</label>
               <textarea rows={3} value={newLead.description || ""} onChange={(e) => setNewLead({ ...newLead, description: e.target.value })} className="w-full border border-slate-200 rounded-lg px-5 py-4 text-sm transition-all outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-slate-50/30" />
             </div>
+            <CustomFieldsEditor entityType="lead" values={customFields} onChange={setCustomFields} />
           </div>
           
           <div className="pt-8 border-t border-slate-100 flex justify-end gap-3 mt-8">
-            <button onClick={() => setShowAddModal(false)} className="px-6 h-12 border border-slate-200 rounded-lg text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:bg-slate-50 transition-all">Cancel</button>
-            <button onClick={addLead} className="px-8 h-12 bg-indigo-600 text-white rounded-lg text-[10px] font-black uppercase tracking-[0.2em] shadow-lg shadow-indigo-100 hover:bg-indigo-700 transition-all">Create Lead</button>
+            <button type="button" onClick={() => setShowAddModal(false)} className="px-6 h-12 border border-slate-200 rounded-lg text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:bg-slate-50 transition-all">Cancel</button>
+            <button type="submit" className="px-8 h-12 bg-indigo-600 text-white rounded-lg text-[10px] font-black uppercase tracking-[0.2em] shadow-lg shadow-indigo-100 hover:bg-indigo-700 transition-all">Create Lead</button>
           </div>
-        </div>
+        </form>
       </div>
     </Modal>
   );
@@ -582,6 +637,11 @@ function LeadDetailModal({
   setIsEditing,
   editLead,
   setEditLead,
+  customFields,
+  setCustomFields,
+  savedCustomFields,
+  customFieldsLoading,
+  customFieldsError,
   updateLead,
   deleteLead,
   errors,
@@ -696,7 +756,7 @@ function LeadDetailModal({
       <div className={`min-h-0 flex-1 ${shake ? "animate-shake" : ""}`}>
         {isEditing ? (
           <div className="p-8 max-w-4xl mx-auto">
-            <div className="bg-white border border-slate-200/80 rounded-xl p-8 shadow-sm space-y-6">
+            <form onSubmit={(event) => { event.preventDefault(); updateLead(); }} className="bg-white border border-slate-200/80 rounded-xl p-8 shadow-sm space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <InputField label="Full Name" field="name" value={editLead.name} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} error={errors.name} required />
                 <InputField label="Email Address" field="email" type="email" value={editLead.email} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} error={errors.email} required />
@@ -732,13 +792,14 @@ function LeadDetailModal({
                   <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Qualitative Assessment</label>
                   <textarea rows={3} value={editLead.description || ""} onChange={(e) => setEditLead({ ...editLead, description: e.target.value })} className="w-full border border-slate-200 rounded-lg px-5 py-4 text-sm transition-all focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none bg-slate-50/30" />
                 </div>
+                <CustomFieldsEditor entityType="lead" values={customFields} onChange={setCustomFields} />
               </div>
               
               <div className="pt-8 border-t border-slate-100 flex justify-end gap-3 mt-8">
-                <button onClick={() => { setIsEditing(false); setEditLead({ ...selectedLead }); }} className="px-6 h-12 border border-slate-200 rounded-lg text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:bg-slate-50 transition-all">Discard Changes</button>
-                <button onClick={updateLead} className="px-8 h-12 bg-indigo-600 text-white rounded-lg text-[10px] font-black uppercase tracking-[0.2em] shadow-lg shadow-indigo-100 hover:bg-indigo-700 transition-all">Commit</button>
+                <button type="button" onClick={() => { setIsEditing(false); setEditLead({ ...selectedLead }); setCustomFields(savedCustomFields || {}); }} className="px-6 h-12 border border-slate-200 rounded-lg text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:bg-slate-50 transition-all">Discard Changes</button>
+                <button type="submit" disabled={customFieldsLoading || customFieldsError} className="px-8 h-12 bg-indigo-600 text-white rounded-lg text-[10px] font-black uppercase tracking-[0.2em] shadow-lg shadow-indigo-100 hover:bg-indigo-700 disabled:opacity-50 transition-all">{customFieldsLoading ? 'Loading fields…' : customFieldsError ? 'Fields unavailable' : 'Commit'}</button>
               </div>
-            </div>
+            </form>
           </div>
         ) : (
           <div className="p-8 max-w-6xl mx-auto">

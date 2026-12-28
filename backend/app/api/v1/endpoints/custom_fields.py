@@ -12,7 +12,11 @@ from app.schemas.custom_field import (
     CustomFieldDefinitionUpdate,
     CustomFieldValuesPayload,
     CustomFieldValuesResponse,
-    validate_custom_value,
+)
+from app.services.custom_field_service import (
+    get_custom_field_definitions,
+    get_custom_field_values as read_custom_field_values,
+    replace_custom_field_values as save_custom_field_values,
 )
 
 
@@ -32,12 +36,11 @@ def list_custom_field_definitions(
     include_inactive: bool = False,
     db: Session = Depends(get_db),
 ):
-    query = db.query(CustomFieldDefinition).filter(
-        CustomFieldDefinition.entity_type == _normalize_entity_type(entity_type)
+    return get_custom_field_definitions(
+        db,
+        _normalize_entity_type(entity_type),
+        include_inactive=include_inactive,
     )
-    if not include_inactive:
-        query = query.filter(CustomFieldDefinition.is_active.is_(True))
-    return query.order_by(CustomFieldDefinition.sort_order, CustomFieldDefinition.id).all()
 
 
 @router.post("/definitions", response_model=CustomFieldDefinitionResponse, status_code=status.HTTP_201_CREATED)
@@ -99,21 +102,10 @@ def get_custom_field_values(
     db: Session = Depends(get_db),
 ):
     normalized_type = _normalize_entity_type(entity_type)
-    definitions = db.query(CustomFieldDefinition).filter(
-        CustomFieldDefinition.entity_type == normalized_type,
-        CustomFieldDefinition.is_active.is_(True),
-    ).all()
-    values = {
-        row.field_id: row.value
-        for row in db.query(CustomFieldValue).filter(
-            CustomFieldValue.entity_type == normalized_type,
-            CustomFieldValue.record_id == record_id,
-        ).all()
-    }
     return {
         "entity_type": normalized_type,
         "record_id": record_id,
-        "values": {definition.field_key: values[definition.id] for definition in definitions if definition.id in values},
+        "values": read_custom_field_values(db, normalized_type, record_id),
     }
 
 
@@ -125,50 +117,10 @@ def replace_custom_field_values(
     db: Session = Depends(get_db),
 ):
     normalized_type = _normalize_entity_type(entity_type)
-    definitions = db.query(CustomFieldDefinition).filter(
-        CustomFieldDefinition.entity_type == normalized_type,
-        CustomFieldDefinition.is_active.is_(True),
-    ).order_by(CustomFieldDefinition.sort_order, CustomFieldDefinition.id).all()
-    by_key = {definition.field_key: definition for definition in definitions}
-    unknown_keys = sorted(set(payload.values) - set(by_key))
-    if unknown_keys:
-        raise HTTPException(status_code=422, detail=f"Unknown or inactive custom fields: {', '.join(unknown_keys)}")
-
-    normalized_values = {}
-    for definition in definitions:
-        if definition.field_key not in payload.values:
-            if definition.is_required:
-                raise HTTPException(status_code=422, detail=f"{definition.label} is required")
-            continue
-        raw_value = payload.values.get(definition.field_key)
-        try:
-            normalized_values[definition.id] = validate_custom_value(definition, raw_value)
-        except ValueError as error:
-            raise HTTPException(status_code=422, detail=str(error)) from error
-
-    existing = {
-        row.field_id: row
-        for row in db.query(CustomFieldValue).filter(
-            CustomFieldValue.entity_type == normalized_type,
-            CustomFieldValue.record_id == record_id,
-        ).all()
-    }
-    for field_id, value in normalized_values.items():
-        row = existing.pop(field_id, None)
-        if row is None:
-            row = CustomFieldValue(field_id=field_id, entity_type=normalized_type, record_id=record_id)
-            db.add(row)
-        row.value = value
-    for row in existing.values():
-        db.delete(row)
-
+    values = save_custom_field_values(db, normalized_type, record_id, payload.values)
     db.commit()
     return {
         "entity_type": normalized_type,
         "record_id": record_id,
-        "values": {
-            definition.field_key: normalized_values[definition.id]
-            for definition in definitions
-            if definition.id in normalized_values
-        },
+        "values": values,
     }

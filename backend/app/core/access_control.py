@@ -21,6 +21,7 @@ MODULES = [
     "users",
     "auth",
     "workspace",
+    "custom_fields",
 ]
 
 ACTIONS = ["read", "create", "update", "delete", "manage"]
@@ -61,6 +62,10 @@ DEFAULT_PERMISSION_DESCRIPTIONS: Dict[str, str] = {
     "auth:manage": "Manage auth settings (SSO/RBAC)",
     "workspace:read": "Read workspace preferences",
     "workspace:update": "Update workspace preferences",
+    "custom_fields:read": "Read custom field definitions and values",
+    "custom_fields:create": "Create custom field definitions",
+    "custom_fields:update": "Update custom field definitions and values",
+    "custom_fields:delete": "Delete custom field definitions",
 }
 
 
@@ -217,7 +222,7 @@ def route_permission_from_request(path: str, method: str) -> Optional[str]:
         ("/api/v1/bom-versions", "bom"),
         ("/api/v1/bom-variants", "bom"),
         ("/api/v1/config", "config"),
-        ("/api/v1/custom-fields", "config"),
+        ("/api/v1/custom-fields", "custom_fields"),
         ("/api/v1/workspace", "workspace"),
         ("/api/campaigns", "campaigns"),
         ("/api/leads", "leads"),
