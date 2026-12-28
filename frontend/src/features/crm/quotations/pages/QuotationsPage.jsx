@@ -20,6 +20,7 @@ import Modal from "@/shared/ui/overlay/Modal.jsx";
 import CustomFieldsEditor from "@/shared/ui/forms/CustomFieldsEditor.jsx";
 import RecordActivityTimeline from "@/shared/ui/forms/RecordActivityTimeline.jsx";
 import SavedViewsControl from "@/shared/ui/layout/SavedViewsControl.jsx";
+import CsvExportButton from "@/shared/ui/layout/CsvExportButton.jsx";
 
 const API = "/api";
 
@@ -403,6 +404,11 @@ export default function QuotationsPage() {
               currentView={{ searchTerm, statusFilter, leadFilter, sortBy }}
               onApply={(view) => { setSearchTerm(view.searchTerm || ""); setStatusFilter(view.statusFilter || "All"); setLeadFilter(view.leadFilter || "All"); setSortBy(view.sortBy || "newest"); setCurrentPage(1); }}
             />
+            <CsvExportButton filename="quotations.csv" rows={filteredQuotes} columns={[
+              { key: "quoteNumber", label: "Quotation" }, { key: "lead", label: "Lead" },
+              { key: "status", label: "Status" }, { key: "subtotal", label: "Subtotal" },
+              { key: "tax", label: "Tax" }, { key: "total", label: "Total" }, { key: "createdAt", label: "Created at" },
+            ]} />
           </div>
         </div>
 

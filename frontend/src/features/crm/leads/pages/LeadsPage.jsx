@@ -7,6 +7,8 @@ import api from "@/shared/api/httpClient.js";
 import CustomFieldsEditor from "@/shared/ui/forms/CustomFieldsEditor.jsx";
 import RecordActivityTimeline from "@/shared/ui/forms/RecordActivityTimeline.jsx";
 import SavedViewsControl from "@/shared/ui/layout/SavedViewsControl.jsx";
+import CsvExportButton from "@/shared/ui/layout/CsvExportButton.jsx";
+import CsvImportModal from "@/shared/ui/overlay/CsvImportModal.jsx";
 import { confirmAction, showError } from "@/shared/lib/errors.js";
 import { GridTableContainer, GridTableHeader, GridTableTh, GridTableTbody, GridTableTr, GridTableTd } from "@/shared/design/EnterpriseGrid.jsx";
 import {
@@ -44,6 +46,7 @@ export default function LeadsPage() {
   const [editLead, setEditLead] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
   const [newLeadCustomFields, setNewLeadCustomFields] = useState({});
   const [editLeadCustomFields, setEditLeadCustomFields] = useState({});
   const [savedLeadCustomFields, setSavedLeadCustomFields] = useState({});
@@ -380,9 +383,10 @@ export default function LeadsPage() {
         termKey="leads"
         subtitle={`${filteredLeads.length.toLocaleString()} records · sorted by ${sortBy}`}
         actions={
-          <PrimaryButton onClick={() => { setErrors({}); setShowAddModal(true); }}>
-            <Plus size={13} strokeWidth={2.5} /> Add Lead
-          </PrimaryButton>
+          <div className="flex flex-wrap gap-2">
+            <SecondaryButton onClick={() => setShowImportModal(true)}><FileText size={13} /> Import CSV</SecondaryButton>
+            <PrimaryButton onClick={() => { setErrors({}); setShowAddModal(true); }}><Plus size={13} strokeWidth={2.5} /> Add Lead</PrimaryButton>
+          </div>
         }
       />
 
@@ -426,6 +430,11 @@ export default function LeadsPage() {
           currentView={{ search, statusFilter, sourceFilter, assignedFilter, sortBy }}
           onApply={(view) => { setSearch(view.search || ""); setStatusFilter(view.statusFilter || "All"); setSourceFilter(view.sourceFilter || "All"); setAssignedFilter(view.assignedFilter || "All"); setSortBy(view.sortBy || "newest"); setCurrentPage(1); }}
         />
+        <CsvExportButton filename="leads.csv" rows={filteredLeads} columns={[
+          { key: "id", label: "ID" }, { key: "name", label: "Name" }, { key: "email", label: "Email" },
+          { key: "company", label: "Company" }, { key: "phone", label: "Phone" }, { key: "leadSource", label: "Source" },
+          { key: "leadStatus", label: "Status" }, { key: "assignedTo", label: "Assigned to" }, { key: "createdAt", label: "Created at" },
+        ]} />
       </FilterBar>
 
       {/* Table */}
@@ -525,6 +534,15 @@ export default function LeadsPage() {
       </TableShell>
 
       {/* ================= ADD LEAD MODAL ================= */}
+      <CsvImportModal isOpen={showImportModal} onClose={() => setShowImportModal(false)} entityType="lead" title="Import leads" onComplete={fetchLeads}
+        fields={[
+          { key: "name", label: "Name", required: true }, { key: "email", label: "Email", required: true },
+          { key: "company", label: "Company", required: true }, { key: "phone", label: "Phone" },
+          { key: "jobTitle", label: "Job title", aliases: ["title", "job_title"] }, { key: "companyAddress", label: "Company address", aliases: ["address"] },
+          { key: "pincode", label: "Postal code", aliases: ["zip", "postal_code"] }, { key: "leadSource", label: "Lead source", aliases: ["source"] },
+          { key: "leadStatus", label: "Lead status", aliases: ["status", "stage"] }, { key: "assignedTo", label: "Assigned to", aliases: ["owner", "assignee"] },
+          { key: "description", label: "Description" },
+        ]} />
       {showAddModal && (
         <AddLeadModal
           newLead={newLead}

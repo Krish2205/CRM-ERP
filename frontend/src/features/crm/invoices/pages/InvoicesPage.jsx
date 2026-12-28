@@ -8,6 +8,7 @@ import Modal from "@/shared/ui/overlay/Modal.jsx";
 import CustomFieldsRecordPanel from "@/shared/ui/forms/CustomFieldsRecordPanel.jsx";
 import RecordActivityTimeline from "@/shared/ui/forms/RecordActivityTimeline.jsx";
 import SavedViewsControl from "@/shared/ui/layout/SavedViewsControl.jsx";
+import CsvExportButton from "@/shared/ui/layout/CsvExportButton.jsx";
 import { PageRoot, PageHeader, KpiStrip, FilterBar, TableShell, Pagination, EmptyTableRow, inputCls, selectCls } from "@/shared/ui/layout/PageShell.jsx";
 import SimpleStatCard from "@/shared/ui/cards/SimpleStatCard.jsx";
 import { GridTableContainer, GridTableHeader, GridTableTh, GridTableTbody, GridTableTr, GridTableTd } from "@/shared/design/EnterpriseGrid.jsx";
@@ -232,6 +233,11 @@ export default function InvoicesPage() {
           currentView={{ searchTerm, statusFilter, sortBy }}
           onApply={(view) => { setSearchTerm(view.searchTerm || ""); setStatusFilter(view.statusFilter || "All"); setSortBy(view.sortBy || "newest"); setCurrentPage(1); }}
         />
+        <CsvExportButton filename="invoices.csv" rows={filtered} columns={[
+          { key: "invoiceNumber", label: "Invoice" }, { key: "leadName", label: "Customer" },
+          { key: "quoteNumber", label: "Quotation" }, { key: "status", label: "Status" },
+          { key: "total", label: "Total" }, { key: "createdAt", label: "Created at" },
+        ]} />
       </FilterBar>
 
       <TableShell>

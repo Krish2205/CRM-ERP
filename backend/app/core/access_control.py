@@ -25,6 +25,7 @@ MODULES = [
     "activities",
     "workflows",
     "search",
+    "data_imports",
 ]
 
 ACTIONS = ["read", "create", "update", "delete", "manage"]
@@ -78,6 +79,8 @@ DEFAULT_PERMISSION_DESCRIPTIONS: Dict[str, str] = {
     "workflows:update": "Update workflow pipelines and rules",
     "workflows:delete": "Delete workflow pipelines and rules",
     "search:read": "Search records the user can access",
+    "data_imports:read": "View owned data import jobs",
+    "data_imports:create": "Create data import jobs",
 }
 
 
@@ -155,6 +158,7 @@ def seed_rbac_defaults(db: Session, admin_user: Optional[User]) -> None:
             "workflows:create",
             "workflows:update",
             "workflows:delete",
+            "data_imports:create",
         }
     }
     viewer_codes = {c for c in all_permissions if c.endswith(":read")}
@@ -245,6 +249,7 @@ def route_permission_from_request(path: str, method: str) -> Optional[str]:
         ("/api/v1/activities", "activities"),
         ("/api/v1/workflows", "workflows"),
         ("/api/v1/workspace", "workspace"),
+        ("/api/v1/data", "data_imports"),
         ("/api/campaigns", "campaigns"),
         ("/api/leads", "leads"),
         ("/api/quotations", "quotations"),

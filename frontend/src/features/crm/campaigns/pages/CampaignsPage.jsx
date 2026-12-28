@@ -4,6 +4,8 @@ import Modal from "@/shared/ui/overlay/Modal.jsx";
 import CustomFieldsEditor from "@/shared/ui/forms/CustomFieldsEditor.jsx";
 import RecordActivityTimeline from "@/shared/ui/forms/RecordActivityTimeline.jsx";
 import SavedViewsControl from "@/shared/ui/layout/SavedViewsControl.jsx";
+import CsvExportButton from "@/shared/ui/layout/CsvExportButton.jsx";
+import CsvImportModal from "@/shared/ui/overlay/CsvImportModal.jsx";
 import api from "@/shared/api/httpClient.js";
 import { formatCurrency as formatCurrencyValue, formatDate as formatDateValue } from "@/shared/lib/formatters.js";
 import { confirmAction, showError, showMessage } from "@/shared/lib/errors.js";
@@ -57,6 +59,7 @@ export default function CampaignsPage() {
     campaignTypes: [],
   });
   const [modalOpen, setModalOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [managePicklistsOpen, setManagePicklistsOpen] = useState(false);
   const [selectedCampaign, setSelectedCampaign] = useState(null);
   const [campaignCustomFields, setCampaignCustomFields] = useState({});
@@ -346,6 +349,7 @@ export default function CampaignsPage() {
         subtitle={`${filteredCampaigns.length.toLocaleString()} records · track performance, budgets, and ROI`}
         actions={
           <>
+            <SecondaryButton onClick={() => setImportOpen(true)}><FileText size={13} /> Import CSV</SecondaryButton>
             <SecondaryButton onClick={() => setManagePicklistsOpen(true)}>
               <Settings size={13} strokeWidth={2} /> Manage Dropdowns
             </SecondaryButton>
@@ -390,8 +394,22 @@ export default function CampaignsPage() {
           currentView={{ searchTerm, statusFilter, typeFilter, sortBy }}
           onApply={(view) => { setSearchTerm(view.searchTerm || ""); setStatusFilter(view.statusFilter || "All"); setTypeFilter(view.typeFilter || "All"); setSortBy(view.sortBy || "newest"); }}
         />
+        <CsvExportButton filename="campaigns.csv" rows={filteredCampaigns} columns={[
+          { key: "id", label: "ID" }, { key: "name", label: "Name" }, { key: "campaignOwner", label: "Owner" },
+          { key: "type", label: "Type" }, { key: "status", label: "Status" }, { key: "startDate", label: "Start date" },
+          { key: "endDate", label: "End date" }, { key: "budgetedCost", label: "Budget" }, { key: "actualCost", label: "Spent" },
+          { key: "expectedRevenue", label: "Expected revenue" },
+        ]} />
       </FilterBar>
 
+      <CsvImportModal isOpen={importOpen} onClose={() => setImportOpen(false)} entityType="campaign" title="Import campaigns" onComplete={fetchCampaigns}
+        fields={[
+          { key: "name", label: "Campaign name", required: true }, { key: "campaignOwner", label: "Owner", required: true, aliases: ["owner"] },
+          { key: "type", label: "Type", required: true, aliases: ["campaign_type"] }, { key: "status", label: "Status" },
+          { key: "startDate", label: "Start date", aliases: ["start_date"] }, { key: "endDate", label: "End date", aliases: ["end_date"] },
+          { key: "budgetedCost", label: "Budget", aliases: ["budget", "budgeted_cost"] }, { key: "actualCost", label: "Spent", aliases: ["actual_cost"] },
+          { key: "expectedRevenue", label: "Expected revenue", aliases: ["expected_revenue"] }, { key: "description", label: "Description" },
+        ]} />
       <TableShell>
         <GridTableContainer className="border-0 rounded-none">
           <GridTableHeader>

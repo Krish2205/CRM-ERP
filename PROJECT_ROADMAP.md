@@ -19,16 +19,9 @@ Each numbered step is intended to be implemented and committed independently. Ke
 | 7 | Configurable CRM options and editable starter configurations | `feat(config): add workspace options and editable templates` |
 | 8 | Lead pipelines, guarded transitions, stage-triggered activities, and shared timelines | `feat(workflows): add configurable pipelines and activities` |
 | 9 | Cross-module search, saved CRM views, and dashboard widget preferences | `feat(ux): add configurable views search and analytics` |
+| 10 | Guided CSV imports for leads and campaigns, tracked row results with retries, duplicate checks, templates, and filtered CSV exports across core CRM records | `feat(data): add mapped imports and tracked exports` |
 
 ## Remaining steps
-
-### Step 10 — Build reliable data import and export
-
-Add guided CSV import with field mapping, validation preview, duplicate handling, row-level errors, and a downloadable result. Expand exports to respect filters and permissions. Run large imports as tracked background jobs.
-
-**Done when:** admins can preview and fix mappings before import, retry failed rows, and inspect job progress and results.
-
-**Commit:** `feat(data): add mapped imports and tracked exports`
 
 ### Step 11 — Add integration foundations
 
