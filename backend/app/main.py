@@ -10,6 +10,7 @@ from uuid import uuid4
 from xml.sax.saxutils import escape as xml_escape
 import base64
 import hashlib
+import time
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -224,9 +225,11 @@ app.add_middleware(
 
 @app.middleware("http")
 async def request_context_middleware(request: Request, call_next):
+    started = time.perf_counter()
     request.state.request_id = request.headers.get("X-Request-ID") or str(uuid4())
     response = await call_next(request)
     response.headers["X-Request-ID"] = request.state.request_id
+    response.headers["Server-Timing"] = f"app;dur={(time.perf_counter() - started) * 1000:.2f}"
     return response
 
 
@@ -3895,6 +3898,23 @@ def root():
             "docs": "/docs"
         }
     }
+
+
+@app.get("/health/live", tags=["health"])
+def health_live():
+    return {"status": "ok"}
+
+
+@app.get("/health/ready", tags=["health"])
+def health_ready():
+    from sqlalchemy import text
+
+    try:
+        with erp_engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+    except Exception:
+        return JSONResponse(status_code=503, content={"status": "unavailable", "database": "unavailable"})
+    return {"status": "ok", "database": "ok"}
 
 if __name__ == "__main__":
     import uvicorn
