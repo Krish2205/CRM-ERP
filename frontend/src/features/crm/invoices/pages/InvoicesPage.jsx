@@ -4,6 +4,7 @@ import { formatCurrency, formatDate } from "@/shared/lib/formatters.js";
 import { showError, showMessage, confirmAction } from "@/shared/lib/errors.js";
 import { downloadElementAsPdf } from "@/shared/lib/downloads.js";
 import Modal from "@/shared/ui/overlay/Modal.jsx";
+import CustomFieldsRecordPanel from "@/shared/ui/forms/CustomFieldsRecordPanel.jsx";
 import { PageRoot, PageHeader, KpiStrip, FilterBar, TableShell, Pagination, EmptyTableRow, inputCls, selectCls } from "@/shared/ui/layout/PageShell.jsx";
 import SimpleStatCard from "@/shared/ui/cards/SimpleStatCard.jsx";
 import { GridTableContainer, GridTableHeader, GridTableTh, GridTableTbody, GridTableTr, GridTableTd } from "@/shared/design/EnterpriseGrid.jsx";
@@ -504,6 +505,7 @@ function InvoiceModal({ invoice, companyProfile, onClose, onMarkPaid, onMarkOver
                         </div>
                       </div>
                     )}
+                    <CustomFieldsRecordPanel entityType="invoice" recordId={invoice.id} />
                   </div>
 
                   <div className="w-full lg:w-[320px] flex-shrink-0 space-y-6 lg:sticky lg:top-6 z-20">

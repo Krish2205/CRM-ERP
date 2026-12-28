@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import Modal from "@/shared/ui/overlay/Modal.jsx";
+import CustomFieldsEditor from "@/shared/ui/forms/CustomFieldsEditor.jsx";
 import api from "@/shared/api/httpClient.js";
 import { formatCurrency as formatCurrencyValue, formatDate as formatDateValue } from "@/shared/lib/formatters.js";
 import { confirmAction, showError, showMessage } from "@/shared/lib/errors.js";
@@ -54,6 +55,8 @@ export default function CampaignsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [managePicklistsOpen, setManagePicklistsOpen] = useState(false);
   const [selectedCampaign, setSelectedCampaign] = useState(null);
+  const [campaignCustomFields, setCampaignCustomFields] = useState({});
+  const [campaignCustomFieldsLoadFailed, setCampaignCustomFieldsLoadFailed] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
 
   const [searchTerm, setSearchTerm] = useState("");
@@ -216,13 +219,24 @@ export default function CampaignsPage() {
   }, [campaigns, searchTerm, statusFilter, typeFilter, sortBy]);
 
   /* ================= CRUD OPERATIONS ================= */
-  const openModal = (campaign = null) => {
+  const openModal = async (campaign = null) => {
     if (campaign) {
       setSelectedCampaign(campaign);
       setFormData({ ...campaign });
+      setCampaignCustomFields({});
+      setCampaignCustomFieldsLoadFailed(false);
+      try {
+        const response = await api.get(`/api/v1/custom-fields/entities/campaign/${campaign.id}/values`);
+        setCampaignCustomFields(response.data?.values || {});
+      } catch (error) {
+        setCampaignCustomFieldsLoadFailed(true);
+        showError(error, "Unable to load campaign custom fields");
+      }
       setIsEditing(false);
     } else {
       setSelectedCampaign(null);
+      setCampaignCustomFields({});
+      setCampaignCustomFieldsLoadFailed(false);
       setFormData({
         name: "",
         campaignOwner: "",
@@ -245,6 +259,10 @@ export default function CampaignsPage() {
   };
 
   const saveCampaign = async () => {
+    if (campaignCustomFieldsLoadFailed) {
+      showMessage("Custom fields could not be loaded. Close and reopen this campaign before saving.");
+      return;
+    }
     if (!formData.name || !formData.campaignOwner || !formData.type) {
       showMessage("Please fill in required fields");
       return;
@@ -258,11 +276,14 @@ export default function CampaignsPage() {
     };
 
     try {
+      let campaignId = selectedCampaign?.id;
       if (selectedCampaign) {
         await api.put(`${API}/${selectedCampaign.id}`, payload);
       } else {
-        await api.post(API, payload);
+        const response = await api.post(API, payload);
+        campaignId = response.data?.id;
       }
+      if (campaignId) await api.put(`/api/v1/custom-fields/entities/campaign/${campaignId}/values`, { values: campaignCustomFields });
       fetchCampaigns();
       fetchCampaignPicklists();
       setModalOpen(false);
@@ -517,6 +538,9 @@ export default function CampaignsPage() {
         <CampaignModal
           selectedCampaign={selectedCampaign}
           formData={formData}
+          customFields={campaignCustomFields}
+          setCustomFields={setCampaignCustomFields}
+          customFieldsLoadFailed={campaignCustomFieldsLoadFailed}
           isEditing={isEditing}
           setIsEditing={setIsEditing}
           updateField={updateField}
@@ -547,6 +571,9 @@ export default function CampaignsPage() {
 function CampaignModal({
   selectedCampaign,
   formData,
+  customFields,
+  setCustomFields,
+  customFieldsLoadFailed,
   isEditing,
   setIsEditing,
   updateField,
@@ -635,6 +662,8 @@ function CampaignModal({
                 />
               </div>
 
+              <CustomFieldsEditor entityType="campaign" values={customFields} onChange={setCustomFields} />
+
               <div className="flex gap-3 pt-5 border-t border-slate-100 items-center justify-end">
                 <button
                   onClick={() => {
@@ -647,6 +676,7 @@ function CampaignModal({
                 </button>
                 <button
                   onClick={saveCampaign}
+                  disabled={customFieldsLoadFailed}
                   className="h-9 px-5 bg-indigo-600 text-white hover:bg-indigo-700 rounded text-xs font-semibold transition-colors shadow-sm cursor-pointer"
                 >
                   {selectedCampaign ? "Save Changes" : "Create Campaign"}
@@ -657,6 +687,7 @@ function CampaignModal({
         ) : (
           <div className="p-6 max-w-6xl mx-auto">
             <div className="flex flex-col lg:flex-row gap-6 items-stretch">
+              <CustomFieldsEditor entityType="campaign" values={customFields} readOnly />
               {/* Main Content Column (Left) */}
               <div className="flex-1 space-y-5">
                 {/* Performance Analysis Card */}

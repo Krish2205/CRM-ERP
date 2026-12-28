@@ -136,6 +136,7 @@ def seed_rbac_defaults(db: Session, admin_user: Optional[User]) -> None:
             "bom:create",
             "bom:update",
             "config:update",
+            "custom_fields:update",
         }
     }
     viewer_codes = {c for c in all_permissions if c.endswith(":read")}

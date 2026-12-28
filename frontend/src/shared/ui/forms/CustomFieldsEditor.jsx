@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import api from '@/shared/api/httpClient.js';
 import { showError } from '@/shared/lib/errors.js';
 
-export default function CustomFieldsEditor({ entityType, values = {}, onChange }) {
+export default function CustomFieldsEditor({ entityType, values = {}, onChange, readOnly = false }) {
   const [definitions, setDefinitions] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -45,6 +45,7 @@ export default function CustomFieldsEditor({ entityType, values = {}, onChange }
               key={definition.id}
               definition={definition}
               value={values?.[definition.field_key]}
+              readOnly={readOnly}
               onChange={(value) => update(definition.field_key, value)}
             />
           ))}
@@ -54,10 +55,20 @@ export default function CustomFieldsEditor({ entityType, values = {}, onChange }
   );
 }
 
-function FieldInput({ definition, value, onChange }) {
+function FieldInput({ definition, value, onChange, readOnly }) {
   const id = `custom-${definition.entity_type}-${definition.field_key}`;
   const controlClass = 'mt-1.5 h-10 w-full rounded-control border border-control bg-surface px-3 text-body text-ink focus:border-accent-strong focus:outline-2 focus:outline-accent';
   const shared = { id, required: definition.is_required, className: controlClass };
+
+  if (readOnly) {
+    const displayValue = Array.isArray(value) ? value.join(', ') : value == null || value === '' ? '—' : typeof value === 'boolean' ? (value ? 'Yes' : 'No') : String(value);
+    return (
+      <div className="block min-w-0">
+        <span className="text-label font-medium text-ink-secondary">{definition.label}</span>
+        <p className="mt-1.5 min-h-10 rounded-control border border-line bg-sunken px-3 py-2 text-body text-ink">{displayValue}</p>
+      </div>
+    );
+  }
 
   return (
     <label htmlFor={id} className="block min-w-0">
