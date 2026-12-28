@@ -18,7 +18,11 @@ if config.config_file_name is not None:
 # for 'autogenerate' support
 from app.db import model_registry  # noqa: F401
 from app.db.base import Base
+from app.core.config import settings
 target_metadata = Base.metadata
+
+# Use the same database as the running application, including its resolved SQLite path.
+config.set_main_option("sqlalchemy.url", settings.DATABASE_URL.replace("%", "%%"))
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:

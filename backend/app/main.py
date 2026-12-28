@@ -17,6 +17,7 @@ from urllib.parse import urlparse
 
 from fastapi import FastAPI, Request, Depends, HTTPException, status, Query, Body, UploadFile, File, BackgroundTasks
 from fastapi.exceptions import RequestValidationError
+from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -166,13 +167,13 @@ def _error_response(
 ):
     return JSONResponse(
         status_code=status_code,
-        content=_build_error_payload(
+        content=jsonable_encoder(_build_error_payload(
             request=request,
             status_code=status_code,
             message=message,
             details=details,
             code=code,
-        ),
+        ), custom_encoder={Exception: str}),
         headers=headers or {},
     )
 
