@@ -71,9 +71,10 @@ export default function LeadsPage() {
     description: "",
   });
 
-  const leadSources = ["Website", "LinkedIn", "Referral", "Cold Call", "Event", "Partner"];
-  const stages = ["New", "Contacted", "Qualified", "Negotiation", "Won", "Lost"];
-  const [teamMembers, setTeamMembers] = useState(["Krish", "Rahul", "Priya", "Amit", "Sneha"]);
+  const [leadSources, setLeadSources] = useState([]);
+  const [stages, setStages] = useState([]);
+  const [activityTypes, setActivityTypes] = useState([]);
+  const [teamMembers, setTeamMembers] = useState([]);
 
   useEffect(() => {
     if (!selectedLead?.id) {
@@ -133,14 +134,12 @@ export default function LeadsPage() {
         if (active) {
           setLeads(leadsRes.data || []);
           setCampaigns(campaignsRes.data || []);
-          if (picklistsRes.data?.campaignOwners) {
-            const owners = picklistsRes.data.campaignOwners
-              .filter(o => o.is_active !== false)
-              .map(o => o.value);
-            if (owners.length > 0) {
-              setTeamMembers(owners);
-            }
-          }
+          const values = (items) => (items || []).filter(item => item.is_active !== false).map(item => item.value);
+          const unique = (items) => [...new Set(items.filter(Boolean))];
+          setLeadSources(unique([...values(picklistsRes.data?.leadSources), ...(leadsRes.data || []).map(lead => lead.leadSource)]));
+          setStages(unique([...values(picklistsRes.data?.leadStages), ...(leadsRes.data || []).map(lead => lead.leadStatus)]));
+          setActivityTypes(values(picklistsRes.data?.activityTypes));
+          setTeamMembers(unique([...values(picklistsRes.data?.campaignOwners), ...(leadsRes.data || []).map(lead => lead.assignedTo)]));
         }
       } catch (err) {
         if (err.name !== 'CanceledError') {
@@ -545,6 +544,7 @@ export default function LeadsPage() {
           leadSources={leadSources}
           stages={stages}
           teamMembers={teamMembers}
+          activityTypes={activityTypes}
           campaigns={campaigns}
           getStatusColor={getStatusColor}
           getStatusIcon={getStatusIcon}
@@ -649,6 +649,7 @@ function LeadDetailModal({
   leadSources,
   stages,
   teamMembers,
+  activityTypes,
   campaigns,
   getStatusColor,
   getStatusIcon,
@@ -663,6 +664,12 @@ function LeadDetailModal({
     followUpDate: new Date().toISOString().slice(0, 16),
     nextFollowUpDate: ""
   });
+
+  useEffect(() => {
+    if (activityTypes.length && !activityTypes.includes(newFollowUp.activityType)) {
+      setNewFollowUp((current) => ({ ...current, activityType: activityTypes[0] }));
+    }
+  }, [activityTypes, newFollowUp.activityType]);
 
   const fetchFollowUps = useCallback(async () => {
     if (!selectedLead?.id) return;
@@ -929,10 +936,7 @@ function LeadDetailModal({
                               onChange={(e) => setNewFollowUp({ ...newFollowUp, activityType: e.target.value })}
                               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs outline-none bg-white focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
                             >
-                              <option value="Call">Call</option>
-                              <option value="Email">Email</option>
-                              <option value="Meeting">Meeting</option>
-                              <option value="Other">Other</option>
+                              {activityTypes.map((type) => <option key={type} value={type}>{type}</option>)}
                             </select>
                           </div>
                           <div>

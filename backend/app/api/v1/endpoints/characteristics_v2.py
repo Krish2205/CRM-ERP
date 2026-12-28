@@ -6,7 +6,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
-from sqlalchemy import and_, or_
+from sqlalchemy import and_, or_, func
 
 from app.db.session import get_db
 from app.models.characteristics_v2 import (
@@ -20,6 +20,7 @@ from app.models.characteristics_v2 import (
     DependencyRuleAction
 )
 from app.models.material import Material, MaterialCharacteristicValue
+from app.models.crm import CRMLead, CRMCampaign, CRMLeadFollowUp
 from app.models.bom_item import BOMItem
 from app.schemas.characteristics_v2 import (
     CharacteristicCreate,
@@ -65,6 +66,27 @@ CRM_PICKLISTS = {
             "PPC",
             "SEO",
         ],
+    },
+    "lead-source": {
+        "code": "CRM_LEAD_SOURCE",
+        "name": "CRM Lead Source",
+        "description": "Selectable lead acquisition sources",
+        "sequence": 902,
+        "default_values": ["Website", "LinkedIn", "Referral", "Cold Call", "Event", "Partner"],
+    },
+    "lead-stage": {
+        "code": "CRM_LEAD_STAGE",
+        "name": "CRM Lead Stage",
+        "description": "Selectable lead pipeline stages",
+        "sequence": 903,
+        "default_values": ["New", "Contacted", "Qualified", "Negotiation", "Won", "Lost"],
+    },
+    "activity-type": {
+        "code": "CRM_ACTIVITY_TYPE",
+        "name": "CRM Activity Type",
+        "description": "Selectable CRM record activity types",
+        "sequence": 904,
+        "default_values": ["Call", "Email", "Meeting", "Other"],
     },
 }
 
@@ -155,6 +177,9 @@ def list_crm_picklists(db: Session = Depends(get_db)):
     return {
         "campaignOwners": _serialize_crm_picklist("campaign-owner", db)["values"],
         "campaignTypes": _serialize_crm_picklist("campaign-type", db)["values"],
+        "leadSources": _serialize_crm_picklist("lead-source", db)["values"],
+        "leadStages": _serialize_crm_picklist("lead-stage", db)["values"],
+        "activityTypes": _serialize_crm_picklist("activity-type", db)["values"],
     }
 
 
@@ -242,6 +267,22 @@ def delete_crm_picklist_value(
     ).first()
     if not db_value:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Value not found")
+
+    value_column = {
+        "campaign-owner": (CRMCampaign.campaign_owner, CRMLead.assigned_to),
+        "campaign-type": (CRMCampaign.type,),
+        "lead-source": (CRMLead.lead_source,),
+        "lead-stage": (CRMLead.lead_status,),
+        "activity-type": (CRMLeadFollowUp.activity_type,),
+    }.get(field, ())
+    if any(
+        db.query(column).filter(func.lower(column) == db_value.value.strip().lower()).first()
+        for column in value_column
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This value is used by existing records. Deactivate it to preserve record history.",
+        )
 
     db.delete(db_value)
     db.commit()
