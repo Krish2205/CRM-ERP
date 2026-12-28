@@ -1374,6 +1374,7 @@ def create_quote(
     q.subtotal, q.tax, q.discount, q.total = subtotal, tax_p, disc, (subtotal + tax_a - disc)
     db.add(q)
     db.flush()
+    replace_custom_field_values(db, "quotation", str(q.id), data.get("customFields", {}))
     
     # Save v1 version record
     items_list = []
@@ -1603,6 +1604,9 @@ def update_quote(
         q.subtotal = subtotal
         tax_a = (subtotal * q.tax) / 100
         q.total = subtotal + tax_a - q.discount
+
+    if "customFields" in data:
+        replace_custom_field_values(db, "quotation", str(q.id), data.get("customFields") or {})
         
     db.flush()  # Flush so q.items and other fields are populated
     

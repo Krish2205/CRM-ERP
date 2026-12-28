@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import Modal from "@/shared/ui/overlay/Modal.jsx";
+import CustomFieldsEditor from "@/shared/ui/forms/CustomFieldsEditor.jsx";
 
 const API = "/api";
 
@@ -33,6 +34,8 @@ export default function QuotationsPage() {
   const [modal, setModal] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
   const [selectedQuote, setSelectedQuote] = useState(null);
+  const [newQuoteCustomFields, setNewQuoteCustomFields] = useState({});
+  const [quoteCustomFields, setQuoteCustomFields] = useState({});
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [leadFilter, setLeadFilter] = useState("All");
@@ -152,8 +155,9 @@ export default function QuotationsPage() {
       showMessage("Please fill all item details correctly"); return;
     }
     try {
-      await api.post(`${API}/quotations`, { ...form, subtotal, total });
+      await api.post(`${API}/quotations`, { ...form, subtotal, total, customFields: newQuoteCustomFields });
       fetchQuotes(); setModal(false); resetForm();
+      setNewQuoteCustomFields({});
     } catch (e) { showError(e, "Error creating quote"); }
   };
 
@@ -166,6 +170,8 @@ export default function QuotationsPage() {
         validFrom: data.validFrom ?? data.valid_from,
         validTo: data.validTo ?? data.valid_to,
       });
+      const fields = await api.get(`/api/v1/custom-fields/entities/quotation/${id}/values`);
+      setQuoteCustomFields(fields.data?.values || {});
       setDetailOpen(true);
     } catch (e) { showError(e, "Error loading quote details"); }
   };
@@ -173,7 +179,7 @@ export default function QuotationsPage() {
   const updateQuote = async () => {
     try {
       await api.put(`${API}/quotations/${selectedQuote.id}`, {
-        ...selectedQuote, subtotal, total,
+        ...selectedQuote, subtotal, total, customFields: quoteCustomFields,
       });
       const refreshed = await api.get(`${API}/quotations/${selectedQuote.id}`);
       const data = refreshed.data;
@@ -538,6 +544,7 @@ export default function QuotationsPage() {
       {modal && (
         <CreateModal
           form={form} setForm={setForm}
+          customFields={newQuoteCustomFields} setCustomFields={setNewQuoteCustomFields}
           leads={leads} campaigns={campaigns} boms={boms}
           subtotal={subtotal} taxAmount={taxAmount} total={total}
           updateItem={updateItem} addItem={addItem} removeItem={removeItem}
@@ -550,6 +557,7 @@ export default function QuotationsPage() {
       {detailOpen && selectedQuote && (
         <DetailModal
           quote={selectedQuote} setQuote={setSelectedQuote}
+          customFields={quoteCustomFields} setCustomFields={setQuoteCustomFields}
           leads={leads} campaigns={campaigns} boms={boms} companyProfile={companyProfile}
           updateItem={updateItem} addItem={addItem} removeItem={removeItem}
           onUpdate={updateQuote} onDelete={deleteQuote}
@@ -566,7 +574,7 @@ export default function QuotationsPage() {
 /* ═══════════════════════════════════════════════════════════
    CREATE MODAL
 ═══════════════════════════════════════════════════════════ */
-function CreateModal({ form, setForm, leads, campaigns, boms, subtotal, taxAmount, total,
+function CreateModal({ form, setForm, customFields, setCustomFields, leads, campaigns, boms, subtotal, taxAmount, total,
   updateItem, addItem, removeItem, onSubmit, onClose }) {
   const selLead = leads.find(l => String(l.id) === String(form.leadId));
 
@@ -737,6 +745,8 @@ function CreateModal({ form, setForm, leads, campaigns, boms, subtotal, taxAmoun
             />
           </Field>
 
+          <CustomFieldsEditor entityType="quotation" values={customFields} onChange={setCustomFields} />
+
           <Summary subtotal={subtotal} taxAmount={taxAmount} total={total}
             tax={form.tax} discount={form.discount}
             setTax={v => setForm({ ...form, tax: v })}
@@ -776,7 +786,7 @@ const buildTree = (items) => {
    DETAIL MODAL
 ═══════════════════════════════════════════════════════════ */
 function DetailModal({
-  quote, setQuote, leads, campaigns, companyProfile,
+  quote, setQuote, customFields, setCustomFields, leads, campaigns, companyProfile,
   updateItem, addItem, removeItem,
   onUpdate, onDelete, onDuplicate, onConvert, onClose,
   fmt, fmtDate, boms, fetchQuotes
@@ -1297,6 +1307,7 @@ function DetailModal({
                           </div>
                         </div>
                       </div>
+                      <CustomFieldsEditor entityType="quotation" values={customFields} onChange={setCustomFields} />
                     </>
                   )}
 
