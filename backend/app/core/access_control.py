@@ -217,6 +217,7 @@ def route_permission_from_request(path: str, method: str) -> Optional[str]:
         ("/api/v1/bom-versions", "bom"),
         ("/api/v1/bom-variants", "bom"),
         ("/api/v1/config", "config"),
+        ("/api/v1/custom-fields", "config"),
         ("/api/v1/workspace", "workspace"),
         ("/api/campaigns", "campaigns"),
         ("/api/leads", "leads"),

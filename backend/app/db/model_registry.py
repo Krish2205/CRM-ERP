@@ -9,6 +9,7 @@ import app.models.bom_item  # noqa: F401
 import app.models.characteristics  # noqa: F401
 import app.models.characteristics_v2  # noqa: F401
 import app.models.crm  # noqa: F401
+import app.models.custom_field  # noqa: F401
 import app.models.material  # noqa: F401
 import app.models.production  # noqa: F401
 import app.models.routing  # noqa: F401

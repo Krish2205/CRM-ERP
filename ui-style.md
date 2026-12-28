@@ -43,7 +43,7 @@ CRM/
         │   ├── layouts/          # DashboardLayout.jsx, Sidebar.jsx
         │   └── router/           # AppRouter.jsx, routePreloaders.js
         ├── features/
-        │   ├── admin/configuration/pages/  # ConfigurationMasterPage & 4 manager pages
+        │   ├── admin/configuration/pages/  # Configuration center & workspace/custom-field managers
         │   ├── ai-assistant/               # aiApi.js, AICopilotDrawer.jsx
         │   ├── auth/                       # AuthProvider, Login, SSO, FirstLogin, SecurityCenter, AccessDenied
         │   ├── crm/                        # dashboard, home, campaigns, leads, quotations, sales-orders, invoices
@@ -79,7 +79,7 @@ All routes are defined in `frontend/src/app/router/AppRouter.jsx` inside `HashRo
 | `/inventory` | `InventoryPage` | `frontend/src/features/manufacturing/inventory/pages/InventoryPage.jsx` | Protected | `materials:read` | Stock levels, transactions, purchase orders, CSV export, stock adjustment modal |
 | `/bom` | `BOMManagementPage` | `frontend/src/features/manufacturing/bom/pages/BOMManagementPage.jsx` | Protected | `bom:read` | BOM list, create BOM modal, full-screen BOM tree editor |
 | `/bom/:id` | `BOMDetailsPage` | `frontend/src/features/manufacturing/bom/pages/BOMDetailsPage.jsx` | Protected | `bom:read` | Variant-isolated BOM details, editor, revision history |
-| `/admin/config` | `ConfigurationMasterPage` | `frontend/src/features/admin/configuration/pages/ConfigurationMasterPage.jsx` | Protected | `config:read` | Tabbed admin center: Characteristics, Classes, Company Profile |
+| `/admin/config` | `ConfigurationMasterPage` | `frontend/src/features/admin/configuration/pages/ConfigurationMasterPage.jsx` | Protected | `config:read` | Tabbed admin center: Characteristics, Classes, Company Profile, Workspace, Custom Fields |
 | `*` | Redirect | `frontend/src/app/router/AppRouter.jsx` | Any | — | Redirects unknown routes to `/` |
 
 ### Key Modals & Drawers
@@ -173,7 +173,7 @@ flowchart TD
 - **Manufacturing (`MaterialMasterPage`, `InventoryPage`, `BOMManagementPage`, `BOMDetailsPage`)**:
   - Custom headers, `AccentStatCard` strips, filter bars, `EnterpriseGrid` tables, and full-screen/split-pane BOM tree views.
 - **Admin (`ConfigurationMasterPage`, `SecurityCenterPage`)**:
-  - `ConfigurationMasterPage` has a sticky top header with 3-tab switcher (`Characteristics`, `Classes`, `Company Profile`).
+  - `ConfigurationMasterPage` has a sticky top header with tabs for `Characteristics`, `Classes`, `Company Profile`, `Workspace`, and `Custom Fields`.
   - `SecurityCenterPage` has user/role/permission management panels with search, filters, and pagination.
 - **Auth Pages (`LoginPage`, `SSOCallbackPage`, `FirstLoginPasswordChangePage`, `AccessDeniedPage`)**:
   - Login uses a centered, narrow white card on a warm orange-to-neutral canvas gradient. Form controls and primary actions are full-width and touch-friendly. Other auth pages use their own focused layouts.
@@ -272,9 +272,10 @@ At < md: sticky BOPP ERP top bar; menu opens a left navigation drawer.
 ### 5.6 Admin (`ConfigurationMasterPage`, `SecurityCenterPage`)
 ```text
 +-------------------------------------------------------------------------+
-| Dynamic Configuration Center   [ Characteristics | Classes | Company ]  |
+| Configuration Center [ Characteristics | Classes | Company | Workspace ]|
+|                         [ Custom Fields ]                              |
 +-------------------------------------------------------------------------+
-| [ Active Tab Content: CharacteristicsManager / ClassManager / Profile ] |
+| [ Active Tab Content: characteristics / profile / workspace / fields ] |
 +-------------------------------------------------------------------------+
 ```
 *Files*: `ConfigurationMasterPage.jsx`, `SecurityCenterPage.jsx`
@@ -302,6 +303,8 @@ At < md: sticky BOPP ERP top bar; menu opens a left navigation drawer.
 | `ToastProvider` | `frontend/src/shared/ui/feedback/ToastProvider.jsx` | Global toast notification stack | `children` | Root (`main.jsx`) |
 | `ConfirmDialogProvider` | `frontend/src/shared/ui/feedback/ConfirmDialogProvider.jsx` | Global confirmation modal | `children` | Root (`main.jsx`) |
 | `RouteErrorBoundary` | `frontend/src/shared/ui/feedback/RouteErrorBoundary.jsx` | Catches route render errors | `children` | `AppRouter.jsx` |
+| `WorkspaceSettingsPage` | `frontend/src/features/admin/configuration/pages/WorkspaceSettingsPage.jsx` | Workspace industry, currency, locale, time zone, and terminology settings | Workspace preferences | Configuration Center |
+| `CustomFieldsManagerPage` | `frontend/src/features/admin/configuration/pages/CustomFieldsManagerPage.jsx` | Create, edit, archive, and order typed custom field definitions by record type | Entity type and field metadata | Configuration Center |
 | `SimpleStatCard` | `frontend/src/shared/ui/cards/SimpleStatCard.jsx` | Compact KPI stat card | `label`, `value`, `icon`, `trend` | Shared (CRM list pages) |
 | `AccentStatCard` | `frontend/src/shared/ui/cards/AccentStatCard.jsx` | Stat card with accent styling | `title`, `value`, `icon` | Shared (`MaterialMasterPage`, `BOMManagementPage`) |
 | `GradientMetricCard` | `frontend/src/shared/ui/cards/GradientMetricCard.jsx` | Gradient metric card | `title`, `value` | Shared UI card |
@@ -322,6 +325,7 @@ At < md: sticky BOPP ERP top bar; menu opens a left navigation drawer.
 - **Status**: success `#047857`, warning `#805b00`, danger `#b4123c`, info `#2f5597`, each with a pale matching background token. Dashboard pipeline stages have separate tokens: new `#86868e`, contacted `#5f82c9`, qualified `#27272b`, negotiation `#d45800`, won `#0f8a5f`, lost `#c8102e`.
 - **Legacy utility mapping**: Tailwind `slate-*` utilities map to the warm neutral scale and `indigo-*` utilities map to ink neutrals. New shared UI should use semantic tokens (`bg-canvas`, `text-ink`, `border-line`, `bg-accent`) directly.
 - **Workspace defaults**: Currency and locale preferences drive shared currency, number, and date formatters. Workspace terminology keys can override CRM list headings; supported CRM heading keys include `leads`, `campaigns`, `quotations`, `salesOrders`, and `invoices`.
+- **Custom fields**: Definitions are scoped to a configurable record type and support text, number, date, boolean, single-choice, and multiple-choice values. Custom values are validated by the backend API; record forms are not yet connected to the value API.
 
 ### Typography
 - `@fontsource-variable/onest` supplies the `Onest Variable` font. Both `--font-sans` and `--font-display` use Onest first, followed by system sans-serif fallbacks.
