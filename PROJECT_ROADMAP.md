@@ -20,16 +20,9 @@ Each numbered step is intended to be implemented and committed independently. Ke
 | 8 | Lead pipelines, guarded transitions, stage-triggered activities, and shared timelines | `feat(workflows): add configurable pipelines and activities` |
 | 9 | Cross-module search, saved CRM views, and dashboard widget preferences | `feat(ux): add configurable views search and analytics` |
 | 10 | Guided CSV imports for leads and campaigns, tracked row results with retries, duplicate checks, templates, and filtered CSV exports across core CRM records | `feat(data): add mapped imports and tracked exports` |
+| 11 | Versioned integration APIs, permission-scoped revocable credentials, signed owner-scoped webhook subscriptions, lead event delivery logs, idempotent event IDs, and manual retry | `feat(integrations): add scoped API access and webhooks` |
 
 ## Remaining steps
-
-### Step 11 — Add integration foundations
-
-Provide documented API versioning, scoped API credentials, webhook subscriptions, delivery logs, retries, and idempotency for supported integration events. Add connection settings for selected external services only when credentials and requirements are configured.
-
-**Done when:** admins can manage scoped credentials and webhook endpoints, inspect delivery outcomes, and safely retry failed deliveries.
-
-**Commit:** `feat(integrations): add scoped API access and webhooks`
 
 ### Step 12 — Strengthen security and platform reliability
 

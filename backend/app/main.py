@@ -9,11 +9,12 @@ import traceback
 from uuid import uuid4
 from xml.sax.saxutils import escape as xml_escape
 import base64
+import hashlib
 from pathlib import Path
 from urllib.parse import urlparse
 
 
-from fastapi import FastAPI, Request, Depends, HTTPException, status, Query, Body, UploadFile, File
+from fastapi import FastAPI, Request, Depends, HTTPException, status, Query, Body, UploadFile, File, BackgroundTasks
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, FileResponse, StreamingResponse
@@ -58,6 +59,8 @@ from app.models import (
     GlobalCharacteristic, MaterialCharacteristicValue,
     SuperBOM, SuperBOMComponent
 )
+from app.models.integration import ApiCredential
+from app.api.v1.endpoints.integrations import emit_webhook_event
 
 # ==============================================================================
 # ERROR HANDLING HELPERS
@@ -280,18 +283,32 @@ async def rbac_middleware(request: Request, call_next):
         )
 
     token = auth_header.split(" ", 1)[1].strip()
-    try:
-        payload = decode_token_payload(token)
-        user_id = int(payload.get("sub"))
-    except Exception:
-        return _error_response(
-            request=request,
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            message="Invalid token",
-        )
-
     db = ERPSessionLocal()
     try:
+        credential_scopes = None
+        if token.startswith("crm_live_"):
+            digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
+            credential = db.query(ApiCredential).filter(
+                ApiCredential.token_hash == digest,
+                ApiCredential.is_active.is_(True),
+            ).first()
+            if credential is None or (credential.expires_at and credential.expires_at <= datetime.datetime.utcnow()):
+                return _error_response(request=request, status_code=status.HTTP_401_UNAUTHORIZED, message="Invalid API credential")
+            user_id = credential.user_id
+            credential_scopes = set(credential.scopes or [])
+            credential.last_used_at = datetime.datetime.utcnow()
+            db.commit()
+        else:
+            try:
+                payload = decode_token_payload(token)
+                user_id = int(payload.get("sub"))
+            except Exception:
+                return _error_response(
+                    request=request,
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    message="Invalid token",
+                )
+
         user = db.query(ERPUser).filter(ERPUser.id == user_id, ERPUser.is_active == True).first()
         if not user:
             return _error_response(
@@ -308,6 +325,8 @@ async def rbac_middleware(request: Request, call_next):
             )
 
         permission_codes = get_user_permission_codes(db, user)
+        if credential_scopes is not None:
+            permission_codes &= credential_scopes
         if not has_permission(permission_codes, required_permission):
             return _error_response(
                 request=request,
@@ -1081,7 +1100,7 @@ def get_leads(db: Session = Depends(get_crm_db)):
     } for l in leads]
 
 @app.post("/api/leads")
-def add_lead(data: dict = Body(...), db: Session = Depends(get_crm_db)):
+def add_lead(background_tasks: BackgroundTasks, data: dict = Body(...), db: Session = Depends(get_crm_db), current_user_id: int = Depends(get_current_user)):
     campaign_id = None
     campaign_raw = data.get("campaignId")
     if campaign_raw not in (None, ""):
@@ -1110,10 +1129,11 @@ def add_lead(data: dict = Body(...), db: Session = Depends(get_crm_db)):
     enforce_lead_stage_transition(db, l, None)
     replace_custom_field_values(db, "lead", str(l.id), data.get("customFields", {}))
     db.commit()
+    emit_webhook_event(db, "leads.created", {"id": l.id, "name": l.name, "email": l.email, "company": l.company, "leadStatus": l.lead_status}, background_tasks, owner_user_id=current_user_id)
     return {"message": "Lead added", "id": l.id}
 
 @app.put("/api/leads/{id}")
-def update_lead(id: int, data: dict = Body(...), db: Session = Depends(get_crm_db)):
+def update_lead(id: int, background_tasks: BackgroundTasks, data: dict = Body(...), db: Session = Depends(get_crm_db), current_user_id: int = Depends(get_current_user)):
     l = db.query(CRMLead).get(id)
     if not l: raise HTTPException(404, "Lead not found")
     previous_stage = l.lead_status
@@ -1148,10 +1168,11 @@ def update_lead(id: int, data: dict = Body(...), db: Session = Depends(get_crm_d
     if "customFields" in data:
         replace_custom_field_values(db, "lead", str(l.id), data.get("customFields") or {})
     db.commit()
+    emit_webhook_event(db, "leads.updated", {"id": l.id, "name": l.name, "email": l.email, "company": l.company, "leadStatus": l.lead_status}, background_tasks, owner_user_id=current_user_id)
     return {"message": "Lead updated"}
 
 @app.delete("/api/leads/{id}")
-def delete_lead(id: int, permanent: bool = False, db: Session = Depends(get_crm_db)):
+def delete_lead(id: int, background_tasks: BackgroundTasks, permanent: bool = False, db: Session = Depends(get_crm_db), current_user_id: int = Depends(get_current_user)):
     l = db.query(CRMLead).get(id)
     if not l:
         raise HTTPException(404, "Lead not found")
@@ -1163,11 +1184,13 @@ def delete_lead(id: int, permanent: bool = False, db: Session = Depends(get_crm_
             f"Delete blocked: this lead is linked to {linked_quotes} quotation(s). Remove or reassign those quotations before deleting."
         )
 
+    deleted_payload = {"id": l.id, "name": l.name, "email": l.email, "company": l.company}
     if permanent:
         db.delete(l)
     else:
         l.is_active = False
     db.commit()
+    emit_webhook_event(db, "leads.deleted", deleted_payload, background_tasks, owner_user_id=current_user_id)
     return {"message": "Lead " + ("deleted permanently" if permanent else "soft deleted")}
 
 # Lead Follow-ups

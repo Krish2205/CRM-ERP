@@ -1,3 +1,4 @@
+import hashlib
 from datetime import datetime, timedelta
 from typing import Callable, Optional, Set
 
@@ -9,6 +10,21 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.models.user import User
+
+
+def _api_credential(token: str, db: Session):
+    if not token.startswith("crm_live_"):
+        return None
+    from app.models.integration import ApiCredential
+
+    digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    credential = db.query(ApiCredential).filter(
+        ApiCredential.token_hash == digest,
+        ApiCredential.is_active.is_(True),
+    ).first()
+    if credential is None or (credential.expires_at and credential.expires_at <= datetime.utcnow()):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="API credential is invalid or expired")
+    return credential
 
 try:
     import bcrypt as _bcrypt  # type: ignore
@@ -73,8 +89,9 @@ def decode_token(token: str) -> int:
     return int(payload["sub"])
 
 
-def get_current_user(token: str = Depends(oauth2_scheme)) -> int:
-    return decode_token(token)
+def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)) -> int:
+    credential = _api_credential(token, db)
+    return credential.user_id if credential is not None else decode_token(token)
 
 
 def get_current_active_user(
@@ -82,6 +99,14 @@ def get_current_active_user(
     token: str = Depends(oauth2_scheme),
     db: Session = Depends(get_db),
 ) -> User:
+    credential = _api_credential(token, db)
+    if credential is not None:
+        user = db.query(User).filter(User.id == credential.user_id, User.is_active.is_(True)).first()
+        if not user:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Inactive or missing user")
+        request.state.api_credential_id = credential.id
+        request.state.api_scopes = set(credential.scopes or [])
+        return user
     payload = decode_token_payload(token)
     user_id = int(payload["sub"])
     user = db.query(User).filter(User.id == user_id).first()
@@ -104,6 +129,11 @@ def get_current_user_permissions(
     current_user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db),
 ) -> Set[str]:
+    credential = _api_credential(token, db)
+    if credential is not None:
+        from app.core.access_control import get_user_permission_codes
+
+        return set(credential.scopes or []) & get_user_permission_codes(db, current_user)
     payload = decode_token_payload(token)
     claim_permissions = payload.get("permissions") or []
     if claim_permissions:

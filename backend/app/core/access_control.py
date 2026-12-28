@@ -26,6 +26,7 @@ MODULES = [
     "workflows",
     "search",
     "data_imports",
+    "integrations",
 ]
 
 ACTIONS = ["read", "create", "update", "delete", "manage"]
@@ -81,6 +82,8 @@ DEFAULT_PERMISSION_DESCRIPTIONS: Dict[str, str] = {
     "search:read": "Search records the user can access",
     "data_imports:read": "View owned data import jobs",
     "data_imports:create": "Create data import jobs",
+    "integrations:read": "View API credentials and webhook delivery logs",
+    "integrations:manage": "Manage API credentials and webhook subscriptions",
 }
 
 
@@ -159,6 +162,7 @@ def seed_rbac_defaults(db: Session, admin_user: Optional[User]) -> None:
             "workflows:update",
             "workflows:delete",
             "data_imports:create",
+            "integrations:read",
         }
     }
     viewer_codes = {c for c in all_permissions if c.endswith(":read")}
@@ -237,6 +241,13 @@ def route_permission_from_request(path: str, method: str) -> Optional[str]:
     action = action_map.get(method)
     if not action:
         return None
+
+    if path.startswith("/api/v1/integrations"):
+        if method == "GET":
+            return "integrations:read"
+        if path.startswith("/api/v1/integrations/events/") and method == "POST":
+            return "integrations:create"
+        return "integrations:manage"
 
     path_module_map: List[Tuple[str, str]] = [
         ("/api/v1/materials", "materials"),

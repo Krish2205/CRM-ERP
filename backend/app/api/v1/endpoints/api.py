@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from app.api.v1.endpoints import auth, materials, bom, costing, characteristics, bom_versions, bom_variants, bom_assembly, bom_items, characteristics_v2, inventory, workspace, custom_fields, activities, workflows, search, data_imports
+from app.api.v1.endpoints import auth, materials, bom, costing, characteristics, bom_versions, bom_variants, bom_assembly, bom_items, characteristics_v2, inventory, workspace, custom_fields, activities, workflows, search, data_imports, integrations
 
 api_router = APIRouter()
 
@@ -23,3 +23,4 @@ api_router.include_router(activities.router, prefix="/activities", tags=["activi
 api_router.include_router(workflows.router, prefix="/workflows", tags=["workflows"])
 api_router.include_router(search.router, prefix="/search", tags=["search"])
 api_router.include_router(data_imports.router, prefix="/data", tags=["data-imports"])
+api_router.include_router(integrations.router, prefix="/integrations", tags=["integrations"])
