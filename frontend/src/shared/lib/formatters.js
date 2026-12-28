@@ -1,10 +1,13 @@
+import { DEFAULT_WORKSPACE_PREFERENCES, readWorkspacePreferences } from './workspacePreferences.js';
+
 // Currency formatter
 export const formatCurrency = (amount, options = {}) => {
+  const preferences = readWorkspacePreferences();
   const {
-    currency = 'INR',
+    currency = preferences.currency_code || DEFAULT_WORKSPACE_PREFERENCES.currency_code,
     minimumFractionDigits = 2,
     maximumFractionDigits = 2,
-    locale = 'en-IN',
+    locale = preferences.locale || DEFAULT_WORKSPACE_PREFERENCES.locale,
   } = options;
 
   return new Intl.NumberFormat(locale, {
@@ -17,7 +20,8 @@ export const formatCurrency = (amount, options = {}) => {
 
 // Number formatter
 export const formatNumber = (number, decimals = 2) => {
-  return new Intl.NumberFormat('en-IN', {
+  const preferences = readWorkspacePreferences();
+  return new Intl.NumberFormat(preferences.locale || DEFAULT_WORKSPACE_PREFERENCES.locale, {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(number || 0);
@@ -27,8 +31,9 @@ export const formatNumber = (number, decimals = 2) => {
 export const formatDate = (date, options = {}) => {
   if (!date) return '—';
 
+  const preferences = readWorkspacePreferences();
   const {
-    locale = 'en-IN',
+    locale = preferences.locale || DEFAULT_WORKSPACE_PREFERENCES.locale,
     ...dateOptions
   } = options;
 
@@ -54,19 +59,29 @@ export const formatShortDate = (date, options = {}) => {
 export const formatDateTime = (date, options = {}) => {
   if (!date) return '—';
 
+  const preferences = readWorkspacePreferences();
   const {
-    locale = 'en-IN',
+    locale = preferences.locale || DEFAULT_WORKSPACE_PREFERENCES.locale,
+    timeZone = preferences.timezone || DEFAULT_WORKSPACE_PREFERENCES.timezone,
     ...dateTimeOptions
   } = options;
 
-  return new Date(date).toLocaleString(locale, {
+  const formatOptions = {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    timeZone,
     ...dateTimeOptions,
-  });
+  };
+  try {
+    return new Date(date).toLocaleString(locale, formatOptions);
+  } catch {
+    const safeOptions = { ...formatOptions };
+    delete safeOptions.timeZone;
+    return new Date(date).toLocaleString(DEFAULT_WORKSPACE_PREFERENCES.locale, safeOptions);
+  }
 };
 
 // Percentage formatter

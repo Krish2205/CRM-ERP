@@ -1,4 +1,5 @@
 import EmptyState from '@/shared/ui/feedback/EmptyState.jsx';
+import { getWorkspaceLabel } from '@/shared/lib/workspacePreferences.js';
 
 /**
  * PageShell — Shared page layout wrapper.
@@ -18,7 +19,8 @@ export function PageRoot({ children }) {
 }
 
 /* ── Page Header ───────────────────────────────────────────────── */
-export function PageHeader({ section, title, subtitle, actions }) {
+export function PageHeader({ section, title, subtitle, actions, termKey }) {
+  const displayTitle = getWorkspaceLabel(termKey, title);
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between shrink-0">
       <div>
@@ -27,7 +29,7 @@ export function PageHeader({ section, title, subtitle, actions }) {
             {section}
           </p>
         )}
-        <h1 className="text-title font-semibold text-ink tracking-tight">{title}</h1>
+        <h1 className="text-title font-semibold text-ink tracking-tight">{displayTitle}</h1>
         {subtitle && (
           <p className="text-body text-ink-muted mt-0.5">{subtitle}</p>
         )}

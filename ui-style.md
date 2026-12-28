@@ -321,6 +321,7 @@ At < md: sticky BOPP ERP top bar; menu opens a left navigation drawer.
 - **Accent**: `--color-accent: #ff6a00`, `--color-accent-strong: #b84a00`, `--color-accent-soft: #fff1e6`. Primary actions use ink; orange marks focus, selected icon emphasis, and the dashboard hero.
 - **Status**: success `#047857`, warning `#805b00`, danger `#b4123c`, info `#2f5597`, each with a pale matching background token. Dashboard pipeline stages have separate tokens: new `#86868e`, contacted `#5f82c9`, qualified `#27272b`, negotiation `#d45800`, won `#0f8a5f`, lost `#c8102e`.
 - **Legacy utility mapping**: Tailwind `slate-*` utilities map to the warm neutral scale and `indigo-*` utilities map to ink neutrals. New shared UI should use semantic tokens (`bg-canvas`, `text-ink`, `border-line`, `bg-accent`) directly.
+- **Workspace defaults**: Currency and locale preferences drive shared currency, number, and date formatters. Workspace terminology keys can override CRM list headings; supported CRM heading keys include `leads`, `campaigns`, `quotations`, `salesOrders`, and `invoices`.
 
 ### Typography
 - `@fontsource-variable/onest` supplies the `Onest Variable` font. Both `--font-sans` and `--font-display` use Onest first, followed by system sans-serif fallbacks.

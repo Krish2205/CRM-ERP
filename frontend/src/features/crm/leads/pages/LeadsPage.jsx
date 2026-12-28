@@ -321,6 +321,7 @@ export default function LeadsPage() {
       <PageHeader
         section="Sales"
         title="Leads"
+        termKey="leads"
         subtitle={`${filteredLeads.length.toLocaleString()} records · sorted by ${sortBy}`}
         actions={
           <PrimaryButton onClick={() => { setErrors({}); setShowAddModal(true); }}>

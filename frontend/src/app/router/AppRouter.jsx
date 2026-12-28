@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { BOMProvider } from '@/features/manufacturing/bom/state/BOMProvider.jsx';
 import { AuthProvider, useAuth } from '@/features/auth/state/AuthProvider.jsx';
@@ -62,6 +62,12 @@ function RouteLoadingFallback() {
 }
 
 function App() {
+  const { workspaceSettings } = useAuth();
+
+  useEffect(() => {
+    document.documentElement.lang = workspaceSettings?.locale || 'en-IN';
+  }, [workspaceSettings?.locale]);
+
   const withBoundary = (element) => (
     <RouteErrorBoundary>{element}</RouteErrorBoundary>
   );

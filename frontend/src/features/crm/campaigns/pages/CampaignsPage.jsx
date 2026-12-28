@@ -316,6 +316,7 @@ export default function CampaignsPage() {
       <PageHeader
         section="Marketing"
         title="Campaigns"
+        termKey="campaigns"
         subtitle={`${filteredCampaigns.length.toLocaleString()} records · track performance, budgets, and ROI`}
         actions={
           <>

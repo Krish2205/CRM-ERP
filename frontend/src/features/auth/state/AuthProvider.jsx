@@ -1,6 +1,11 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import api from '@/shared/api/httpClient.js';
+import {
+  DEFAULT_WORKSPACE_PREFERENCES,
+  persistWorkspacePreferences,
+  readWorkspacePreferences,
+} from '@/shared/lib/workspacePreferences.js';
 
 const AuthContext = createContext();
 const AUTH_TOKEN_KEY = 'auth_token';
@@ -33,6 +38,34 @@ function getStoredUser() {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(getStoredUser);
   const [loading] = useState(false);
+  const [workspaceSettings, setWorkspaceSettings] = useState(readWorkspacePreferences);
+  const userId = user?.id;
+
+  useEffect(() => {
+    let active = true;
+    if (!userId) {
+      const defaults = persistWorkspacePreferences(DEFAULT_WORKSPACE_PREFERENCES);
+      setWorkspaceSettings(defaults);
+      return () => { active = false; };
+    }
+
+    api.get('/workspace/settings')
+      .then(({ data }) => {
+        if (!active) return;
+        const normalized = persistWorkspacePreferences(data);
+        setWorkspaceSettings(normalized);
+      })
+      .catch(() => {
+        // The app stays usable with the legacy locale/currency if settings are unavailable.
+      });
+
+    return () => { active = false; };
+  }, [userId]);
+
+  const updateWorkspaceSettings = (settings) => {
+    const normalized = persistWorkspacePreferences(settings);
+    setWorkspaceSettings(normalized);
+  };
 
   const persistSession = (payload) => {
     const { access_token, user: userData } = payload;
@@ -147,6 +180,8 @@ export function AuthProvider({ children }) {
     logout,
     isAuthenticated,
     hasPermission,
+    workspaceSettings,
+    updateWorkspaceSettings,
     loading
   };
 

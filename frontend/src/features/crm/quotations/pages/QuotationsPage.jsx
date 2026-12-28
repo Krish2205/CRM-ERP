@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "@/shared/api/httpClient.js";
+import { getWorkspaceLabel } from "@/shared/lib/workspacePreferences.js";
 import { formatCurrency, formatDate } from "@/shared/lib/formatters.js";
 import { confirmAction, showError, showMessage } from "@/shared/lib/errors.js";
 import { downloadElementAsPdf } from "@/shared/lib/downloads.js";
@@ -338,7 +339,7 @@ export default function QuotationsPage() {
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-5">
             <div>
               <p className="text-[11px] font-semibold text-indigo-600 uppercase tracking-widest mb-1">Commerce</p>
-              <h1 className="text-xl font-semibold text-slate-900 tracking-tight">Quotation Registry</h1>
+              <h1 className="text-xl font-semibold text-slate-900 tracking-tight">{getWorkspaceLabel("quotations", "Quotation Registry")}</h1>
               <p className="text-xs text-slate-400 mt-0.5 font-medium">Commercial proposals, configuration status, and conversion pipeline.</p>
             </div>
             <div className="flex items-center gap-2">

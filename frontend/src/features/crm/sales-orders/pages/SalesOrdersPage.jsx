@@ -164,6 +164,7 @@ export default function SalesOrdersPage() {
       <PageHeader
         section="Commerce"
         title="Sales Orders"
+        termKey="salesOrders"
         subtitle={`${filtered.length.toLocaleString()} records · document registry and commercial fulfillment`}
       />
 

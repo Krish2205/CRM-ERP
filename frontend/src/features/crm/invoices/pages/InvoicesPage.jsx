@@ -194,6 +194,7 @@ export default function InvoicesPage() {
       <PageHeader
         section="Finance"
         title="Invoices"
+        termKey="invoices"
         subtitle={`${filtered.length.toLocaleString()} records · track payments and converted quotations`}
       />
 

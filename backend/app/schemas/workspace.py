@@ -1,3 +1,4 @@
+import re
 from typing import Dict
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -7,8 +8,8 @@ class WorkspaceSettingsPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     industry_profile: str = Field(default="general", min_length=1, max_length=100)
-    currency_code: str = Field(default="USD", min_length=3, max_length=3)
-    locale: str = Field(default="en", min_length=2, max_length=20)
+    currency_code: str = Field(default="INR", min_length=3, max_length=3)
+    locale: str = Field(default="en-IN", min_length=2, max_length=20)
     timezone: str = Field(default="UTC", min_length=1, max_length=80)
     terminology: Dict[str, str] = Field(default_factory=dict)
 
@@ -18,6 +19,14 @@ class WorkspaceSettingsPayload(BaseModel):
         value = value.strip()
         if not value:
             raise ValueError("Value cannot be blank")
+        return value
+
+    @field_validator("locale")
+    @classmethod
+    def validate_locale(cls, value: str) -> str:
+        value = value.strip().replace("_", "-")
+        if not re.fullmatch(r"[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*", value):
+            raise ValueError("Locale must use a language tag such as en or en-GB")
         return value
 
     @field_validator("currency_code")
