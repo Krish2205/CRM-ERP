@@ -38,14 +38,13 @@ function getStoredUser() {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(getStoredUser);
   const [loading] = useState(false);
-  const [workspaceSettings, setWorkspaceSettings] = useState(readWorkspacePreferences);
+  const [workspaceSettings, setWorkspaceSettings] = useState(() => user ? readWorkspacePreferences() : { ...DEFAULT_WORKSPACE_PREFERENCES });
   const userId = user?.id;
 
   useEffect(() => {
     let active = true;
     if (!userId) {
-      const defaults = persistWorkspacePreferences(DEFAULT_WORKSPACE_PREFERENCES);
-      setWorkspaceSettings(defaults);
+      persistWorkspacePreferences(DEFAULT_WORKSPACE_PREFERENCES);
       return () => { active = false; };
     }
 
@@ -155,6 +154,7 @@ export function AuthProvider({ children }) {
     localStorage.removeItem(AUTH_TOKEN_KEY);
     localStorage.removeItem(AUTH_USER_KEY);
     setUser(null);
+    setWorkspaceSettings(persistWorkspacePreferences(DEFAULT_WORKSPACE_PREFERENCES));
   };
 
   // Check if user is authenticated

@@ -1,3 +1,4 @@
+import useUrlSearchState from '@/shared/lib/useUrlSearchState.js';
 import { ManagedForm } from "@/shared/ui/forms/FormPatterns.jsx";
 import { PageHeader } from "@/shared/ui/layout/PageShell.jsx";
 import { useState, useEffect } from 'react';
@@ -41,8 +42,7 @@ export default function MaterialMasterPage() {
     };
     loadConfig();
   }, []);
-  const [searchTerm, setSearchTerm] = useState(() => new URLSearchParams(window.location.search).get('search') || '');
-  useEffect(() => { if (searchParams.has('search')) setSearchTerm(searchParams.get('search') || ''); }, [searchParams]);
+  const [searchTerm, setSearchTerm] = useUrlSearchState(searchParams);
 
   const filteredMaterials = (materials || []).filter(m =>
     m.name.toLowerCase().includes(searchTerm.toLowerCase()) ||

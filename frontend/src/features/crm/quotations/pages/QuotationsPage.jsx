@@ -1,3 +1,4 @@
+import useUrlSearchState from '@/shared/lib/useUrlSearchState.js';
 import { useCallback, useEffect, useState, useMemo, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import api from "@/shared/api/httpClient.js";
@@ -40,8 +41,7 @@ export default function QuotationsPage() {
   const [selectedQuote, setSelectedQuote] = useState(null);
   const [newQuoteCustomFields, setNewQuoteCustomFields] = useState({});
   const [quoteCustomFields, setQuoteCustomFields] = useState({});
-  const [searchTerm, setSearchTerm] = useState(() => new URLSearchParams(window.location.search).get("search") || "");
-  useEffect(() => { if (searchParams.has("search")) setSearchTerm(searchParams.get("search") || ""); }, [searchParams]);
+  const [searchTerm, setSearchTerm] = useUrlSearchState(searchParams);
   const [statusFilter, setStatusFilter] = useState("All");
   const [leadFilter, setLeadFilter] = useState("All");
   const [selectedQuotes, setSelectedQuotes] = useState([]);

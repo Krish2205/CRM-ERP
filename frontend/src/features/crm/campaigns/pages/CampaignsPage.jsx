@@ -1,3 +1,4 @@
+import useUrlSearchState from '@/shared/lib/useUrlSearchState.js';
 import { useEffect, useState, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import Modal from "@/shared/ui/overlay/Modal.jsx";
@@ -67,8 +68,7 @@ export default function CampaignsPage() {
   const [campaignCustomFieldsLoadFailed, setCampaignCustomFieldsLoadFailed] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
 
-  const [searchTerm, setSearchTerm] = useState(() => new URLSearchParams(window.location.search).get("search") || "");
-  useEffect(() => { if (searchParams.has("search")) setSearchTerm(searchParams.get("search") || ""); }, [searchParams]);
+  const [searchTerm, setSearchTerm] = useUrlSearchState(searchParams);
   const [statusFilter, setStatusFilter] = useState("All");
   const [typeFilter, setTypeFilter] = useState("All");
   const [sortBy, setSortBy] = useState("newest");

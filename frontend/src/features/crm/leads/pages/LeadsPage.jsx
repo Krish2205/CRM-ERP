@@ -1,3 +1,4 @@
+import useUrlSearchState from '@/shared/lib/useUrlSearchState.js';
 import { ManagedForm, FormSection, FormActions, FormErrorSummary } from "@/shared/ui/forms/FormPatterns.jsx";
 import { useEffect, useState, useMemo, useCallback, useId } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -52,11 +53,11 @@ export default function LeadsPage() {
   const [newLeadCustomFields, setNewLeadCustomFields] = useState({});
   const [editLeadCustomFields, setEditLeadCustomFields] = useState({});
   const [savedLeadCustomFields, setSavedLeadCustomFields] = useState({});
-  const [editCustomFieldsLoading, setEditCustomFieldsLoading] = useState(false);
-  const [editCustomFieldsError, setEditCustomFieldsError] = useState(false);
+  const [customFieldsRequest, setCustomFieldsRequest] = useState(null);
+  const editCustomFieldsLoading = selectedLead?.id != null && customFieldsRequest?.id !== selectedLead.id;
+  const editCustomFieldsError = selectedLead?.id != null && customFieldsRequest?.id === selectedLead.id && customFieldsRequest.status === 'error';
 
-  const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get("search") || "");
-  useEffect(() => { if (searchParams.has("search")) setSearch(searchParams.get("search") || ""); }, [searchParams]);
+  const [search, setSearch] = useUrlSearchState(searchParams);
   const [statusFilter, setStatusFilter] = useState("All");
   const [sourceFilter, setSourceFilter] = useState("All");
   const [assignedFilter, setAssignedFilter] = useState("All");
@@ -89,33 +90,25 @@ export default function LeadsPage() {
   const [teamMembers, setTeamMembers] = useState([]);
 
   useEffect(() => {
-    if (!selectedLead?.id) {
-      setEditLeadCustomFields({});
-      setEditCustomFieldsLoading(false);
-      setEditCustomFieldsError(false);
-      return undefined;
-    }
+    if (selectedLead?.id == null) return undefined;
 
     const controller = new AbortController();
     let active = true;
-    setEditLeadCustomFields({});
-    setSavedLeadCustomFields({});
-    setEditCustomFieldsLoading(true);
-    setEditCustomFieldsError(false);
-    api.get(`/api/v1/custom-fields/entities/lead/${selectedLead.id}/values`, { signal: controller.signal })
+    const id = selectedLead.id;
+    api.get(`/api/v1/custom-fields/entities/lead/${id}/values`, { signal: controller.signal })
       .then(({ data }) => {
         if (!active) return;
         const values = data?.values || {};
         setEditLeadCustomFields(values);
         setSavedLeadCustomFields(values);
+        setCustomFieldsRequest({ id, status: 'success' });
       })
       .catch((error) => {
         if (active && error?.code !== 'ERR_CANCELED' && error?.name !== 'CanceledError') {
-          setEditCustomFieldsError(true);
+          setCustomFieldsRequest({ id, status: 'error' });
           showError(error, 'Unable to load lead custom fields');
         }
-      })
-      .finally(() => { if (active) setEditCustomFieldsLoading(false); });
+      });
 
     return () => {
       active = false;
@@ -467,6 +460,7 @@ export default function LeadsPage() {
                   isActive={lead.is_active}
                   onClick={() => {
                     if (!lead.is_active) return;
+                    setCustomFieldsRequest(null);
                     setSelectedLead(lead);
                     setEditLead({ ...lead });
                     setEditLeadCustomFields({});

@@ -1,3 +1,4 @@
+import useUrlSearchState from '@/shared/lib/useUrlSearchState.js';
 import { useEffect, useState, useMemo, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import api from "@/shared/api/httpClient.js";
@@ -30,8 +31,7 @@ export default function InvoicesPage() {
   const [companyProfile, setCompanyProfile] = useState(null);
   const [detailOpen,  setDetailOpen]  = useState(false);
   const [selected,    setSelected]    = useState(null);
-  const [searchTerm,  setSearchTerm]  = useState(() => new URLSearchParams(window.location.search).get("search") || "");
-  useEffect(() => { if (searchParams.has("search")) setSearchTerm(searchParams.get("search") || ""); }, [searchParams]);
+  const [searchTerm, setSearchTerm] = useUrlSearchState(searchParams);
   const [statusFilter,setStatusFilter]= useState("All");
   const [sortBy,      setSortBy]      = useState("newest");
   const [currentPage, setCurrentPage] = useState(1);

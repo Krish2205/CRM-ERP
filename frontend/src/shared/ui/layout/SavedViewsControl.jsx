@@ -1,23 +1,27 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { BookmarkPlus, Trash2 } from 'lucide-react';
 import { useRef } from 'react';
 import { showMessage } from '@/shared/lib/errors.js';
 
-export default function SavedViewsControl({ moduleKey, currentView, onApply }) {
+export default function SavedViewsControl(props) {
+  return <SavedViewsForModule key={props.moduleKey} {...props} />;
+}
+
+function readViews(storageKey) {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(storageKey) || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function SavedViewsForModule({ moduleKey, currentView, onApply }) {
   const storageKey = `crm:saved-views:${moduleKey}`;
-  const [views, setViews] = useState([]);
+  const [views, setViews] = useState(() => readViews(storageKey));
   const [name, setName] = useState('');
   const [selectedId, setSelectedId] = useState('');
   const savePanel = useRef(null);
-
-  useEffect(() => {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(storageKey) || '[]');
-      setViews(Array.isArray(parsed) ? parsed : []);
-    } catch {
-      setViews([]);
-    }
-  }, [storageKey]);
 
   const persist = (next) => {
     setViews(next);
