@@ -457,6 +457,7 @@ export default function LeadsPage() {
               <EmptyTableRow
                 colSpan={6}
                 icon={Users}
+                kind={search || statusFilter !== "All" || sourceFilter !== "All" || assignedFilter !== "All" ? "filtered" : "empty"}
                 message={search || statusFilter !== "All" || sourceFilter !== "All" ? "No leads match your filters" : "No leads yet. Add your first lead to get started."}
               />
             ) : (

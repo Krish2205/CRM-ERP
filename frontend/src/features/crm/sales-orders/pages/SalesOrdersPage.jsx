@@ -229,6 +229,7 @@ export default function SalesOrdersPage() {
               <EmptyTableRow
                 colSpan={7}
                 icon={ShoppingCart}
+                kind={searchTerm || statusFilter !== "All" ? "filtered" : "empty"}
                 message={searchTerm || statusFilter !== "All" ? "No Sales Orders match your filters." : "No Sales Orders yet. Convert an accepted quotation to create one."}
               />
             ) : paginated.map(so => {

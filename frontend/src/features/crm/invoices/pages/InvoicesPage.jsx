@@ -258,6 +258,7 @@ export default function InvoicesPage() {
               <EmptyTableRow
                 colSpan={6}
                 icon={Receipt}
+                kind={searchTerm || statusFilter !== "All" ? "filtered" : "empty"}
                 message={searchTerm || statusFilter !== "All" ? "No invoices match your filters." : "No invoices yet. Convert an accepted quotation to create one."}
                 hint={!searchTerm && statusFilter === "All" ? 'Go to Quotations → accept a quote → click “Convert to Invoice”' : undefined}
               />

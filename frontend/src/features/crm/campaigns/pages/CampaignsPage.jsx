@@ -430,6 +430,7 @@ export default function CampaignsPage() {
               <EmptyTableRow
                 colSpan={8}
                 icon={Megaphone}
+                kind={searchTerm || statusFilter !== "All" || typeFilter !== "All" ? "filtered" : "empty"}
                 message={searchTerm || statusFilter !== "All" || typeFilter !== "All" ? "No campaigns found matching your filters" : "No campaigns yet. Create your first campaign to get started."}
               />
             ) : (

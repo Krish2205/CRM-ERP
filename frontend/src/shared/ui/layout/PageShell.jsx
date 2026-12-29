@@ -194,11 +194,11 @@ function buildPageRange(current, total) {
 }
 
 /* ── Empty State ───────────────────────────────────────────────── */
-export function EmptyTableRow({ colSpan, icon: Icon, message, hint }) {
+export function EmptyTableRow({ colSpan, icon: Icon, message, hint, kind = 'empty' }) {
   return (
     <tr>
       <td colSpan={colSpan} className="px-6 py-10">
-        <EmptyState icon={Icon} message={message} hint={hint} />
+        <EmptyState icon={Icon} message={message} hint={hint} kind={kind} />
       </td>
     </tr>
   );

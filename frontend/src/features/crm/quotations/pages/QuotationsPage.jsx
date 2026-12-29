@@ -427,7 +427,8 @@ export default function QuotationsPage() {
               <EmptyTableRow
                 colSpan={9}
                 icon={FileText}
-                message="No records found matching current parameters."
+                kind={searchTerm || statusFilter !== "All" || leadFilter !== "All" ? "filtered" : "empty"}
+                message={searchTerm || statusFilter !== "All" || leadFilter !== "All" ? "No quotations match your filters." : "No quotations yet."}
               />
             ) : paginatedQuotes.map(q => {
               const lead = leads.find(l => String(l.id) === String(q.leadId) || l.name === q.lead);

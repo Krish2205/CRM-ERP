@@ -6,6 +6,7 @@ import { PageHeader } from "@/shared/ui/layout/PageShell.jsx";
 import HeroMetrics from "@/shared/ui/cards/HeroMetrics.jsx";
 import DashboardInsights from "@/features/crm/dashboard/components/DashboardInsights.jsx";
 import Skeleton from "@/shared/ui/feedback/Skeleton.jsx";
+import ErrorState from "@/shared/ui/feedback/ErrorState.jsx";
 import EmptyState from "@/shared/ui/feedback/EmptyState.jsx";
 import {
   FileText, Plus, RefreshCw, ChevronRight,
@@ -54,63 +55,45 @@ const DASHBOARD_WIDGETS = [
 ───────────────────────────────────────────── */
 function DashboardSkeleton() {
   return (
-    <div aria-busy="true" className="h-full bg-canvas flex flex-col overflow-y-auto">
+    <div role="status" aria-label="Loading dashboard" aria-busy="true" className="workspace-canvas h-full overflow-y-auto">
       <div className="ui-page-width ui-page-spacing flex flex-col">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-line">
+        <div className="ui-panel ui-panel-padding flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div className="space-y-2">
-            <Skeleton className="h-3 w-20" />
-            <Skeleton className="h-6 w-40" />
-            <Skeleton className="h-3 w-48" />
+            <Skeleton className="h-5 w-32" />
+            <Skeleton className="h-8 w-40" />
+            <Skeleton className="h-4 w-52" />
           </div>
-          <div className="flex gap-2">
-            <Skeleton className="h-9 w-24 rounded-full" />
-            <Skeleton className="h-9 w-28 rounded-full" />
-            <Skeleton className="h-9 w-36 rounded-full" />
+          <div className="flex flex-wrap gap-2">
+            {[1, 2, 3, 4].map((item) => <Skeleton key={item} className="h-10 w-24" />)}
           </div>
         </div>
-
-        {/* Hero Metrics Skeleton */}
-        <div className="rounded-overlay border border-line bg-surface p-5 md:p-7">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
-            <div className="lg:col-span-5 space-y-3">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-12 w-28" />
-              <Skeleton className="h-3 w-44" />
+        <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-[1.2fr_repeat(3,minmax(0,1fr))]">
+          {[1, 2, 3, 4].map((item) => (
+            <div key={item} className="ui-panel ui-panel-padding space-y-3">
+              <div className="flex items-center gap-3"><Skeleton className="size-10" /><Skeleton className="h-4 w-28" /></div>
+              <Skeleton className="h-8 w-24" />
+              <Skeleton className="h-3 w-32" />
             </div>
-            <div className="lg:col-span-7 flex flex-col gap-2.5">
-              {[...Array(3)].map((_, i) => (
-                <Skeleton key={i} className="h-14 w-full rounded-full" />
-              ))}
-            </div>
-          </div>
+          ))}
         </div>
-
-        {/* Main Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
-          <div className="lg:col-span-2 flex flex-col gap-4">
-            <div className="rounded-card border border-line bg-surface p-5 space-y-3">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-44 w-full" />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          {[1, 2].map((item) => (
+            <div key={item} className={`ui-panel ui-panel-padding space-y-4 ${item === 1 ? 'lg:col-span-2' : ''}`}>
+              <Skeleton className="h-5 w-36" />
+              <Skeleton className="h-40 w-full" />
             </div>
-            <div className="rounded-card border border-line bg-surface p-5 space-y-3">
-              <Skeleton className="h-4 w-36" />
-              <Skeleton className="h-48 w-full" />
-            </div>
+          ))}
+        </div>
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+          <div className="space-y-4 lg:col-span-2">
+            {[1, 2].map((item) => <div key={item} className="ui-panel ui-panel-padding space-y-4">
+              <Skeleton className="h-5 w-36" /><Skeleton className="h-40 w-full" />
+            </div>)}
           </div>
-          <div className="flex flex-col gap-4">
-            <div className="rounded-card border border-line bg-surface p-5 space-y-3">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-36 w-full" />
-            </div>
-            <div className="rounded-card border border-line bg-surface p-5 space-y-3">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-28 w-full" />
-            </div>
-            <div className="rounded-card border border-line bg-surface p-5 space-y-3">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-36 w-full" />
-            </div>
+          <div className="space-y-4">
+            {[1, 2, 3].map((item) => <div key={item} className="ui-panel ui-panel-padding space-y-4">
+              <Skeleton className="h-5 w-32" /><Skeleton className="h-24 w-full" />
+            </div>)}
           </div>
         </div>
       </div>
@@ -231,7 +214,7 @@ export default function DashboardPage() {
   return (
     <div
       className="workspace-canvas h-full flex flex-col overflow-y-auto"
-      style={{ scrollbarWidth: "thin", scrollbarColor: "#e2e2e0 transparent" }}
+      style={{ scrollbarWidth: "thin", scrollbarColor: "var(--color-line) transparent" }}
     >
       <div className="ui-page-width ui-page-spacing flex flex-col">
 
@@ -293,26 +276,31 @@ export default function DashboardPage() {
         )}
 
         {loadError && (
-          <div role="alert" className="flex flex-col gap-4 rounded-card border border-warning/50 bg-warning-soft px-4 py-4 text-body text-warning shadow-raised sm:flex-row sm:items-center sm:justify-between sm:px-5">
-            <div className="flex items-start gap-3">
-              <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-control bg-surface text-warning"><AlertTriangle size={17} /></span>
-              <div className="min-w-0">
-                <p className="font-semibold">{data ? "Dashboard refresh failed" : "Dashboard data could not be loaded"}</p>
-                <p className="mt-1 text-label">{loadErrorDetails?.message || "Check the backend connection and try again."}</p>
-                <p className="mt-1 break-all font-mono text-micro opacity-80">{loadErrorDetails?.status ? `HTTP ${loadErrorDetails.status} · ` : ""}{loadErrorDetails?.url}</p>
-                {loadErrorDetails?.networkFailure && <p className="mt-2 text-label">Start the backend service, then retry this dashboard request.</p>}
-                {loadErrorDetails?.requestId && <p className="mt-1 text-micro">Reference {loadErrorDetails.requestId}</p>}
-              </div>
-            </div>
-            <button type="button" onClick={() => fetchData(true)} disabled={refreshing}
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-control border border-warning/50 bg-surface px-4 font-semibold text-warning shadow-raised transition hover:bg-white disabled:opacity-60">
-              <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} /> Retry
-            </button>
-          </div>
+          <ErrorState
+            tone="warning"
+            title={data ? "Dashboard refresh failed" : "Dashboard data could not be loaded"}
+            message={loadErrorDetails?.message || "Check the backend connection and try again."}
+            onRetry={() => fetchData(true)}
+            retryLabel="Retry"
+            retrying={refreshing}
+          >
+            {loadErrorDetails?.url && <p className="mt-1 break-all font-mono text-micro">{loadErrorDetails.status ? `HTTP ${loadErrorDetails.status} · ` : ""}{loadErrorDetails.url}</p>}
+            {loadErrorDetails?.networkFailure && <p className="mt-2 text-label">Start the backend service, then retry this dashboard request.</p>}
+            {loadErrorDetails?.requestId && <p className="mt-1 text-micro">Reference {loadErrorDetails.requestId}</p>}
+          </ErrorState>
         )}
         {/* Workspace metrics */}
-        <HeroMetrics items={heroItems} />
-        <DashboardInsights dailyStats={data?.dailyStats || []} funnel={funnel} formatValue={fmt} />
+        <HeroMetrics items={[heroItems[3], ...heroItems.slice(0, 3)]} hierarchy />
+        <DashboardInsights
+          dailyStats={data?.dailyStats || []}
+          funnel={funnel}
+          formatValue={fmt}
+          stageColors={PIPELINE_COLORS}
+          showPipeline={visibleWidgets.pipeline !== false}
+          unavailable={!data && loadError}
+          hasDailyStats={Array.isArray(data?.dailyStats)}
+          hasFunnel={Array.isArray(data?.funnel)}
+        />
 
         {/* ── Main Grid ── */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
@@ -340,7 +328,7 @@ export default function DashboardPage() {
 
               <div className="ui-panel-padding">
                 {funnel.length === 0 ? (
-                  <EmptyState icon={Target} message="No pipeline data available" />
+                  <EmptyState icon={Target} kind={!data && loadError ? "unavailable" : "empty"} title={!data && loadError ? "Pipeline data unavailable" : "No pipeline data available"} />
                 ) : (
                   <div className="space-y-3">
                     {funnel.map(({ label, count, pct }) => (
@@ -400,7 +388,7 @@ export default function DashboardPage() {
 
               {quotes.length === 0 ? (
                 <div className="ui-panel-padding">
-                  <EmptyState icon={FileText} message="No quotations on record" />
+                  <EmptyState icon={FileText} kind={!data && loadError ? "unavailable" : "empty"} title={!data && loadError ? "Quotation data unavailable" : "No quotations on record"} />
                 </div>
               ) : (
                 <div className="overflow-x-auto">
@@ -421,6 +409,13 @@ export default function DashboardPage() {
                       {quotes.slice(0, 5).map((q) => (
                         <tr
                           key={q.id}
+                          tabIndex={0}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              navigate("/quotations");
+                            }
+                          }}
                           className="hover:bg-accent-soft/60 transition-colors cursor-pointer"
                           onClick={() => navigate("/quotations")}
                         >
@@ -471,11 +466,11 @@ export default function DashboardPage() {
 
               <div
                 className="max-h-72 overflow-y-auto divide-y divide-line"
-                style={{ scrollbarWidth: "thin", scrollbarColor: "#e2e2e0 transparent" }}
+                style={{ scrollbarWidth: "thin", scrollbarColor: "var(--color-line) transparent" }}
               >
                 {tasks.length === 0 ? (
                   <div className="ui-panel-padding">
-                    <EmptyState icon={CheckCircle2} message="No upcoming tasks" />
+                    <EmptyState icon={CheckCircle2} kind={!data && loadError ? "unavailable" : "empty"} title={!data && loadError ? "Task data unavailable" : "No upcoming tasks"} />
                   </div>
                 ) : (
                   tasks.map((t) => {
@@ -483,6 +478,14 @@ export default function DashboardPage() {
                     return (
                       <div
                         key={t.id}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            navigate("/leads");
+                          }
+                        }}
                         onClick={() => navigate("/leads")}
                         className="px-5 py-3 hover:bg-accent-soft/60 transition-colors cursor-pointer"
                       >
@@ -544,7 +547,7 @@ export default function DashboardPage() {
                 </button>
               </div>
 
-              <div className="px-5 py-4 space-y-4">
+              {!data && loadError ? <EmptyState kind="unavailable" title="Budget data unavailable" /> : <div className="px-5 py-4 space-y-4">
                 <BudgetRow
                   label="Total Budget"
                   value={fmt(campaigns.budget || 0)}
@@ -573,7 +576,7 @@ export default function DashboardPage() {
                     </span>
                   </div>
                 )}
-              </div>
+              </div>}
             </section>
 
             {/* Recent Activity Feed */}
@@ -590,11 +593,11 @@ export default function DashboardPage() {
 
               <div
                 className="max-h-72 overflow-y-auto divide-y divide-line"
-                style={{ scrollbarWidth: "thin", scrollbarColor: "#e2e2e0 transparent" }}
+                style={{ scrollbarWidth: "thin", scrollbarColor: "var(--color-line) transparent" }}
               >
                 {quotes.length === 0 && leads.length === 0 ? (
                   <div className="ui-panel-padding">
-                    <EmptyState icon={Activity} message="No recent activity" />
+                    <EmptyState icon={Activity} kind={!data && loadError ? "unavailable" : "empty"} title={!data && loadError ? "Activity data unavailable" : "No recent activity"} />
                   </div>
                 ) : (
                   <>
@@ -661,6 +664,14 @@ function ActivityRow({ dot, primary, secondary, meta, badge, badgeStyle, onClick
   return (
     <div
       onClick={onClick}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onClick?.();
+        }
+      }}
       className="px-5 py-3 flex items-start gap-3 hover:bg-accent-soft/60 transition-colors cursor-pointer"
     >
       <div className="mt-2 shrink-0">
