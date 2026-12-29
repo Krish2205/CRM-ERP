@@ -12,6 +12,8 @@ import app.models.crm  # noqa: F401
 import app.models.custom_field  # noqa: F401
 import app.models.data_import  # noqa: F401
 import app.models.integration  # noqa: F401
+import app.models.inventory  # noqa: F401
+import app.models.procurement  # noqa: F401
 import app.models.material  # noqa: F401
 import app.models.production  # noqa: F401
 import app.models.routing  # noqa: F401

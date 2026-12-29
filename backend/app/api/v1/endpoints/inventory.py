@@ -15,6 +15,7 @@ from app.schemas.inventory import (
     PurchaseOrderResponse,
 )
 from app.services.inventory_service import get_low_stock_alerts, get_material_stock
+from app.services.procurement_service import receive_order
 
 router = APIRouter()
 
@@ -217,31 +218,5 @@ def create_purchase_order(payload: PurchaseOrderCreate, db: Session = Depends(ge
 
 @router.post("/purchase-orders/{po_id}/receive", response_model=PurchaseOrderResponse)
 def receive_purchase_order(po_id: int, db: Session = Depends(get_db)):
-    """Mark a Purchase Order as RECEIVED and automatically add IN stock."""
-    po = db.query(PurchaseOrder).filter(PurchaseOrder.id == po_id).first()
-    if not po:
-        raise HTTPException(status_code=404, detail="Purchase order not found")
-    if po.status == "RECEIVED":
-        raise HTTPException(status_code=400, detail="Purchase order already received")
-
-    for item in po.items:
-        inv = db.query(InventoryItem).filter(InventoryItem.material_id == item.material_id).first()
-        if not inv:
-            inv = InventoryItem(material_id=item.material_id, quantity_available=0.0, quantity_reserved=0.0, reorder_level=0.0)
-            db.add(inv)
-            db.flush()
-        inv.quantity_available += item.quantity
-        db.add(InventoryTransaction(
-            material_id=item.material_id,
-            transaction_type="IN",
-            quantity=item.quantity,
-            reference_type="PURCHASE_ORDER",
-            reference_id=po.id,
-            notes=f"Received via {po.po_number}",
-        ))
-
-    po.status = "RECEIVED"
-    po.received_at = datetime.datetime.utcnow()
-    db.commit()
-    db.refresh(po)
-    return _to_po_response(po)
+    """Receive all outstanding quantities through the shared receipt workflow."""
+    return _to_po_response(receive_order(db, po_id, allow_draft=True))

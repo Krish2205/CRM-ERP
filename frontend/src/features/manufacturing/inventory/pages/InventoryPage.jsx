@@ -20,6 +20,37 @@ import { inventoryApi } from "../api/inventoryApi";
 import StatCard from "@/shared/ui/cards/StatCard.jsx";
 import ErrorBanner from "@/shared/ui/feedback/ErrorBanner.jsx";
 
+function OrderItems({ items = [] }) {
+  if (!items.length) return <span className="text-ink-muted">No items</span>;
+  const preview = items.slice(0, 2);
+  const label = (item) => item.material_code || item.material_name || "Material";
+  return (
+    <div className="max-w-xs min-w-40 text-label text-ink-secondary">
+      <div className="flex flex-wrap gap-x-3 gap-y-1">
+        {preview.map((item, index) => (
+          <span key={item.id ?? index} className="break-words">
+            {label(item)} <span className="text-ink-muted">({item.quantity})</span>
+          </span>
+        ))}
+      </div>
+      {items.length > preview.length && (
+        <details className="mt-1">
+          <summary className="cursor-pointer text-highlight-strong font-medium focus-visible:outline-2">
+            Show {items.length - preview.length} more
+          </summary>
+          <ul className="mt-1 space-y-1">
+            {items.slice(preview.length).map((item, index) => (
+              <li key={item.id ?? index} className="break-words">
+                {label(item)} <span className="text-ink-muted">({item.quantity})</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
+
 export default function InventoryPage() {
   const [items, setItems] = useState([]);
   const [transactions, setTransactions] = useState([]);
@@ -465,7 +496,7 @@ export default function InventoryPage() {
                       </td>
                       <td className="px-4 py-3 text-slate-700">{po.supplier_name}</td>
                       <td className="px-4 py-3 text-xs text-slate-600">
-                        {po.items?.map((it) => `${it.material_code} (${it.quantity})`).join(", ")}
+                        <OrderItems items={po.items || []} />
                       </td>
                       <td className="px-4 py-3">
                         <span

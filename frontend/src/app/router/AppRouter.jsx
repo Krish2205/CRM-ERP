@@ -21,6 +21,7 @@ const SalesOrdersPage = lazy(() => import('@/features/crm/sales-orders/pages/Sal
 
 const MaterialMasterPage = lazy(() => import('@/features/manufacturing/materials/pages/MaterialMasterPage.jsx'));
 const InventoryPage = lazy(() => import('@/features/manufacturing/inventory/pages/InventoryPage.jsx'));
+const ProcurementPage = lazy(() => import('@/features/procurement/pages/ProcurementPage.jsx'));
 const BOMManagementPage = lazy(() => import('@/features/manufacturing/bom/pages/BOMManagementPage.jsx'));
 const BOMDetailsPage = lazy(() => import('@/features/manufacturing/bom/pages/BOMDetailsPage.jsx'));
 
@@ -101,6 +102,7 @@ function AppRoutes() {
               {/* BOM/ERP Routes */}
               <Route path="materials" element={<ProtectedRoute requiredPermission="materials:read">{withBoundary(<MaterialMasterPage />)}</ProtectedRoute>} />
               <Route path="inventory" element={<ProtectedRoute requiredPermission="materials:read">{withBoundary(<InventoryPage />)}</ProtectedRoute>} />
+              <Route path="procurement" element={<ProtectedRoute requiredPermission="materials:read">{withBoundary(<ProcurementPage />)}</ProtectedRoute>} />
               <Route path="bom" element={<ProtectedRoute requiredPermission="bom:read">{withBoundary(<BOMManagementPage />)}</ProtectedRoute>} />
               <Route path="bom/:id" element={<ProtectedRoute requiredPermission="bom:read">{withBoundary(<BOMDetailsPage />)}</ProtectedRoute>} />
 

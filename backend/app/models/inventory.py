@@ -45,6 +45,8 @@ class PurchaseOrder(Base):
     id = Column(Integer, primary_key=True, index=True)
     po_number = Column(String(50), unique=True, nullable=False, index=True)
     supplier_name = Column(String(200), nullable=False, default="Default Supplier")
+    supplier_id = Column(Integer, ForeignKey("suppliers.id"), nullable=True)
+    requisition_id = Column(Integer, ForeignKey("purchase_requisitions.id"), nullable=True, unique=True)
     status = Column(String(30), nullable=False, default="DRAFT")  # DRAFT, ORDERED, RECEIVED, CANCELLED
     notes = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.datetime.utcnow, server_default=func.now(), nullable=False)

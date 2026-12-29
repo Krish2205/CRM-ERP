@@ -51,6 +51,7 @@ The theme control in the top bar offers Light, Dark and System preferences.
 | Sales Orders | Follow accepted quotations as orders. |
 | Invoices | Create and track invoices. |
 | Materials and Inventory | Review material records and stock quantities. |
+| Procurement | Manage suppliers, purchase requests, orders and goods receipts. |
 | Bill of Materials | Maintain assemblies and their component lists. |
 
 ## Sales walkthrough
@@ -95,6 +96,15 @@ Assembly rows show their direct item count. Review notices identify quantities o
 2. Search or filter by material type to narrow the list.
 3. Select a material to review its details.
 4. Open **Inventory** to review stock quantities and identify items needing attention.
+
+## Procurement walkthrough
+
+1. Open **Procurement → Suppliers** and create a supplier.
+2. In **Requisitions**, create a request with materials, quantities and optional unit costs. Approve the draft when it is ready.
+3. Select **Create order** on the approved request and choose the supplier. Alternatively, create an order directly under **Purchase orders**.
+4. Select **Mark ordered** once the order has been placed with the supplier.
+5. Select **Receive** and enter the quantities delivered. You can record partial deliveries. Each receipt adds stock to Inventory.
+6. Open **Goods receipts** to review recorded deliveries.
 
 ## Demonstration guide
 
