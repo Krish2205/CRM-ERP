@@ -1,3 +1,4 @@
+import { ManagedForm } from "@/shared/ui/forms/FormPatterns.jsx";
 import { PageHeader } from "@/shared/ui/layout/PageShell.jsx";
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -455,7 +456,7 @@ export default function BOMManagementPage() {
           </div>
 
           <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
-            <GridTableContainer className="border-0">
+            <GridTableContainer tableId="bom" className="border-0">
               <GridTableHeader>
               <GridTableTh className="w-[30%]">BOM Nomenclature</GridTableTh>
               <GridTableTh className="w-[15%]">Output Code</GridTableTh>
@@ -553,7 +554,7 @@ export default function BOMManagementPage() {
           contentClassName="bg-slate-50/70"
         >
           <div className="p-6">
-            <form onSubmit={handleCreateBOM} className="bg-white border border-slate-200/80 rounded-card p-5 shadow-raised space-y-4">
+            <ManagedForm onSubmit={handleCreateBOM} className="bg-white border border-slate-200/80 rounded-card p-5 shadow-raised space-y-4">
               <div className="space-y-2">
                 <label className="block text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Finished Good</label>
                 {loadingFG ? (
@@ -630,7 +631,7 @@ export default function BOMManagementPage() {
                   {loading ? 'Creating...' : 'Create BOM'}
                 </button>
               </div>
-            </form>
+            </ManagedForm>
           </div>
         </Modal>
       )}
@@ -661,7 +662,7 @@ export default function BOMManagementPage() {
           subtitle={`Editing: ${editingItem.name || editingItem.material_code}`}
           size="sm"
         >
-            <form
+            <ManagedForm
                 onSubmit={(e) => {
                   e.preventDefault();
                   handleEditItem(editItemData);
@@ -774,7 +775,7 @@ export default function BOMManagementPage() {
                     Sync Changes
                   </button>
                 </div>
-              </form>
+              </ManagedForm>
         </Modal>
       )}
     </div>

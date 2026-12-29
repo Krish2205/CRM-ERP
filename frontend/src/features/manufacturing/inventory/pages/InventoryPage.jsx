@@ -1,3 +1,5 @@
+import { GridTableContainer, GridTableTh } from "@/shared/design/EnterpriseGrid.jsx";
+import { ManagedForm } from "@/shared/ui/forms/FormPatterns.jsx";
 import { PageHeader } from "@/shared/ui/layout/PageShell.jsx";
 import React, { useEffect, useState, useMemo } from "react";
 import { motion as Motion } from "framer-motion";
@@ -302,18 +304,18 @@ export default function InventoryPage() {
           </div>
 
           <div className="overflow-x-auto max-h-[60vh] overflow-y-auto">
-            <table className="manufacturing-grid w-full text-sm text-left">
+            <GridTableContainer tableId="inventory-stock" className="manufacturing-grid border-0 rounded-none">
               <thead className="bg-sunken text-ink-secondary text-label sticky top-0 z-10">
                 <tr>
-                  <th className="px-4 py-3">Code</th>
-                  <th className="px-4 py-3">Material</th>
-                  <th className="px-4 py-3">Type</th>
-                  <th className="px-4 py-3 text-right">Available</th>
-                  <th className="px-4 py-3 text-right">Reserved</th>
-                  <th className="px-4 py-3 text-right">Free Stock</th>
-                  <th className="px-4 py-3 text-right">Reorder Level</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Action</th>
+                  <GridTableTh>Code</GridTableTh>
+                  <GridTableTh>Material</GridTableTh>
+                  <GridTableTh>Type</GridTableTh>
+                  <GridTableTh className="text-right">Available</GridTableTh>
+                  <GridTableTh className="text-right">Reserved</GridTableTh>
+                  <GridTableTh className="text-right">Free Stock</GridTableTh>
+                  <GridTableTh className="text-right">Reorder Level</GridTableTh>
+                  <GridTableTh>Status</GridTableTh>
+                  <GridTableTh className="text-right">Action</GridTableTh>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -376,21 +378,21 @@ export default function InventoryPage() {
                   ))
                 )}
               </tbody>
-            </table>
+            </GridTableContainer>
           </div>
         </div>
       ) : activeTab === "transactions" ? (
         <div className="bg-white border border-slate-200 rounded-card overflow-hidden">
           <div className="overflow-x-auto max-h-[60vh] overflow-y-auto">
-            <table className="manufacturing-grid w-full text-sm text-left">
+            <GridTableContainer tableId="inventory-transactions" className="manufacturing-grid border-0 rounded-none">
               <thead className="bg-sunken text-ink-secondary text-label sticky top-0 z-10">
                 <tr>
-                  <th className="px-4 py-3">Date</th>
-                  <th className="px-4 py-3">Material</th>
-                  <th className="px-4 py-3">Type</th>
-                  <th className="px-4 py-3 text-right">Quantity</th>
-                  <th className="px-4 py-3">Reference</th>
-                  <th className="px-4 py-3">Notes</th>
+                  <GridTableTh>Date</GridTableTh>
+                  <GridTableTh>Material</GridTableTh>
+                  <GridTableTh>Type</GridTableTh>
+                  <GridTableTh className="text-right">Quantity</GridTableTh>
+                  <GridTableTh>Reference</GridTableTh>
+                  <GridTableTh>Notes</GridTableTh>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -431,21 +433,21 @@ export default function InventoryPage() {
                   ))
                 )}
               </tbody>
-            </table>
+            </GridTableContainer>
           </div>
         </div>
       ) : (
         <div className="bg-white border border-slate-200 rounded-card overflow-hidden">
           <div className="overflow-x-auto max-h-[60vh] overflow-y-auto">
-            <table className="manufacturing-grid w-full text-sm text-left">
+            <GridTableContainer tableId="inventory-orders" className="manufacturing-grid border-0 rounded-none">
               <thead className="bg-sunken text-ink-secondary text-label sticky top-0 z-10">
                 <tr>
-                  <th className="px-4 py-3">PO Number</th>
-                  <th className="px-4 py-3">Supplier</th>
-                  <th className="px-4 py-3">Items</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Created</th>
-                  <th className="px-4 py-3 text-right">Action</th>
+                  <GridTableTh>PO Number</GridTableTh>
+                  <GridTableTh>Supplier</GridTableTh>
+                  <GridTableTh>Items</GridTableTh>
+                  <GridTableTh>Status</GridTableTh>
+                  <GridTableTh>Created</GridTableTh>
+                  <GridTableTh className="text-right">Action</GridTableTh>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -493,7 +495,7 @@ export default function InventoryPage() {
                   ))
                 )}
               </tbody>
-            </table>
+            </GridTableContainer>
           </div>
         </div>
       )}
@@ -514,7 +516,7 @@ export default function InventoryPage() {
               </button>
             </div>
 
-            <form onSubmit={handleAdjustSubmit} className="space-y-3">
+            <ManagedForm onSubmit={handleAdjustSubmit} className="space-y-3">
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">
                   Movement Type
@@ -611,7 +613,7 @@ export default function InventoryPage() {
                   {submitting ? "Saving..." : "Save Adjustment"}
                 </button>
               </div>
-            </form>
+            </ManagedForm>
           </div>
         </div>
       )}

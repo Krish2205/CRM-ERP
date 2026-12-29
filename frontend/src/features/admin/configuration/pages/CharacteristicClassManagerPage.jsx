@@ -1,3 +1,4 @@
+import { ManagedForm } from "@/shared/ui/forms/FormPatterns.jsx";
 import React, { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, X, Check, AlertCircle, ChevronDown } from 'lucide-react';
 import api from '@/shared/api/httpClient.js';
@@ -435,7 +436,7 @@ const CharacteristicClassManager = () => {
               </button>
             </div>
 
-            <form onSubmit={handleSaveClass} className="space-y-4">
+            <ManagedForm onSubmit={handleSaveClass} className="space-y-4">
               {/* Basic Info Grid */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
@@ -527,7 +528,7 @@ const CharacteristicClassManager = () => {
                   Cancel
                 </button>
               </div>
-            </form>
+            </ManagedForm>
           </div>
         )}
 

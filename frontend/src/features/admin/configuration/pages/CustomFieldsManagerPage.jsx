@@ -1,3 +1,4 @@
+import { ManagedForm } from "@/shared/ui/forms/FormPatterns.jsx";
 import { useCallback, useEffect, useState } from 'react';
 import { Check, Edit3, Plus, Save, ToggleLeft, ToggleRight, X } from 'lucide-react';
 import api from '@/shared/api/httpClient.js';
@@ -90,6 +91,7 @@ export default function CustomFieldsManagerPage() {
       }
       resetForm();
       await loadDefinitions(entityType);
+      return true;
     } catch (error) {
       showError(error, 'Unable to save custom field');
     } finally {
@@ -141,7 +143,7 @@ export default function CustomFieldsManagerPage() {
           {editingId && <button type="button" onClick={resetForm} className="inline-flex size-9 items-center justify-center rounded-full text-ink-muted hover:bg-sunken" aria-label="Cancel editing"><X size={17} /></button>}
         </div>
 
-        <form onSubmit={saveField} className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+        <ManagedForm onSubmit={saveField} className="grid grid-cols-1 gap-3 lg:grid-cols-12">
           {!editingId && <label className="block lg:col-span-3">
             <span className="mb-1.5 block text-label font-medium text-ink-secondary">Stable key</span>
             <input value={form.field_key} onChange={(event) => setForm((current) => ({ ...current, field_key: event.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '_') }))} minLength={2} maxLength={64} required className={inputClass} placeholder="customer_segment" />
@@ -174,7 +176,7 @@ export default function CustomFieldsManagerPage() {
               {saving ? 'Saving…' : editingId ? 'Save changes' : 'Add field'}
             </button>
           </div>
-        </form>
+        </ManagedForm>
       </section>}
 
       <section className="overflow-hidden ui-panel">

@@ -1,3 +1,4 @@
+import { ManagedForm } from "@/shared/ui/forms/FormPatterns.jsx";
 import { useEffect, useState } from 'react';
 import { Plus, Save, Settings2, Trash2 } from 'lucide-react';
 import api from '@/shared/api/httpClient.js';
@@ -42,6 +43,7 @@ export default function WorkspaceSettingsPage() {
       updateWorkspaceSettings(data);
       setTerms(Object.entries(data?.terminology || {}).map(([key, label]) => ({ key, label })));
       showMessage('Workspace settings saved');
+      return true;
     } catch (error) {
       showError(error, 'Unable to save workspace settings');
     } finally {
@@ -50,7 +52,7 @@ export default function WorkspaceSettingsPage() {
   };
 
   return (
-    <form onSubmit={save} className="space-y-4">
+    <ManagedForm onSubmit={save} className="space-y-4">
       <section className="ui-panel ui-panel-padding">
         <div className="flex items-start gap-3">
           <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-control bg-accent-soft text-accent-strong">
@@ -112,7 +114,7 @@ export default function WorkspaceSettingsPage() {
           <Save size={16} /> {saving ? 'Saving…' : 'Save workspace settings'}
         </button>
       </div>}
-    </form>
+    </ManagedForm>
   );
 }
 

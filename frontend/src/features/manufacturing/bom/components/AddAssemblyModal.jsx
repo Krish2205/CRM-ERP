@@ -1,3 +1,4 @@
+import { ManagedForm } from "@/shared/ui/forms/FormPatterns.jsx";
 import React, { useState, useEffect } from 'react';
 import { Plus, X, Layers, Package, Loader, AlertCircle } from 'lucide-react';
 import Modal from '@/shared/ui/overlay/Modal.jsx';
@@ -60,7 +61,7 @@ export function AddAssemblyModal({ isOpen, onClose, onAdd, parentName = null }) 
       subtitle={parentName ? `Parent Context: ${parentName}` : "Root Matrix Assembly"}
       size="sm"
     >
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <ManagedForm onSubmit={handleSubmit} className="space-y-6">
         {error && (
           <div className="flex items-center gap-3 p-4 bg-rose-50 border border-rose-100 rounded-lg">
             <AlertCircle size={18} className="text-rose-600 flex-shrink-0" />
@@ -159,7 +160,7 @@ export function AddAssemblyModal({ isOpen, onClose, onAdd, parentName = null }) 
             Add Assembly
           </button>
         </div>
-      </form>
+      </ManagedForm>
     </Modal>
   );
 }
@@ -238,7 +239,7 @@ export function AddComponentModal({ isOpen, onClose, onAdd, parentName = null })
       subtitle={parentName ? `Assembly Context: ${parentName}` : "Root Matrix Component"}
       size="sm"
     >
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <ManagedForm onSubmit={handleSubmit} className="space-y-6">
         {error && (
           <div className="flex items-center gap-3 p-4 bg-rose-50 border border-rose-100 rounded-lg">
             <AlertCircle size={18} className="text-rose-600 flex-shrink-0" />
@@ -335,7 +336,7 @@ export function AddComponentModal({ isOpen, onClose, onAdd, parentName = null })
             Add Component
           </button>
         </div>
-      </form>
+      </ManagedForm>
     </Modal>
   );
 }

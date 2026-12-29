@@ -414,12 +414,12 @@ export default function CampaignsPage() {
           { key: "expectedRevenue", label: "Expected revenue", aliases: ["expected_revenue"] }, { key: "description", label: "Description" },
         ]} />
       <TableShell>
-        <GridTableContainer className="border-0 rounded-none">
+        <GridTableContainer tableId="campaigns" className="border-0 rounded-none">
           <GridTableHeader>
             <GridTableTh className="sticky left-0 z-(--z-sticky) bg-sunken">Campaign</GridTableTh>
             <GridTableTh>Owner</GridTableTh>
             <GridTableTh>Timeline</GridTableTh>
-            <GridTableTh className="text-right">Budget</GridTableTh>
+            <GridTableTh sortDirection={sortBy === "budget-high" ? "descending" : sortBy === "budget-low" ? "ascending" : undefined} onSort={() => setSortBy(sortBy === "budget-high" ? "budget-low" : "budget-high")} className="text-right">Budget</GridTableTh>
             <GridTableTh className="text-right">Revenue</GridTableTh>
             <GridTableTh className="text-right">ROI</GridTableTh>
             <GridTableTh>Status</GridTableTh>

@@ -1,3 +1,4 @@
+import { ManagedForm } from "@/shared/ui/forms/FormPatterns.jsx";
 import { PageHeader } from "@/shared/ui/layout/PageShell.jsx";
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -158,7 +159,7 @@ export default function MaterialMasterPage() {
           </div>
 
           <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
-            <GridTableContainer className="manufacturing-grid border-0">
+            <GridTableContainer tableId="materials" className="manufacturing-grid border-0">
               <GridTableHeader>
                 <GridTableTh className="w-[12%]">Material Code</GridTableTh>
               <GridTableTh className="w-[30%]">Nomenclature</GridTableTh>
@@ -357,7 +358,7 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
       contentClassName="bg-slate-50/70"
     >
       <div className="p-6 max-w-3xl mx-auto">
-        <form 
+        <ManagedForm 
           onSubmit={(e) => { 
             e.preventDefault(); 
             const cleanAssignments = [];
@@ -381,7 +382,7 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
               standard_cost: formData.material_type === 'FG' ? (parseFloat(formData.standard_cost) || 0) : 0.0,
               characteristic_assignments: cleanAssignments
             };
-            onSubmit(submissionData); 
+            return onSubmit(submissionData); 
           }} 
           className="bg-white border border-slate-200/80 rounded-overlay p-6 shadow-raised space-y-4 max-h-[80vh] overflow-y-auto custom-scrollbar"
         >
@@ -570,7 +571,7 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
             {initialData ? 'Sync Changes' : 'Initialize Material'}
           </button>
         </div>
-      </form>
+      </ManagedForm>
       </div>
     </Modal>
   );

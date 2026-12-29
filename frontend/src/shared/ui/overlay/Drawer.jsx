@@ -3,12 +3,14 @@ import { useEffect, useId, useRef } from 'react';
 import { AnimatePresence, motion as Motion } from 'framer-motion';
 import { drawer, scrim } from '@/shared/motion/motion.js';
 import { useOverlayA11y } from '@/shared/ui/overlay/useOverlayA11y.js';
+import { FormGuardContext, useFormCloseGuard } from '@/shared/ui/forms/formGuard.js';
 
 export default function Drawer({ isOpen, onClose, title, children, position = 'right' }) {
   const panelRef = useRef(null);
   const titleId = useId();
+  const { guard, requestClose } = useFormCloseGuard(onClose);
 
-  useOverlayA11y(isOpen, onClose, panelRef);
+  useOverlayA11y(isOpen, requestClose, panelRef);
 
   useEffect(() => {
     if (isOpen) {
@@ -39,7 +41,7 @@ export default function Drawer({ isOpen, onClose, title, children, position = 'r
             animate="visible"
             exit="exit"
             className="absolute inset-0 bg-slate-900/50"
-            onClick={onClose}
+            onClick={requestClose}
           />
 
           {/* Drawer */}
@@ -62,7 +64,7 @@ export default function Drawer({ isOpen, onClose, title, children, position = 'r
               </h2>
               <button
                 type="button"
-                onClick={onClose}
+                onClick={requestClose}
                 aria-label="Close drawer"
                 className="inline-flex size-9 pointer-coarse:size-11 items-center justify-center rounded-full text-ink-muted hover:bg-sunken hover:text-ink cursor-pointer"
               >
@@ -72,7 +74,7 @@ export default function Drawer({ isOpen, onClose, title, children, position = 'r
 
             {/* Content */}
             <div className="min-h-0 flex-1 overflow-y-auto ui-panel-padding">
-              {children}
+              <FormGuardContext.Provider value={guard}>{children}</FormGuardContext.Provider>
             </div>
           </Motion.div>
         </div>

@@ -312,6 +312,31 @@
   .ui-table th, .ui-table td { padding-inline: var(--space-3); text-align: start; border-bottom: 1px solid var(--color-line); }
   .ui-table th { background: var(--color-sunken); font-weight: var(--font-weight-ui-semibold); }
   .ui-table [data-numeric="true"] { text-align: end; }
+  .grid-heading { position: relative; }
+  .grid-resizer {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: var(--space-2);
+    cursor: col-resize;
+    touch-action: none;
+  }
+  .grid-resizer:hover, .grid-resizer:focus-visible { background: var(--color-highlight-soft); }
+  .grid-resizer::after {
+    content: "";
+    position: absolute;
+    inset-block: 25%;
+    inset-inline-end: 2px;
+    width: 1px;
+    background: var(--color-control);
+  }
+  .grid-table tr[data-selected="true"] > td { background-color: var(--color-highlight-soft); }
+  .grid-table tr[data-selected="true"] > td:first-child { box-shadow: inset 2px 0 var(--color-highlight); }
+  .ui-managed-form[aria-busy="true"] button[type="submit"] { opacity: .6; pointer-events: none; }
+  .ui-managed-form > div:last-child:has(> button[type="submit"]) {
+    border-top: 1px solid var(--color-line);
+    padding-top: var(--space-4);
+  }
 
   .ui-page-gutter { padding-inline: var(--page-gutter); }
 

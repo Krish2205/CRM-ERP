@@ -214,14 +214,14 @@ export default function SalesOrdersPage() {
       </FilterBar>
 
       <TableShell>
-        <GridTableContainer className="border-0 rounded-none">
+        <GridTableContainer tableId="sales-orders" className="border-0 rounded-none">
           <GridTableHeader>
             <GridTableTh className="sticky left-0 z-(--z-sticky) bg-sunken">SO #</GridTableTh>
             <GridTableTh>Lead / Customer</GridTableTh>
             <GridTableTh>Quote Ref</GridTableTh>
             <GridTableTh>PO Number</GridTableTh>
             <GridTableTh>Delivery Date</GridTableTh>
-            <GridTableTh className="text-right">Amount</GridTableTh>
+            <GridTableTh sortDirection={sortBy === "value-high" ? "descending" : sortBy === "value-low" ? "ascending" : undefined} onSort={() => setSortBy(sortBy === "value-high" ? "value-low" : "value-high")} className="text-right">Amount</GridTableTh>
             <GridTableTh className="text-center">Status</GridTableTh>
           </GridTableHeader>
           <GridTableTbody>

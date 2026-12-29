@@ -403,7 +403,7 @@ export default function QuotationsPage() {
         )}
 
         <TableShell>
-          <GridTableContainer className="border-0 rounded-none">
+          <GridTableContainer tableId="quotations" className="border-0 rounded-none">
           <GridTableHeader>
             <GridTableTh className="w-10 sticky left-0 z-(--z-sticky) bg-sunken">
               <input type="checkbox"
@@ -418,7 +418,7 @@ export default function QuotationsPage() {
             <GridTableTh className="w-64">Commercial Lead</GridTableTh>
             <GridTableTh className="w-48">Campaign / Ref</GridTableTh>
             <GridTableTh className="w-32">Date Issue</GridTableTh>
-            <GridTableTh className="w-40 text-right">Valuation</GridTableTh>
+            <GridTableTh sortDirection={sortBy === "value-high" ? "descending" : sortBy === "value-low" ? "ascending" : undefined} onSort={() => setSortBy(sortBy === "value-high" ? "value-low" : "value-high")} className="w-40 text-right">Valuation</GridTableTh>
             <GridTableTh className="w-40 text-center">Lifecycle</GridTableTh>
             <GridTableTh className="text-right">Actions</GridTableTh>
           </GridTableHeader>
@@ -435,6 +435,7 @@ export default function QuotationsPage() {
                 <GridTableTr
                   key={q.id}
                   isActive={q.is_active}
+                  selected={selectedQuotes.includes(q.id)}
                   onClick={() => q.is_active && openDetail(q.id)}
                 >
                   <GridTableTd className="sticky left-0 bg-surface group-hover:bg-accent-soft/60" onClick={e => e.stopPropagation()}>

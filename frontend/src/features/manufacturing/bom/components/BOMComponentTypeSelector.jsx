@@ -1,3 +1,4 @@
+import { ManagedForm } from "@/shared/ui/forms/FormPatterns.jsx";
 import React, { useState, useEffect, useCallback } from 'react';
 import { Package, Plus, Edit2, Trash2, ChevronRight, AlertCircle } from 'lucide-react';
 import { bomService } from '@/features/manufacturing/bom/api/bomApi.js';
@@ -358,7 +359,7 @@ function CreateBOMTypeModal({ materialId, characteristics, onClose, onSuccess })
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <ManagedForm onSubmit={handleSubmit} className="space-y-6">
           {/* Characteristics Selection */}
           {characteristics.length > 0 && (
             <div className="space-y-4">
@@ -465,7 +466,7 @@ function CreateBOMTypeModal({ materialId, characteristics, onClose, onSuccess })
               )}
             </button>
           </div>
-        </form>
+        </ManagedForm>
       </div>
     </Modal>
   );

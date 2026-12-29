@@ -1,4 +1,5 @@
-import { useEffect, useState, useMemo, useCallback } from "react";
+import { ManagedForm, FormSection, FormActions, FormErrorSummary } from "@/shared/ui/forms/FormPatterns.jsx";
+import { useEffect, useState, useMemo, useCallback, useId } from "react";
 import { useSearchParams } from "react-router-dom";
 import Modal from "@/shared/ui/overlay/Modal.jsx";
 import SimpleStatCard from "@/shared/ui/cards/SimpleStatCard.jsx";
@@ -442,10 +443,10 @@ export default function LeadsPage() {
 
       {/* Table */}
       <TableShell>
-        <GridTableContainer className="border-0 rounded-none">
+        <GridTableContainer tableId="leads" className="border-0 rounded-none">
           <GridTableHeader>
-            <GridTableTh className="sticky left-0 z-(--z-sticky) bg-sunken">Lead</GridTableTh>
-            <GridTableTh>Company</GridTableTh>
+            <GridTableTh sortDirection={sortBy === "name" ? "ascending" : undefined} onSort={() => setSortBy(sortBy === "name" ? "newest" : "name")} className="sticky left-0 z-(--z-sticky) bg-sunken">Lead</GridTableTh>
+            <GridTableTh sortDirection={sortBy === "company" ? "ascending" : undefined} onSort={() => setSortBy(sortBy === "company" ? "newest" : "company")}>Company</GridTableTh>
             <GridTableTh>Contact</GridTableTh>
             <GridTableTh>Source</GridTableTh>
             <GridTableTh>Status</GridTableTh>
@@ -626,7 +627,7 @@ function AddLeadModal({
       contentClassName="bg-slate-50/70"
     >
       <div className={`p-8 max-w-4xl mx-auto ${shake ? "animate-shake" : ""}`}>
-        <form onSubmit={(event) => { event.preventDefault(); addLead(); }} className="bg-white border border-slate-200/80 rounded-xl p-8 shadow-sm space-y-6">
+        <ManagedForm onSubmit={() => addLead()} className="ui-panel ui-panel-padding space-y-4"><FormSection title="Lead details"><FormErrorSummary errors={errors} />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <InputField label="Full Name" field="name" value={newLead.name} onChange={(f, v) => setNewLead({ ...newLead, [f]: v })} error={errors.name} required />
             <InputField label="Email Address" field="email" type="email" value={newLead.email} onChange={(f, v) => setNewLead({ ...newLead, [f]: v })} error={errors.email} required />
@@ -673,13 +674,9 @@ function AddLeadModal({
               <textarea rows={3} value={newLead.description || ""} onChange={(e) => setNewLead({ ...newLead, description: e.target.value })} className="w-full border border-slate-200 rounded-lg px-5 py-4 text-sm transition-all outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-slate-50/30" />
             </div>
             <CustomFieldsEditor entityType="lead" values={customFields} onChange={setCustomFields} />
-          </div>
-          
-          <div className="pt-8 border-t border-slate-100 flex justify-end gap-3 mt-8">
-            <button type="button" onClick={() => setShowAddModal(false)} className="px-6 h-12 border border-slate-200 rounded-lg text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:bg-slate-50 transition-all">Cancel</button>
-            <button type="submit" disabled={!pipelines.length} className="px-8 h-12 bg-indigo-600 text-white rounded-lg text-[10px] font-black uppercase tracking-[0.2em] shadow-lg shadow-indigo-100 hover:bg-indigo-700 disabled:opacity-50 transition-all">{pipelines.length ? "Create Lead" : "Loading pipeline…"}</button>
-          </div>
-        </form>
+          </div></FormSection>
+<FormActions onCancel={() => setShowAddModal(false)} cancelLabel="Cancel" disabled={!pipelines.length} submitLabel={pipelines.length ? "Create Lead" : "Loading pipeline…"} />
+</ManagedForm>
       </div>
     </Modal>
   );
@@ -821,7 +818,7 @@ function LeadDetailModal({
       <div className={`min-h-0 flex-1 ${shake ? "animate-shake" : ""}`}>
         {isEditing ? (
           <div className="p-8 max-w-4xl mx-auto">
-            <form onSubmit={(event) => { event.preventDefault(); updateLead(); }} className="bg-white border border-slate-200/80 rounded-xl p-8 shadow-sm space-y-6">
+            <ManagedForm onSubmit={() => updateLead()} className="ui-panel ui-panel-padding space-y-4"><FormSection title="Lead details"><FormErrorSummary errors={errors} />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <InputField label="Full Name" field="name" value={editLead.name} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} error={errors.name} required />
                 <InputField label="Email Address" field="email" type="email" value={editLead.email} onChange={(f, v) => setEditLead({ ...editLead, [f]: v })} error={errors.email} required />
@@ -868,13 +865,9 @@ function LeadDetailModal({
                   <textarea rows={3} value={editLead.description || ""} onChange={(e) => setEditLead({ ...editLead, description: e.target.value })} className="w-full border border-slate-200 rounded-lg px-5 py-4 text-sm transition-all focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none bg-slate-50/30" />
                 </div>
                 <CustomFieldsEditor entityType="lead" values={customFields} onChange={setCustomFields} />
-              </div>
-              
-              <div className="pt-8 border-t border-slate-100 flex justify-end gap-3 mt-8">
-                <button type="button" onClick={() => { setIsEditing(false); setEditLead({ ...selectedLead }); setCustomFields(savedCustomFields || {}); }} className="px-6 h-12 border border-slate-200 rounded-lg text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:bg-slate-50 transition-all">Discard Changes</button>
-                <button type="submit" disabled={customFieldsLoading || customFieldsError || !pipelines.length} className="px-8 h-12 bg-indigo-600 text-white rounded-lg text-[10px] font-black uppercase tracking-[0.2em] shadow-lg shadow-indigo-100 hover:bg-indigo-700 disabled:opacity-50 transition-all">{customFieldsLoading ? 'Loading fields…' : customFieldsError ? 'Fields unavailable' : !pipelines.length ? 'Loading pipeline…' : 'Commit'}</button>
-              </div>
-            </form>
+              </div></FormSection>
+<FormActions onCancel={() => { setIsEditing(false); setEditLead({ ...selectedLead }); setCustomFields(savedCustomFields || {}); }} cancelLabel="Discard Changes" disabled={customFieldsLoading || customFieldsError || !pipelines.length} submitLabel={customFieldsLoading ? 'Loading fields…' : customFieldsError ? 'Fields unavailable' : !pipelines.length ? 'Loading pipeline…' : 'Commit'} />
+</ManagedForm>
           </div>
         ) : (
           <div className="p-8 max-w-6xl mx-auto">
@@ -991,7 +984,7 @@ function LeadDetailModal({
                       </p>
                       
                       {/* Add Follow-Up Form */}
-                      <form onSubmit={handleAddFollowUp} className="bg-slate-50/50 border border-slate-100 rounded-xl p-4 space-y-4">
+                      <ManagedForm onSubmit={handleAddFollowUp} className="bg-slate-50/50 border border-slate-100 rounded-xl p-4 space-y-4">
                         <p className="text-xs font-bold text-slate-700">Record New Activity</p>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                           <div>
@@ -1045,7 +1038,7 @@ function LeadDetailModal({
                             {adding ? "Recording..." : "Record Activity"}
                           </button>
                         </div>
-                      </form>
+                      </ManagedForm>
 
                       {/* Follow-up Timeline */}
                       <div className="space-y-4">
@@ -1219,47 +1212,51 @@ function TimelineItem({ icon, text, date }) {
 }
 
 function InputField({ label, field, value, onChange, error, required, type = "text" }) {
+  const id = useId();
   return (
     <div className="space-y-2">
       <div className="flex justify-between items-center">
-        <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider">
+        <label htmlFor={id} className="block text-label font-semibold text-ink-secondary">
           {label} {required && <span className="text-red-500">*</span>}
         </label>
         {error && (
-          <span className="text-xs font-bold text-red-500">{error}</span>
+          <span id={`${id}-error`} className="text-label font-medium text-danger">{error}</span>
         )}
       </div>
       <input
+        id={id}
+        aria-required={required || undefined}
+        aria-invalid={Boolean(error) || undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
         type={type}
         value={value || ""}
         onChange={(e) => onChange(field, e.target.value)}
-        className={`w-full border rounded-lg px-4 py-2.5 text-sm transition-all outline-none ${error
-            ? "border-red-400 focus:ring-2 focus:ring-red-500 focus:border-transparent"
-            : "border-slate-200 focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-          }`}
+        className="ui-input"
       />
     </div>
   );
 }
 
 function SelectField({ label, field, value, onChange, options, error, required }) {
+  const id = useId();
   return (
     <div className="space-y-2">
       <div className="flex justify-between items-center">
-        <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider">
+        <label htmlFor={id} className="block text-label font-semibold text-ink-secondary">
           {label} {required && <span className="text-red-500">*</span>}
         </label>
         {error && (
-          <span className="text-xs font-bold text-red-500">{error}</span>
+          <span id={`${id}-error`} className="text-label font-medium text-danger">{error}</span>
         )}
       </div>
       <select
+        id={id}
+        aria-required={required || undefined}
+        aria-invalid={Boolean(error) || undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
         value={value || ""}
         onChange={(e) => onChange(field, e.target.value)}
-        className={`w-full border rounded-lg px-4 py-2.5 text-sm transition-all outline-none ${error
-            ? "border-red-400 focus:ring-2 focus:ring-red-500 focus:border-transparent"
-            : "border-slate-200 focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-          }`}
+        className="ui-select"
       >
         <option value="">Select {label}</option>
         {options.map((opt) => (

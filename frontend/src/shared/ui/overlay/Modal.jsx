@@ -3,6 +3,7 @@ import { useEffect, useId, useRef } from 'react';
 import { AnimatePresence, motion as Motion } from 'framer-motion';
 import { dialog, scrim } from '@/shared/motion/motion.js';
 import { useOverlayA11y } from '@/shared/ui/overlay/useOverlayA11y.js';
+import { FormGuardContext, useFormCloseGuard } from '@/shared/ui/forms/formGuard.js';
 
 export default function Modal({
   isOpen,
@@ -23,8 +24,9 @@ export default function Modal({
 }) {
   const panelRef = useRef(null);
   const titleId = useId();
+  const { guard, requestClose } = useFormCloseGuard(onClose);
 
-  useOverlayA11y(isOpen, onClose, panelRef);
+  useOverlayA11y(isOpen, requestClose, panelRef);
 
   useEffect(() => {
     if (isOpen) {
@@ -57,7 +59,7 @@ export default function Modal({
             animate="visible"
             exit="exit"
             className="absolute inset-0 bg-slate-900/50"
-            onClick={onClose}
+            onClick={requestClose}
           />
 
           {/* Modal */}
@@ -93,7 +95,7 @@ export default function Modal({
                   {showCloseButton && (
                     <button
                       type="button"
-                      onClick={onClose}
+                      onClick={requestClose}
                       aria-label="Close dialog"
                       className="inline-flex size-9 pointer-coarse:size-11 items-center justify-center rounded-full text-ink-muted hover:bg-sunken hover:text-ink cursor-pointer"
                     >
@@ -110,7 +112,7 @@ export default function Modal({
                 contentScrollable ? 'overflow-y-auto overflow-x-hidden' : 'overflow-hidden'
               } flex-1 min-h-0 ${contentClassName}`}
             >
-              {children}
+              <FormGuardContext.Provider value={guard}>{children}</FormGuardContext.Provider>
             </div>
           </Motion.div>
         </div>

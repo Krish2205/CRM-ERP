@@ -1,3 +1,4 @@
+import { ManagedForm } from "@/shared/ui/forms/FormPatterns.jsx";
 import React, { useState, useCallback, useEffect } from 'react';
 import { Plus, Trash2, Edit2, Save, X, ChevronDown, TrendingUp, Settings, Loader, AlertCircle, Package } from 'lucide-react';
 import api from '@/shared/api/httpClient.js';
@@ -548,7 +549,7 @@ function AddComponentModal({ onClose, onAdd }) {
       showMessage('Please select a component material');
       return;
     }
-    onAdd(formData);
+    return onAdd(formData);
   };
 
   return (
@@ -557,7 +558,7 @@ function AddComponentModal({ onClose, onAdd }) {
         <h2 className="text-2xl font-bold text-slate-900 mb-2">Add Component to BOM</h2>
         <p className="text-sm text-slate-600 mb-6">Select a finished good to add as a component</p>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <ManagedForm onSubmit={handleSubmit} className="space-y-6">
           {/* Error Messages */}
           {error && (
             <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-lg">
@@ -690,7 +691,7 @@ function AddComponentModal({ onClose, onAdd }) {
               <Plus size={18} /> Add Component
             </button>
           </div>
-        </form>
+        </ManagedForm>
       </div>
     </Modal>
   );
@@ -702,7 +703,7 @@ function EditComponentModal({ component, onClose, onSave }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSave(formData);
+    return onSave(formData);
   };
 
   return (
@@ -710,7 +711,7 @@ function EditComponentModal({ component, onClose, onSave }) {
       <div className="bg-white rounded-card p-5 max-w-lg w-full">
         <h2 className="text-2xl font-bold text-slate-900 mb-6">Edit Component</h2>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <ManagedForm onSubmit={handleSubmit} className="space-y-4">
           <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
             <p className="text-sm text-slate-600 font-medium">{component.component_name}</p>
             <p className="text-xs text-slate-500">{component.component_code}</p>
@@ -780,7 +781,7 @@ function EditComponentModal({ component, onClose, onSave }) {
               <Save size={16} /> Save Changes
             </button>
           </div>
-        </form>
+        </ManagedForm>
       </div>
     </Modal>
   );
