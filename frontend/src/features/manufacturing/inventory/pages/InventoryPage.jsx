@@ -315,7 +315,7 @@ export default function InventoryPage() {
                   <GridTableTh className="text-right">Free Stock</GridTableTh>
                   <GridTableTh className="text-right">Reorder Level</GridTableTh>
                   <GridTableTh>Status</GridTableTh>
-                  <GridTableTh className="text-right">Action</GridTableTh>
+                  <GridTableTh className="text-left">Action</GridTableTh>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -447,7 +447,7 @@ export default function InventoryPage() {
                   <GridTableTh>Items</GridTableTh>
                   <GridTableTh>Status</GridTableTh>
                   <GridTableTh>Created</GridTableTh>
-                  <GridTableTh className="text-right">Action</GridTableTh>
+                  <GridTableTh className="text-left">Action</GridTableTh>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

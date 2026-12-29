@@ -5,7 +5,7 @@ import { drawer, scrim } from '@/shared/motion/motion.js';
 import { useOverlayA11y } from '@/shared/ui/overlay/useOverlayA11y.js';
 import { FormGuardContext, useFormCloseGuard } from '@/shared/ui/forms/formGuard.js';
 
-export default function Drawer({ isOpen, onClose, title, children, position = 'right' }) {
+export default function Drawer({ isOpen, onClose, title, children, position = 'right', layerClassName = 'z-(--z-drawer)' }) {
   const panelRef = useRef(null);
   const titleId = useId();
   const { guard, requestClose } = useFormCloseGuard(onClose);
@@ -33,14 +33,14 @@ export default function Drawer({ isOpen, onClose, title, children, position = 'r
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-(--z-drawer)">
+        <div className={`fixed inset-0 ${layerClassName}`}>
           {/* Backdrop */}
           <Motion.div
             variants={scrim}
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="absolute inset-0 bg-slate-900/50"
+            className="absolute inset-0 bg-black/50"
             onClick={requestClose}
           />
 

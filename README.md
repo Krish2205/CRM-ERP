@@ -24,6 +24,21 @@
 - **PDF & Document Generation:** Built-in ReportLab PDF export for quotations, invoices, and reports.
 - **Native Desktop Experience:** Packaged with Electron—automatically manages the local FastAPI backend and SQLite database with zero manual server setup.
 
+### BOM Structure Editor
+
+Open **Bill of Materials**, select a BOM and use the structure panel to work with assemblies and components.
+
+- Expand individual branches or use **Expand all** and **Collapse all**.
+- Search names, material codes and characteristics. Matching text is highlighted and matching branches expand automatically.
+- Edit a quantity directly in its row, then save or cancel the change.
+- Use the action menu to add a child, edit an item or delete it. The full edit form opens in a side drawer.
+- Read direct item counts on assembly rows. Quantity units and cost columns appear when the corresponding data is available.
+- Review notices identify missing or nonpositive quantities and unspecified required characteristic values.
+
+### Interface and Themes
+
+The workspace uses shared table, card and form styling with Light, Dark and System theme options in the top navigation. Theme preferences are saved locally per user. Tables use consistent row spacing, and wide content can scroll within its container.
+
 ---
 
 ## 📁 Project Structure

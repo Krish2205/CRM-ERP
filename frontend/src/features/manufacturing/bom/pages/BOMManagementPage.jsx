@@ -7,6 +7,7 @@ import api from '@/shared/api/httpClient.js';
 import BOMTreeView from '@/features/manufacturing/bom/components/BOMTreeView.jsx';
 import { AddAssemblyModal, AddComponentModal } from '@/features/manufacturing/bom/components/AddAssemblyModal.jsx';
 import Modal from '@/shared/ui/overlay/Modal.jsx';
+import Drawer from '@/shared/ui/overlay/Drawer.jsx';
 import AccentStatCard from '@/shared/ui/cards/AccentStatCard.jsx';
 import { confirmAction } from '@/shared/lib/errors.js';
 import { GridTableContainer, GridTableHeader, GridTableTh, GridTableTbody, GridTableTr, GridTableTd } from '@/shared/design/EnterpriseGrid.jsx';
@@ -324,12 +325,12 @@ export default function BOMManagementPage() {
       
       {/* Full Screen BOM View - Kept for functionality but updated styles */}
       {showFullScreen && selectedBOM && bomTree && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-md z-50 overflow-hidden p-6">
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-md z-50 overflow-hidden p-6">
           <div className="bg-white rounded-card w-full h-full flex flex-col max-w-[1600px] mx-auto shadow-raised border border-slate-200">
             {/* Fullscreen Header */}
             <div className="flex items-center justify-between px-8 py-6 border-b border-slate-100">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-indigo-100">
+                <div className="w-10 h-10 bg-nav-active rounded-xl flex items-center justify-center text-on-nav-active shadow-lg shadow-indigo-100">
                    <Layers size={20} />
                 </div>
                 <div>
@@ -402,6 +403,11 @@ export default function BOMManagementPage() {
                       }}
                       onEditItem={openEditItemModal}
                       onDeleteItem={handleDeleteItem}
+                      onQuantityChange={async (item, quantity) => {
+                        await api.put(`/bom-items/items/${item.id}`, { quantity });
+                        const response = await api.get(`/bom-items/${selectedBOM}`);
+                        setBomTree(response.data);
+                      }}
                     />
                   </div>
                 </>
@@ -413,6 +419,7 @@ export default function BOMManagementPage() {
 
       <div className="w-full flex-1 flex flex-col min-h-0">
         <PageHeader
+          className="mb-4"
           title="BOM Management"
           subtitle="BOM specifications and assembly registry"
           leading={<span className="grid size-10 place-items-center rounded-control bg-highlight-soft text-highlight"><Layers size={20} /></span>}
@@ -447,22 +454,14 @@ export default function BOMManagementPage() {
 
         {/* Sophisticated Data View */}
         <div className="bg-surface border border-line rounded-card overflow-hidden flex-1 min-h-0 flex flex-col">
-          <div className="bg-sunken border-b border-line px-4 py-3 flex items-center justify-between shrink-0">
-            <div className="flex items-center gap-2">
-               <span className="text-[10px] font-black text-slate-800 uppercase tracking-[0.2em]">Assembly Matrix</span>
-               <div className="h-1 w-1 bg-slate-300 rounded-full" />
-               <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Registry Depth: {filteredBoms.length} Specifications</span>
-            </div>
-          </div>
-
           <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
-            <GridTableContainer tableId="bom" className="border-0">
+            <GridTableContainer tableId="bom" flush>
               <GridTableHeader>
               <GridTableTh className="w-[30%]">BOM Nomenclature</GridTableTh>
               <GridTableTh className="w-[15%]">Output Code</GridTableTh>
               <GridTableTh className="w-[30%]">Finished Good</GridTableTh>
               <GridTableTh className="w-[12%] text-center">Class</GridTableTh>
-              <GridTableTh className="w-[13%] text-right pr-12">Actions</GridTableTh>
+              <GridTableTh className="w-[13%] text-left">Actions</GridTableTh>
             </GridTableHeader>
             <GridTableTbody>
               {loadingBoms ? (
@@ -488,7 +487,7 @@ export default function BOMManagementPage() {
                   >
                     <GridTableTd>
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-400 group-hover:bg-indigo-600 group-hover:text-white transition-all flex items-center justify-center shadow-sm">
+                        <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-400 group-hover:bg-nav-active group-hover:text-on-nav-active transition-all flex items-center justify-center shadow-sm">
                           <Layers size={14} />
                         </div>
                         <div>
@@ -512,10 +511,10 @@ export default function BOMManagementPage() {
                         <span className="text-[10px] font-black text-slate-300 uppercase tracking-widest">Global</span>
                       )}
                     </GridTableTd>
-                    <GridTableTd className="text-right pr-12">
-                      <div className="flex items-center justify-end gap-2.5">
+                    <GridTableTd className="text-left">
+                      <div className="flex items-center justify-start gap-2">
                         <button 
-                          className="w-8 h-8 flex items-center justify-center bg-indigo-50/50 text-indigo-500 hover:bg-indigo-600 hover:text-white rounded-lg transition-all duration-300 shadow-sm group/btn" 
+                          className="record-action"
                           title="Expand BOM"
                         >
                           <Maximize2 size={12} strokeWidth={2.5} className="transition-transform group-hover/btn:scale-110" />
@@ -526,7 +525,7 @@ export default function BOMManagementPage() {
                             e.stopPropagation();
                             handleDeleteBOM(bom.id);
                           }}
-                          className="w-8 h-8 flex items-center justify-center bg-rose-50/50 text-rose-500 hover:bg-rose-600 hover:text-white rounded-lg transition-all duration-300 shadow-sm group/del" 
+                          className="record-action record-action-danger"
                           title="Purge Specification"
                         >
                           <Trash2 size={12} strokeWidth={2.5} className="transition-transform group-hover/del:scale-110" />
@@ -583,7 +582,7 @@ export default function BOMManagementPage() {
 
               <div className={`rounded-xl border p-5 transition-all duration-300 ${selectedFinishedGood ? 'border-indigo-100 bg-indigo-50/40 shadow-sm' : 'border-slate-200 bg-slate-50/50'}`}>
                 <div className="flex items-center gap-2 mb-3">
-                  <div className={`w-1.5 h-4 rounded-full transition-all ${selectedFinishedGood ? 'bg-indigo-600' : 'bg-slate-300'}`}></div>
+                  <div className={`w-1.5 h-4 rounded-full transition-all ${selectedFinishedGood ? 'bg-nav-active' : 'bg-slate-300'}`}></div>
                   <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Selected Finished Good Info</p>
                 </div>
                 {selectedFinishedGood ? (
@@ -655,12 +654,11 @@ export default function BOMManagementPage() {
       )}
 
       {showEditItemModal && editingItem && (
-        <Modal 
+        <Drawer
           isOpen={showEditItemModal} 
           onClose={() => setShowEditItemModal(false)} 
-          title="Update Specification Item"
-          subtitle={`Editing: ${editingItem.name || editingItem.material_code}`}
-          size="sm"
+          title={`Edit ${editingItem.name || editingItem.material_code || 'item'}`}
+          layerClassName="z-(--z-confirm)"
         >
             <ManagedForm
                 onSubmit={(e) => {
@@ -776,7 +774,7 @@ export default function BOMManagementPage() {
                   </button>
                 </div>
               </ManagedForm>
-        </Modal>
+        </Drawer>
       )}
     </div>
   );

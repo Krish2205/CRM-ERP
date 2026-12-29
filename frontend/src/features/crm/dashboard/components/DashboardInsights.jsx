@@ -27,10 +27,10 @@ export default function DashboardInsights({
             <span className="grid size-9 place-items-center rounded-control bg-highlight-soft text-highlight"><BarChart3 size={19} /></span>
             <div><h2 className="text-section font-semibold text-ink">Activity trend</h2><p className="text-label text-ink-muted">Last 7 days</p></div>
           </div>
-          <div className="flex rounded-control border border-line bg-canvas p-1" aria-label="Trend metric">
+          <div className="flex h-9 items-center gap-1 rounded-control border border-line bg-canvas p-1" role="group" aria-label="Trend metric">
             {[['Leads', 'Leads'], ['Revenue', 'Quoted value']].map(([key, label]) => (
               <button key={key} type="button" aria-pressed={metric === key} onClick={() => setMetric(key)}
-                className={`rounded-chip px-3 py-1.5 text-label font-semibold ${metric === key ? 'bg-nav-active text-on-nav-active' : 'text-ink-muted hover:bg-sunken'}`}>
+                className={`h-full rounded-[calc(var(--radius-control)-3px)] px-3 text-label font-semibold transition-colors focus-visible:outline-offset-1 ${metric === key ? 'bg-nav-active text-on-nav-active' : 'text-ink-muted hover:bg-sunken'}`}>
                 {label}
               </button>
             ))}

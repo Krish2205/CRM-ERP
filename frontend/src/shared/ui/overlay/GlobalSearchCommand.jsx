@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Search, Command, ArrowRight } from 'lucide-react';
+import { Search, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import api from '@/shared/api/httpClient.js';
 import Modal from '@/shared/ui/overlay/Modal.jsx';
@@ -75,7 +75,6 @@ export default function GlobalSearchCommand() {
       >
         <Search size={15} />
         <span className="hidden flex-1 text-left sm:inline">Search workspace</span>
-        <kbd className="hidden rounded border border-line bg-surface px-1.5 py-0.5 text-[10px] text-ink-muted md:inline-flex"><Command size={10} className="mr-1" />K</kbd>
       </button>
       <Modal isOpen={open} onClose={() => setOpen(false)} title="Search workspace" subtitle="Find CRM and manufacturing records" size="lg">
         <div className="space-y-4">

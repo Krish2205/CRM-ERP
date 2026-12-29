@@ -37,27 +37,10 @@ function DashboardWorkspace() {
     desktop.addEventListener("change", closeOnDesktop);
     return () => desktop.removeEventListener("change", closeOnDesktop);
   }, []);
-  const [density, setDensity] = useState(() => {
-    try {
-      return localStorage.getItem("ui:table-density") === "compact" ? "compact" : "comfortable";
-    } catch {
-      return "comfortable";
-    }
-  });
-
-  const changeDensity = (value) => {
-    setDensity(value);
-    try {
-      localStorage.setItem("ui:table-density", value);
-    } catch {
-      // Keep the current session usable when storage is unavailable.
-    }
-  };
-
   return (
-    <div data-density={density} className="workspace-canvas flex h-dvh flex-row bg-canvas overflow-hidden">
-      <MobileNav isOpen={mobileNavOpen} onClose={() => setMobileNavOpen(false)} density={density} onDensityChange={changeDensity} />
-      <Sidebar density={density} onDensityChange={changeDensity} />
+    <div className="workspace-canvas flex h-dvh flex-row bg-canvas overflow-hidden">
+      <MobileNav isOpen={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />
+      <Sidebar />
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <header className="relative z-(--z-topbar) flex h-[60px] shrink-0 items-center justify-between gap-3 border-b border-line bg-surface ui-page-gutter shadow-bar">
           <div className="flex min-w-0 items-center gap-2 text-label text-ink-muted">

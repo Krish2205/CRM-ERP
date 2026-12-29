@@ -432,7 +432,7 @@ function InvoiceModal({ invoice, companyProfile, onClose, onMarkPaid, onMarkOver
                     <div className="bg-white rounded-lg border border-slate-200 p-8 shadow-sm">
                       <div className="flex items-center justify-between mb-8">
                         <h3 className="text-sm font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2">
-                          <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
+                          <div className="w-1.5 h-1.5 bg-nav-active rounded-full"></div>
                           Invoice Context
                         </h3>
                         <span className={`inline-flex items-center gap-1.5 px-3 py-1 text-[10px] font-black uppercase tracking-wider rounded-full border ${statusColor(invoice.status)} bg-white`}>
@@ -463,11 +463,11 @@ function InvoiceModal({ invoice, companyProfile, onClose, onMarkPaid, onMarkOver
                     {lead && (
                       <div className="bg-white rounded-lg border border-slate-200 p-8 shadow-sm">
                         <h3 className="text-sm font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2 mb-8">
-                          <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
+                          <div className="w-1.5 h-1.5 bg-nav-active rounded-full"></div>
                           Billing Party
                         </h3>
                         <div className="flex items-center gap-4 mb-6">
-                          <div className="w-14 h-14 rounded-lg bg-indigo-600 flex items-center justify-center text-white text-2xl font-bold shadow-lg shadow-indigo-100">
+                          <div className="w-14 h-14 rounded-lg bg-nav-active flex items-center justify-center text-on-nav-active text-2xl font-bold shadow-lg shadow-indigo-100">
                             {lead.name?.charAt(0).toUpperCase() || "?"}
                           </div>
                           <div>
@@ -498,7 +498,7 @@ function InvoiceModal({ invoice, companyProfile, onClose, onMarkPaid, onMarkOver
                     {quote && (
                       <div className="bg-white rounded-lg border border-slate-200 p-8 shadow-sm">
                         <h3 className="text-sm font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2 mb-6">
-                          <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
+                          <div className="w-1.5 h-1.5 bg-nav-active rounded-full"></div>
                           Commercial Snapshot
                         </h3>
                         <div className="overflow-hidden rounded-lg border border-slate-200">
@@ -564,8 +564,8 @@ function InvoiceModal({ invoice, companyProfile, onClose, onMarkPaid, onMarkOver
                       </div>
                     </div>
 
-                    <div className="bg-slate-900 rounded-lg p-6 text-white shadow-lg">
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Payable Amount</p>
+                    <div className="bg-surface border border-line rounded-card p-6 text-ink shadow-raised">
+                      <p className="text-[10px] font-bold text-ink-muted uppercase tracking-widest mb-2">Payable Amount</p>
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           <IndianRupee size={18} className="text-emerald-400" />
@@ -577,7 +577,7 @@ function InvoiceModal({ invoice, companyProfile, onClose, onMarkPaid, onMarkOver
                           Settled on {fmtDate(invoice.updatedAt || invoice.createdAt)}
                         </p>
                       ) : (
-                        <p className="mt-3 text-xs font-semibold text-slate-300">
+                        <p className="mt-3 text-xs font-semibold text-ink-secondary">
                           Pending settlement. Keep status updated for finance visibility.
                         </p>
                       )}
@@ -818,7 +818,7 @@ function PagBtn({ onClick, disabled, active, children }) {
     <button onClick={onClick} disabled={disabled}
       className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
         active
-          ? "bg-indigo-600 text-white shadow-lg"
+          ? "bg-nav-active text-on-nav-active shadow-lg"
           : "border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
       }`}>
       {children}

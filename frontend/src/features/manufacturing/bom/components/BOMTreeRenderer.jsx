@@ -48,7 +48,7 @@ function BOMNode({ node, level, levelPath, expandedLevels, toggleExpanded }) {
       icon: Package
     },
     1: { 
-      bg: 'bg-indigo-600', 
+      bg: 'bg-nav-active',
       text: 'text-white',
       icon: Factory
     },

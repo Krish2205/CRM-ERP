@@ -6,7 +6,7 @@ import { drawer, scrim } from '@/shared/motion/motion.js';
 import { useOverlayA11y } from '@/shared/ui/overlay/useOverlayA11y.js';
 import { SidebarNavContent } from '@/app/layouts/Sidebar.jsx';
 
-export default function MobileNav({ isOpen, onClose, density, onDensityChange }) {
+export default function MobileNav({ isOpen, onClose }) {
   const panelRef = useRef(null);
   const { pathname } = useLocation();
   const prevPathRef = useRef(pathname);
@@ -37,7 +37,7 @@ export default function MobileNav({ isOpen, onClose, density, onDensityChange })
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="absolute inset-0 bg-slate-900/50"
+            className="absolute inset-0 bg-black/50"
             onClick={onClose}
           />
 
@@ -68,7 +68,7 @@ export default function MobileNav({ isOpen, onClose, density, onDensityChange })
               </button>
             </div>
 
-            <SidebarNavContent collapsed={false} onNavigate={onClose} density={density} onDensityChange={onDensityChange} />
+            <SidebarNavContent collapsed={false} onNavigate={onClose} />
           </Motion.aside>
         </div>
       )}

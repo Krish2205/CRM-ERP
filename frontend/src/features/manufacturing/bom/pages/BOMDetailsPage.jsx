@@ -190,7 +190,7 @@ export default function BOMDetailsPage() {
         {/* ============================================ */}
         <div className="bg-white rounded-card border border-slate-200 p-5 shadow-raised mb-8">
           <div className="flex items-center gap-6">
-            <div className="w-16 h-16 rounded-lg bg-slate-900 flex items-center justify-center shadow-lg shadow-slate-200 flex-shrink-0">
+            <div className="w-16 h-16 rounded-lg bg-solid flex items-center justify-center shadow-lg shadow-slate-200 flex-shrink-0">
               <Factory size={32} className="text-white" />
             </div>
             <div className="flex-1">
@@ -374,20 +374,20 @@ export default function BOMDetailsPage() {
                   )}
                   
                   {getFilteredBOMTree() && (
-                    <div className="bg-slate-900 rounded-lg p-8 shadow-md shadow-slate-200 relative overflow-hidden">
+                    <div className="bg-surface border border-line rounded-card p-8 shadow-raised relative overflow-hidden">
                       <div className="flex items-center justify-between relative z-10">
                         <div>
-                          <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em] mb-4">
+                          <h3 className="text-[10px] font-black text-ink-muted uppercase tracking-[0.4em] mb-4">
                             Aggregated Context Cost
                           </h3>
-                          <div className="text-4xl font-black text-white tabular-nums">
+                          <div className="text-4xl font-black text-ink tabular-nums">
                             {formatCurrency(getFilteredBOMTree()?.extended_cost || 0)}
                           </div>
                         </div>
                         <div className="text-right">
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Registry Batch</p>
-                          <p className="text-2xl font-black text-white uppercase tracking-tight">
-                            {getFilteredBOMTree()?.quantity || 0} <span className="text-slate-500 text-sm">{getFilteredBOMTree()?.uom}</span>
+                          <p className="text-[10px] font-black text-ink-muted uppercase tracking-widest mb-2">Registry Batch</p>
+                          <p className="text-2xl font-black text-ink uppercase tracking-tight">
+                            {getFilteredBOMTree()?.quantity || 0} <span className="text-ink-muted text-sm">{getFilteredBOMTree()?.uom}</span>
                           </p>
                         </div>
                       </div>
@@ -439,7 +439,7 @@ function BOMNode({ node, level }) {
 
   const levelColors = {
     0: { bg: 'bg-ink', text: 'text-surface', border: 'border-slate-700' },
-    1: { bg: 'bg-indigo-600', text: 'text-white', border: 'border-indigo-600' },
+    1: { bg: 'bg-nav-active', text: 'text-on-nav-active', border: 'border-indigo-600' },
     2: { bg: 'bg-highlight', text: 'text-white', border: 'border-violet-600' },
     3: { bg: 'bg-brand-soft', text: 'text-accent-strong', border: 'border-line' },
   };

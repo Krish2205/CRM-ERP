@@ -423,7 +423,7 @@ export default function CampaignsPage() {
             <GridTableTh className="text-right">Revenue</GridTableTh>
             <GridTableTh className="text-right">ROI</GridTableTh>
             <GridTableTh>Status</GridTableTh>
-            <GridTableTh className="text-right">Actions</GridTableTh>
+            <GridTableTh className="text-left">Actions</GridTableTh>
           </GridTableHeader>
           <GridTableTbody>
             {filteredCampaigns.length === 0 ? (
@@ -509,7 +509,7 @@ export default function CampaignsPage() {
                       </span>
                     </GridTableTd>
                     <GridTableTd className="text-right tabular-nums">
-                      <div className={`inline-flex items-center justify-end gap-1 font-semibold ${
+                      <div className={`inline-flex items-center gap-1 font-semibold ${
                         roi >= 0 ? "text-success" : "text-danger"
                       }`}>
                         {roi >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
@@ -522,8 +522,8 @@ export default function CampaignsPage() {
                         {campaign.status}
                       </span>
                     </GridTableTd>
-                    <GridTableTd className="text-right">
-                      <div className="flex justify-end gap-1">
+                    <GridTableTd className="text-left">
+                      <div className="flex justify-start gap-1">
                         {campaign.is_active ? (
                           <button
                             type="button"
@@ -631,7 +631,7 @@ function CampaignModal({
           {selectedCampaign && !isEditing && (
             <button
               onClick={() => setIsEditing(true)}
-              className="h-8 px-3.5 bg-slate-900 text-white hover:bg-slate-800 rounded text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer"
+              className="h-8 px-3.5 bg-nav-active text-on-nav-active hover:brightness-110 rounded text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer"
             >
               <Pencil size={12} /> Edit
             </button>
@@ -709,7 +709,7 @@ function CampaignModal({
                 <button
                   onClick={saveCampaign}
                   disabled={customFieldsLoadFailed}
-                  className="h-9 px-5 bg-indigo-600 text-white hover:bg-indigo-700 rounded text-xs font-semibold transition-colors shadow-sm cursor-pointer"
+                  className="h-9 px-5 bg-nav-active text-on-nav-active hover:bg-indigo-700 rounded text-xs font-semibold transition-colors shadow-sm cursor-pointer"
                 >
                   {selectedCampaign ? "Save Changes" : "Create Campaign"}
                 </button>
@@ -726,7 +726,7 @@ function CampaignModal({
                 {/* Performance Analysis Card */}
                 <div className="bg-white border border-slate-200 rounded-lg p-5">
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
-                    <span className="w-1.5 h-3 bg-indigo-600 rounded-full"></span>
+                    <span className="w-1.5 h-3 bg-nav-active rounded-full"></span>
                     Performance Analysis
                   </p>
                   
@@ -777,7 +777,7 @@ function CampaignModal({
                       </div>
                       <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
                         <div
-                          className={`h-2 rounded-full transition-[width] duration-[var(--duration-normal)] bg-indigo-600`}
+                          className={`h-2 rounded-full transition-[width] duration-[var(--duration-normal)] bg-nav-active`}
                           style={{ width: `${Math.min((formData.actualCost / (formData.budgetedCost || 1)) * 100, 100)}%` }}
                         />
                       </div>
@@ -846,7 +846,7 @@ function CampaignModal({
               {/* Sidebar Column (Right) */}
               <div className="w-full lg:w-[280px] flex-shrink-0 space-y-5">
                 {/* Financial Metrics */}
-                <div className="bg-slate-900 rounded-lg p-5 text-white space-y-4">
+                <div className="bg-sunken rounded-card border border-line p-5 text-ink space-y-4">
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
                     <span className="w-1.5 h-3 bg-indigo-500 rounded-full"></span>
                     Financial Overview
@@ -884,7 +884,7 @@ function CampaignModal({
                       value={
                         formData.campaignOwner ? (
                           <div className="flex items-center gap-1.5 mt-0.5">
-                            <div className="w-4 h-4 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[8px] font-bold shrink-0">
+                            <div className="w-4 h-4 rounded-full bg-nav-active flex items-center justify-center text-on-nav-active text-[8px] font-bold shrink-0">
                               {formData.campaignOwner.charAt(0).toUpperCase()}
                             </div>
                             <span className="text-xs text-slate-700 font-medium truncate">{formData.campaignOwner}</span>
@@ -1110,7 +1110,7 @@ function ManagePicklistsModal({ isOpen, onClose, onRefresh }) {
           />
           <button
             onClick={handleAdd}
-            className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider hover:bg-indigo-700 transition-all flex items-center gap-1"
+            className="bg-nav-active text-on-nav-active px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider hover:bg-indigo-700 transition-all flex items-center gap-1"
           >
             <Plus size={14} /> Add
           </button>
@@ -1143,7 +1143,7 @@ function ManagePicklistsModal({ isOpen, onClose, onRefresh }) {
         <div className="flex justify-end pt-4 border-t border-slate-100">
           <button
             onClick={onClose}
-            className="px-6 py-2.5 bg-slate-900 text-white rounded-lg text-[10px] font-black uppercase tracking-wider hover:bg-slate-800 transition-all"
+            className="px-6 py-2.5 bg-nav-active text-on-nav-active rounded-lg text-[10px] font-black uppercase tracking-wider hover:brightness-110 transition-all"
           >
             Close
           </button>

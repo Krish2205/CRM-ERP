@@ -21,7 +21,7 @@ function readWidths(tableId) {
  * Enterprise-grade high-density table grid.
  */
 
-export function GridTableContainer({ children, className = '', tableId, ...props }) {
+export function GridTableContainer({ children, className = '', tableId, flush = false, ...props }) {
   const [widths, setWidths] = useState(() => readWidths(tableId));
   const widthsRef = useRef(widths);
   const updateWidth = (key, width) => {
@@ -45,7 +45,7 @@ export function GridTableContainer({ children, className = '', tableId, ...props
   return (
     <GridContext.Provider value={tableId ? { widths, updateWidth, persistWidths, resetWidth } : null}>
     <div
-      className={`grid-table min-h-0 flex-1 overflow-auto rounded-card border border-line bg-surface ${className}`}
+      className={`grid-table min-h-0 flex-1 overflow-auto bg-surface ${flush ? 'rounded-none border-0' : 'rounded-card border border-line'} ${className}`}
       style={{ scrollbarWidth: 'thin', scrollbarColor: 'var(--color-line) transparent' }}
       {...props}
     >
@@ -146,9 +146,9 @@ export function GridTableTr({ isActive = true, selected, className = '', childre
     <tr
       aria-selected={selected}
       data-selected={selected || undefined}
-      className={`group transition-colors duration-100 ${
+      className={`group transition-colors duration-[var(--duration-fast)] ${
         isActive
-          ? selected ? 'bg-highlight-soft shadow-[inset_2px_0_var(--color-highlight)] cursor-pointer' : 'bg-surface even:bg-stripe hover:bg-ice cursor-pointer'
+          ? selected ? 'bg-highlight-soft shadow-[inset_2px_0_var(--color-highlight)] cursor-pointer' : 'bg-surface hover:bg-ice cursor-pointer'
           : 'bg-sunken/60 opacity-50 select-none pointer-events-none'
       } ${className}`}
       {...props}

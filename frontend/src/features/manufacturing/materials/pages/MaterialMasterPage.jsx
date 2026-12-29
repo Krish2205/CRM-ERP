@@ -96,6 +96,7 @@ export default function MaterialMasterPage() {
       <div className="w-full flex-1 flex flex-col min-h-0">
         
         <PageHeader
+          className="mb-4"
           title="Material Master"
           subtitle="Material registry and inventory control"
           leading={<span className="grid size-10 place-items-center rounded-control bg-highlight-soft text-highlight"><Package size={20} /></span>}
@@ -159,7 +160,7 @@ export default function MaterialMasterPage() {
           </div>
 
           <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
-            <GridTableContainer tableId="materials" className="manufacturing-grid border-0">
+            <GridTableContainer tableId="materials" flush className="manufacturing-grid">
               <GridTableHeader>
                 <GridTableTh className="w-[12%]">Material Code</GridTableTh>
               <GridTableTh className="w-[30%]">Nomenclature</GridTableTh>
@@ -167,7 +168,7 @@ export default function MaterialMasterPage() {
               <GridTableTh className="w-[12%] text-right">Standard Value</GridTableTh>
               <GridTableTh className="w-[8%] text-center">Unit</GridTableTh>
               <GridTableTh className="w-[18%]">Technical Data</GridTableTh>
-              <GridTableTh className="w-[10%] text-right pr-12">Registry</GridTableTh>
+              <GridTableTh className="w-[10%] text-left">Registry</GridTableTh>
             </GridTableHeader>
             <GridTableTbody>
               {loading ? (
@@ -228,12 +229,12 @@ export default function MaterialMasterPage() {
                         )}
                       </div>
                     </GridTableTd>
-                    <GridTableTd className="text-right pr-12">
-                      <div className="flex items-center justify-end gap-2.5">
+                    <GridTableTd className="text-left">
+                      <div className="flex items-center justify-start gap-2">
                         <button 
                           onClick={() => { setSelectedMaterial(material); setShowEditModal(true); }} 
                           disabled={!material.is_active}
-                          className="w-8 h-8 flex items-center justify-center bg-indigo-50/50 text-indigo-500 hover:bg-indigo-600 hover:text-white rounded-lg transition-all duration-300 shadow-sm shadow-indigo-100 hover:shadow-indigo-200 group/btn disabled:opacity-30" 
+                          className="record-action"
                           title="Edit Material"
                         >
                           <Edit2 size={12} strokeWidth={2.5} className="transition-transform group-hover/btn:scale-110" />
@@ -242,7 +243,7 @@ export default function MaterialMasterPage() {
                         {material.is_active ? (
                           <button 
                             onClick={() => handleDelete(material.id, false)} 
-                            className="w-8 h-8 flex items-center justify-center bg-slate-50 text-slate-500 hover:bg-nav-active hover:text-on-nav-active rounded-lg transition-all duration-300 shadow-sm group/arc"
+                            className="record-action"
                             title="Archive Material"
                           >
                             <Archive size={12} strokeWidth={2.5} className="transition-transform group-hover/arc:scale-110" />
@@ -250,7 +251,7 @@ export default function MaterialMasterPage() {
                         ) : (
                           <button 
                             onClick={() => handleRestore(material.id)} 
-                            className="w-8 h-8 flex items-center justify-center bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white rounded-lg transition-all duration-300 shadow-sm group/res" 
+                            className="record-action"
                             title="Recover Material"
                           >
                             <RotateCcw size={12} strokeWidth={2.5} className="transition-transform group-hover/res:scale-110" />
@@ -259,7 +260,7 @@ export default function MaterialMasterPage() {
 
                         <button 
                           onClick={() => handleDelete(material.id, true)} 
-                          className="w-8 h-8 flex items-center justify-center bg-rose-50/50 text-rose-500 hover:bg-rose-600 hover:text-white rounded-lg transition-all duration-300 shadow-sm shadow-rose-100 hover:shadow-rose-200 group/del" 
+                          className="record-action record-action-danger"
                           title="Permanent Purge"
                         >
                           <Trash2 size={12} strokeWidth={2.5} className="transition-transform group-hover/del:scale-110" />
@@ -421,7 +422,7 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
         {formData.material_type !== 'FG' && (
           <div className="card-premium !p-6 space-y-6">
             <div className="flex items-center gap-2.5 px-1">
-              <div className="w-1.5 h-6 bg-indigo-600 rounded-full"></div>
+              <div className="w-1.5 h-6 bg-nav-active rounded-full"></div>
               <h3 className="text-[10px] font-black text-slate-900 uppercase tracking-[0.2em]">Technical Dimensions</h3>
             </div>
             
@@ -509,7 +510,7 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
         {formData.material_type === 'FG' && (
           <div className="space-y-4 bg-indigo-50/30 border border-indigo-100/80 p-6 rounded-xl shadow-sm">
             <div className="flex items-center gap-2.5">
-              <div className="w-1.5 h-6 bg-indigo-600 rounded-full"></div>
+              <div className="w-1.5 h-6 bg-nav-active rounded-full"></div>
               <label className="text-[10px] font-black text-slate-800 uppercase tracking-[0.2em]">Configuration Class (Required for FG)</label>
             </div>
             <select
@@ -535,7 +536,7 @@ function FormModal({ title, initialData, availableCharacteristics, characteristi
               Material Cost {formData.material_type !== 'FG' && "(FG Only)"}
             </label>
             <div className="relative">
-               <div className={`absolute left-4 top-1/2 -translate-y-1/2 w-6 h-6 bg-slate-900 rounded-lg flex items-center justify-center text-white text-[10px] font-black z-10 transition-transform group-hover/cost:scale-110 shadow-lg shadow-slate-200 ${formData.material_type !== 'FG' ? 'opacity-40' : ''}`}>₹</div>
+               <div className={`absolute left-4 top-1/2 -translate-y-1/2 w-6 h-6 bg-solid rounded-lg flex items-center justify-center text-white text-[10px] font-black z-10 transition-transform group-hover/cost:scale-110 shadow-lg shadow-slate-200 ${formData.material_type !== 'FG' ? 'opacity-40' : ''}`}>₹</div>
                <input
                  type="text"
                  value={formData.material_type === 'FG' ? formData.standard_cost : '0'}

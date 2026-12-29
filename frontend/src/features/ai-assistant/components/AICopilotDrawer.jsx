@@ -70,7 +70,7 @@ export default function AICopilotDrawer() {
           onClick={() => setOpen(true)}
           title="Open AI Copilot"
           aria-label="Open AI Copilot"
-          className="fixed bottom-4 right-4 z-(--z-fab) grid size-12 place-items-center rounded-full bg-ink text-accent shadow-float hover:bg-slate-800 active:scale-[0.98] cursor-pointer"
+          className="fixed bottom-4 right-4 z-(--z-fab) grid size-12 place-items-center rounded-full bg-ink text-accent shadow-float hover:bg-solid-muted active:scale-[0.98] cursor-pointer"
         >
           <Sparkles size={20} />
         </button>

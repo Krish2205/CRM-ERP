@@ -58,7 +58,7 @@ export default function Modal({
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="absolute inset-0 bg-slate-900/50"
+            className="absolute inset-0 bg-black/50"
             onClick={requestClose}
           />
 

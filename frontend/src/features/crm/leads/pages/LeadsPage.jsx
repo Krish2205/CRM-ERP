@@ -443,7 +443,7 @@ export default function LeadsPage() {
             <GridTableTh>Contact</GridTableTh>
             <GridTableTh>Source</GridTableTh>
             <GridTableTh>Status</GridTableTh>
-            <GridTableTh className="text-right">Assigned To</GridTableTh>
+            <GridTableTh className="text-left">Assigned To</GridTableTh>
           </GridTableHeader>
           <GridTableTbody>
             {paginatedLeads.length === 0 ? (
@@ -512,8 +512,8 @@ export default function LeadsPage() {
                       {lead.leadStatus}
                     </span>
                   </GridTableTd>
-                  <GridTableTd className="text-right">
-                    <div className="flex items-center justify-end gap-1 text-slate-600">
+                  <GridTableTd className="text-left">
+                    <div className="flex items-center justify-start gap-1 text-slate-600">
                       <User size={11} className="text-slate-300 shrink-0" />
                       <span>{lead.assignedTo || "Unassigned"}</span>
                     </div>
@@ -795,7 +795,7 @@ function LeadDetailModal({
             <>
               <button
                 onClick={() => setIsEditing(true)}
-                className="h-10 px-5 bg-slate-900 text-white rounded-lg text-[10px] font-bold uppercase tracking-[0.2em] shadow-sm hover:bg-slate-800 transition-all flex items-center gap-2"
+                className="h-10 px-5 bg-nav-active text-on-nav-active rounded-lg text-[10px] font-bold uppercase tracking-[0.2em] shadow-sm hover:brightness-110 transition-all flex items-center gap-2"
               >
                 <Pencil size={12} strokeWidth={2.5} /> Edit
               </button>
@@ -901,7 +901,7 @@ function LeadDetailModal({
                       {/* Primary Contact */}
                       <div className="bg-white border border-slate-200/80 rounded-xl p-6 shadow-sm space-y-5">
                         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                          <span className="w-1.5 h-3 bg-indigo-600 rounded-full"></span>
+                          <span className="w-1.5 h-3 bg-nav-active rounded-full"></span>
                           Contact Identity
                         </p>
                         <div className="space-y-4">
@@ -1104,34 +1104,34 @@ function LeadDetailModal({
               {/* Right Side: Quick Action Sidebar Card */}
               <div className="w-full lg:w-[320px] flex-shrink-0 space-y-6">
                 {/* High Contrast Profile Card */}
-                <div className="bg-slate-900 rounded-2xl p-6 text-white shadow-xl shadow-slate-900/10 space-y-6">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                <div className="bg-surface border border-line rounded-card p-6 text-ink shadow-raised space-y-6">
+                  <p className="text-[10px] font-bold text-ink-muted uppercase tracking-widest flex items-center gap-2">
                     <span className="w-1.5 h-3 bg-indigo-500 rounded-full"></span>
                     Account Owner Info
                   </p>
                   
                   <div className="space-y-5">
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-full bg-indigo-600 flex items-center justify-center text-white text-lg font-bold shadow-md shadow-indigo-500/10 shrink-0">
+                      <div className="w-12 h-12 rounded-full bg-nav-active flex items-center justify-center text-on-nav-active text-lg font-bold shadow-md shadow-indigo-500/10 shrink-0">
                         {selectedLead.name?.charAt(0).toUpperCase()}
                       </div>
                       <div className="min-w-0">
                         <p className="text-sm font-bold truncate">{selectedLead.name}</p>
-                        <p className="text-xs text-slate-400 truncate">{selectedLead.company || "Direct Client"}</p>
+                        <p className="text-xs text-ink-muted truncate">{selectedLead.company || "Direct Client"}</p>
                       </div>
                     </div>
 
-                    <div className="border-t border-slate-800 pt-4 space-y-2.5">
+                    <div className="border-t border-line pt-4 space-y-2.5">
                       <div className="flex justify-between items-center text-xs">
-                        <span className="text-slate-400">Status Stage</span>
+                        <span className="text-ink-muted">Status Stage</span>
                         <span className={`inline-flex items-center gap-1 px-2 py-0.5 text-[9px] font-bold rounded-full border ${getStatusColor(selectedLead.leadStatus)}`}>
                           {getStatusIcon(selectedLead.leadStatus)}
                           <span>{selectedLead.leadStatus}</span>
                         </span>
                       </div>
                       <div className="flex justify-between items-center text-xs pt-1">
-                        <span className="text-slate-400">Assigned To</span>
-                        <span className="text-slate-200 font-bold">{selectedLead.assignedTo || "Unassigned"}</span>
+                        <span className="text-ink-muted">Assigned To</span>
+                        <span className="text-ink font-bold">{selectedLead.assignedTo || "Unassigned"}</span>
                       </div>
                     </div>
 
@@ -1140,7 +1140,7 @@ function LeadDetailModal({
                       {selectedLead.email && (
                         <a
                           href={`mailto:${selectedLead.email}`}
-                          className="flex-1 h-10 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-lg flex items-center justify-center gap-2 transition-all"
+                          className="flex-1 h-10 bg-sunken hover:bg-ice text-ink text-xs font-bold rounded-lg flex items-center justify-center gap-2 transition-all"
                         >
                           <Mail size={13} /> Email
                         </a>
@@ -1148,7 +1148,7 @@ function LeadDetailModal({
                       {selectedLead.phone && (
                         <a
                           href={`tel:${selectedLead.phone}`}
-                          className="flex-1 h-10 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg flex items-center justify-center gap-2 transition-all shadow-md shadow-indigo-600/10"
+                          className="flex-1 h-10 bg-nav-active hover:bg-indigo-700 text-on-nav-active text-xs font-bold rounded-lg flex items-center justify-center gap-2 transition-all shadow-md shadow-indigo-600/10"
                         >
                           <Phone size={13} /> Call
                         </a>

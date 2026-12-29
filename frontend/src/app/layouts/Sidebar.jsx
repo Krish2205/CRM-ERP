@@ -2,7 +2,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Users, Megaphone, FileText, Receipt,
   Package, Layers,
-  LogOut, ChevronLeft, ChevronRight, Sliders, Shield, ShoppingCart, Rows3, Boxes,
+  LogOut, ChevronLeft, ChevronRight, Sliders, Shield, ShoppingCart, Boxes,
 } from 'lucide-react';
 import { useState } from 'react';
 import { preloadRoute } from '@/app/router/routePreloaders.js';
@@ -29,7 +29,7 @@ const SIDEBAR_NAV_ITEMS = [
   { to: "/security", label: "Security", icon: Shield, permission: "dashboard:read" },
 ];
 
-export function SidebarNavContent({ collapsed = false, onNavigate, density, onDensityChange }) {
+export function SidebarNavContent({ collapsed = false, onNavigate }) {
   const navigate = useNavigate();
   const { hasPermission, logout } = useAuth();
 
@@ -112,23 +112,6 @@ export function SidebarNavContent({ collapsed = false, onNavigate, density, onDe
 
       {/* Footer */}
       <div className="shrink-0 border-t border-line p-3">
-        {onDensityChange && (collapsed ? (
-          <button type="button" title="Toggle table density" aria-label="Toggle table density"
-            onClick={() => onDensityChange(density === 'compact' ? 'comfortable' : 'compact')}
-            className="mx-auto mb-1 grid size-10 place-items-center rounded-control text-nav-muted hover:bg-sunken hover:text-ink">
-            <Rows3 size={18} />
-          </button>
-        ) : (
-          <label className="mb-2 flex items-center gap-2 px-3 text-label font-medium text-nav-muted">
-            <Rows3 size={16} />
-            <span className="flex-1">Table density</span>
-            <select value={density} onChange={(event) => onDensityChange(event.target.value)}
-              className="rounded-control border border-line bg-sunken px-2 py-1.5 text-label text-ink">
-              <option value="comfortable">Comfortable</option>
-              <option value="compact">Compact</option>
-            </select>
-          </label>
-        ))}
         <button
           type="button"
           onClick={handleLogout}
@@ -150,7 +133,7 @@ export function SidebarNavContent({ collapsed = false, onNavigate, density, onDe
   );
 }
 
-export default function Sidebar({ density, onDensityChange }) {
+export default function Sidebar() {
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return localStorage.getItem('ui:sidebar-collapsed') === 'true';
@@ -200,7 +183,7 @@ export default function Sidebar({ density, onDensityChange }) {
         </button>
       </div>
 
-      <SidebarNavContent collapsed={collapsed} density={density} onDensityChange={onDensityChange} />
+      <SidebarNavContent collapsed={collapsed} />
     </aside>
   );
 }

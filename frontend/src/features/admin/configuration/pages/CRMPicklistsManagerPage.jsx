@@ -415,7 +415,7 @@ export default function CRMPicklistsManagerPage() {
               <input value={ruleDraft.notes} onChange={(event) => setRuleDraft((current) => ({ ...current, notes: event.target.value }))} placeholder="Activity notes" className="h-10 rounded border border-slate-200 px-3 text-sm" />
               <input value={ruleDraft.assigned_to || ''} onChange={(event) => setRuleDraft((current) => ({ ...current, assigned_to: event.target.value }))} placeholder="Assign to" className="h-10 rounded border border-slate-200 px-3 text-sm" />
               <input type="number" min="0" value={ruleDraft.due_in_days} onChange={(event) => setRuleDraft((current) => ({ ...current, due_in_days: Number(event.target.value) || 0 }))} placeholder="Due in days" className="h-10 rounded border border-slate-200 px-3 text-sm" />
-              <button type="button" onClick={saveRule} className="h-10 rounded bg-slate-900 px-3 text-sm font-semibold text-white">Add rule</button>
+              <button type="button" onClick={saveRule} className="h-10 rounded bg-solid px-3 text-sm font-semibold text-white">Add rule</button>
             </div>
             <div className="space-y-2">
               {rules.map((rule) => (

@@ -563,7 +563,7 @@ export default function SecurityCenterPage() {
             <button
               onClick={createRole}
               disabled={busy || !newRoleName.trim()}
-              className="w-full px-3 py-2 bg-slate-900 text-white rounded-lg text-sm font-semibold disabled:opacity-50"
+              className="w-full px-3 py-2 bg-nav-active text-on-nav-active rounded-lg text-sm font-semibold disabled:opacity-50"
             >
               Create Role
             </button>
@@ -646,7 +646,7 @@ export default function SecurityCenterPage() {
       )}
 
       {editingUser && (
-        <div className="fixed inset-0 bg-slate-900/40 z-40 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-black/40 z-40 flex items-center justify-center p-4">
           <div className="w-full max-w-2xl bg-white rounded-xl border border-slate-200 shadow-xl p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold text-slate-900">Edit User</h3>

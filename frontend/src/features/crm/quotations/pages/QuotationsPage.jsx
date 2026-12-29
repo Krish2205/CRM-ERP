@@ -420,7 +420,7 @@ export default function QuotationsPage() {
             <GridTableTh className="w-32">Date Issue</GridTableTh>
             <GridTableTh sortDirection={sortBy === "value-high" ? "descending" : sortBy === "value-low" ? "ascending" : undefined} onSort={() => setSortBy(sortBy === "value-high" ? "value-low" : "value-high")} className="w-40 text-right">Valuation</GridTableTh>
             <GridTableTh className="w-40 text-center">Lifecycle</GridTableTh>
-            <GridTableTh className="text-right">Actions</GridTableTh>
+            <GridTableTh className="text-left">Actions</GridTableTh>
           </GridTableHeader>
           <GridTableTbody>
             {paginatedQuotes.length === 0 ? (
@@ -455,7 +455,7 @@ export default function QuotationsPage() {
                   </GridTableTd>
                   <GridTableTd>
                     <div className="flex items-center gap-1.5 truncate">
-                      <div className="w-5 h-5 rounded bg-slate-800 flex items-center justify-center text-white text-[9px] font-semibold shrink-0">
+                      <div className="w-5 h-5 rounded bg-solid-muted flex items-center justify-center text-white text-[9px] font-semibold shrink-0">
                         {q.lead?.charAt(0).toUpperCase() || "?"}
                       </div>
                       <div className="min-w-0">
@@ -481,8 +481,8 @@ export default function QuotationsPage() {
                       {q.status}
                     </span>
                   </GridTableTd>
-                  <GridTableTd className="text-right" onClick={e => e.stopPropagation()}>
-                    <div className="flex items-center justify-end gap-1">
+                  <GridTableTd className="text-left" onClick={e => e.stopPropagation()}>
+                    <div className="flex items-center justify-start gap-1">
                       <button
                         type="button"
                         onClick={() => openDetail(q.id)}
@@ -615,7 +615,7 @@ function CreateModal({ form, setForm, customFields, setCustomFields, leads, camp
           {selLead && (
             <div className="bg-indigo-50/60 border border-indigo-100 rounded-lg p-5">
               <div className="flex items-center gap-4 mb-3">
-                <div className="w-11 h-11 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-semibold text-lg">
+                <div className="w-11 h-11 rounded-lg bg-nav-active flex items-center justify-center text-on-nav-active font-semibold text-lg">
                   {selLead.name?.charAt(0).toUpperCase()}
                 </div>
                 <div>
@@ -748,7 +748,7 @@ function CreateModal({ form, setForm, customFields, setCustomFields, leads, camp
 
         <div className="flex gap-3 pt-6 border-t border-slate-100">
           <button onClick={onClose} className="flex-1 h-11 rounded-lg border border-slate-200 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors">Cancel</button>
-          <button onClick={onSubmit} className="flex-[2] h-11 bg-slate-900 text-white rounded-lg text-sm font-medium shadow-sm hover:bg-black transition-colors">Create Quotation</button>
+          <button onClick={onSubmit} className="flex-[2] h-11 bg-nav-active text-on-nav-active rounded-lg text-sm font-medium shadow-sm hover:bg-black transition-colors">Create Quotation</button>
         </div>
       </div>
     </Modal>
@@ -1105,7 +1105,7 @@ function DetailModal({
           {!editing && (
             <button
               onClick={() => setEditing(true)}
-              className="h-12 px-6 bg-slate-900 text-white rounded-lg text-[10px] font-black uppercase tracking-[0.2em] shadow-md shadow-slate-200 hover:bg-slate-800 transition-all flex items-center gap-3"
+              className="h-12 px-6 bg-nav-active text-on-nav-active rounded-lg text-[10px] font-black uppercase tracking-[0.2em] shadow-md shadow-slate-200 hover:brightness-110 transition-all flex items-center gap-3"
             >
               <Pencil size={14} strokeWidth={3} /> Modify Parameters
             </button>
@@ -1186,7 +1186,7 @@ function DetailModal({
                       <div className="bg-white rounded-lg border border-slate-200 p-6 shadow-sm">
                         <div className="flex items-center justify-between mb-8">
                           <h3 className="text-sm font-display font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2">
-                            <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
+                            <div className="w-1.5 h-1.5 bg-nav-active rounded-full"></div>
                             Quotation Specifics
                           </h3>
                           {editing && (
@@ -1226,7 +1226,7 @@ function DetailModal({
                       {/* Section 02: Logistics */}
                       <div className="bg-white rounded-lg border border-slate-200 p-6 shadow-sm">
                         <h3 className="text-sm font-display font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2 mb-8">
-                          <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
+                          <div className="w-1.5 h-1.5 bg-nav-active rounded-full"></div>
                           Commercial & Logistics
                         </h3>
 
@@ -1308,7 +1308,7 @@ function DetailModal({
                   {tab === "items" && (
                     <div className="bg-white rounded-lg border border-slate-200 p-6 shadow-sm">
                       <h3 className="text-sm font-display font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2 mb-8">
-                        <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></div>
+                        <div className="w-1.5 h-1.5 bg-nav-active rounded-full"></div>
                         Itemized Bill of Materials
                       </h3>
 
@@ -1341,7 +1341,7 @@ function DetailModal({
                   <div className="bg-white rounded-lg border border-slate-200 p-6 shadow-sm">
                     <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-6">Partner Relations</h3>
                     <div className="flex items-center gap-4 mb-6">
-                      <div className="w-14 h-14 rounded-lg bg-indigo-600 flex items-center justify-center text-white text-2xl font-display font-bold shadow-lg shadow-indigo-100">
+                      <div className="w-14 h-14 rounded-lg bg-nav-active flex items-center justify-center text-on-nav-active text-2xl font-display font-bold shadow-lg shadow-indigo-100">
                         {lead?.name?.charAt(0).toUpperCase() || "?"}
                       </div>
                       <div>
@@ -2453,7 +2453,7 @@ function BOMConfigurator({ bomId, boms, onComponentsResolved, onCancel }) {
           <button
             onClick={handleResolve}
             disabled={loading || !canResolve}
-            className="flex items-center gap-2 px-4 py-2 bg-slate-800 text-white text-sm font-semibold rounded-lg hover:bg-slate-900 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
+            className="flex items-center gap-2 px-4 py-2 bg-solid-muted text-white text-sm font-semibold rounded-lg hover:bg-solid disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
           >
             {loading ? (
               <svg className="animate-spin h-3.5 w-3.5" fill="none" viewBox="0 0 24 24">
@@ -2599,8 +2599,8 @@ function LineItems({ items, updateItem, addItem, removeItem, readOnly, boms }) {
                           onClick={() => toggleViewBOM(i)}
                           className={`flex items-center gap-1 text-[10px] px-2 py-1 rounded border transition-all ml-2 font-semibold ${
                             expandedBomIdx === i
-                              ? 'bg-indigo-600 text-white border-indigo-600'
-                              : 'bg-indigo-50 text-indigo-600 border-indigo-100 hover:bg-indigo-600 hover:text-white'
+                              ? 'bg-nav-active text-on-nav-active border-indigo-600'
+                              : 'bg-indigo-50 text-indigo-600 border-indigo-100 hover:bg-nav-active hover:text-on-nav-active'
                           }`}
                         >
                           <Layers size={10} />
@@ -2640,7 +2640,7 @@ function LineItems({ items, updateItem, addItem, removeItem, readOnly, boms }) {
                       <div className="px-1">
                         <button
                           onClick={() => { setConfiguringIdx(i); setPendingBomId(item.bom_id); }}
-                          className="text-xs px-3 py-1.5 rounded-md bg-indigo-600 text-white hover:bg-indigo-700 font-medium shadow-sm transition-all flex items-center gap-1.5"
+                          className="text-xs px-3 py-1.5 rounded-md bg-nav-active text-on-nav-active hover:bg-indigo-700 font-medium shadow-sm transition-all flex items-center gap-1.5"
                         >
                           <Layers size={10} /> Configure Characteristics
                         </button>
@@ -3022,7 +3022,7 @@ function PagBtn({ onClick, disabled, active, children }) {
   return (
     <button onClick={onClick} disabled={disabled}
       className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${active
-          ? "bg-indigo-600 text-white shadow-sm"
+          ? "bg-nav-active text-on-nav-active shadow-sm"
           : "border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
         }`}>
       {children}

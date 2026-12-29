@@ -73,7 +73,7 @@ export function KpiStrip({ children }) {
 /* ── Filter Toolbar ────────────────────────────────────────────── */
 export function FilterBar({ children }) {
   return (
-    <div className="ui-panel flex flex-wrap items-center gap-2 p-4 shrink-0">
+    <div className="ui-panel ui-filter-bar flex flex-wrap items-center gap-2 p-4 shrink-0">
       {children}
     </div>
   );
@@ -84,7 +84,7 @@ export const inputCls =
   'ui-input';
 
 export const selectCls =
-  'ui-select appearance-none cursor-pointer';
+  'ui-select cursor-pointer';
 
 /* ── Primary Button ────────────────────────────────────────────── */
 export function PrimaryButton({ children, onClick, className = '', ...props }) {
