@@ -19,3 +19,5 @@ import app.models.production  # noqa: F401
 import app.models.routing  # noqa: F401
 import app.models.user  # noqa: F401
 import app.models.workspace  # noqa: F401
+import app.models.configuration_version  # noqa: F401
+import app.models.configuration_list  # noqa: F401

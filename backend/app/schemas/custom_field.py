@@ -18,6 +18,8 @@ class CustomFieldDefinitionBase(BaseModel):
     data_type: CustomFieldType
     is_required: bool = False
     options: List[str] = Field(default_factory=list, max_length=100)
+    default_value: Any = None
+    placeholder: Optional[str] = Field(default=None, max_length=200)
     sort_order: int = Field(default=0, ge=0, le=10000)
 
     @field_validator("entity_type")
@@ -60,6 +62,8 @@ class CustomFieldDefinitionBase(BaseModel):
             raise ValueError("Select fields require at least one option")
         if self.data_type not in {"select", "multi_select"} and self.options:
             raise ValueError("Only select fields can have options")
+        if self.default_value is not None:
+            validate_custom_value(self, self.default_value)
         return self
 
 
@@ -73,6 +77,8 @@ class CustomFieldDefinitionUpdate(BaseModel):
     label: Optional[str] = Field(default=None, min_length=1, max_length=120)
     is_required: Optional[bool] = None
     options: Optional[List[str]] = Field(default=None, max_length=100)
+    default_value: Any = None
+    placeholder: Optional[str] = Field(default=None, max_length=200)
     is_active: Optional[bool] = None
     sort_order: Optional[int] = Field(default=None, ge=0, le=10000)
 

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import api from '@/shared/api/httpClient.js';
 import { showError } from '@/shared/lib/errors.js';
 
-export default function CustomFieldsEditor({ entityType, values = {}, onChange, readOnly = false }) {
+export default function CustomFieldsEditor({ entityType, values = {}, onChange, readOnly = false, applyDefaults = false }) {
   const [definitions, setDefinitions] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -25,6 +25,14 @@ export default function CustomFieldsEditor({ entityType, values = {}, onChange, 
       controller.abort();
     };
   }, [entityType]);
+
+  useEffect(() => {
+    if (!applyDefaults || readOnly || loading || !onChange) return;
+    const defaults = Object.fromEntries(definitions
+      .filter((d) => d.default_value != null && values[d.field_key] === undefined)
+      .map((d) => [d.field_key, d.default_value]));
+    if (Object.keys(defaults).length) onChange({ ...values, ...defaults });
+  }, [applyDefaults, readOnly, loading, definitions, values, onChange]);
 
   if (!loading && definitions.length === 0) return null;
 
@@ -58,7 +66,7 @@ export default function CustomFieldsEditor({ entityType, values = {}, onChange, 
 function FieldInput({ definition, value, onChange, readOnly }) {
   const id = `custom-${definition.entity_type}-${definition.field_key}`;
   const controlClass = 'mt-1.5 h-10 w-full rounded-control border border-control bg-surface px-3 text-body text-ink focus:border-accent-strong focus:outline-2 focus:outline-accent';
-  const shared = { id, required: definition.is_required, className: controlClass };
+  const shared = { id, required: definition.is_required, className: controlClass, placeholder: definition.placeholder || undefined };
 
   if (readOnly) {
     const displayValue = Array.isArray(value) ? value.join(', ') : value == null || value === '' ? '—' : typeof value === 'boolean' ? (value ? 'Yes' : 'No') : String(value);
@@ -77,7 +85,7 @@ function FieldInput({ definition, value, onChange, readOnly }) {
       </span>
       {definition.data_type === 'select' ? (
         <select {...shared} value={value ?? ''} onChange={(event) => onChange(event.target.value || null)}>
-          <option value="">Choose…</option>
+          <option value="">{definition.placeholder || 'Choose…'}</option>
           {(definition.options || []).map((option) => <option key={option} value={option}>{option}</option>)}
         </select>
       ) : definition.data_type === 'multi_select' ? (

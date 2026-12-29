@@ -334,18 +334,18 @@ export default function CRMPicklistsManagerPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-2xl font-bold text-slate-900">CRM Fields</h2>
-        <p className="text-sm text-slate-500 mt-1">Manage workspace dropdown values used across CRM records.</p>
+        <h2 className="text-2xl font-bold text-ink">CRM Fields</h2>
+        <p className="text-sm text-ink-muted mt-1">Manage workspace dropdown values used across CRM records.</p>
       </div>
 
       <section className="ui-panel ui-panel-padding ">
-        <h3 className="font-semibold text-slate-900">Starter configurations</h3>
-        <p className="mt-1 text-sm text-slate-500">Add a set of suggested options. Existing values stay in place, and each option remains editable below.</p>
+        <h3 className="font-semibold text-ink">Starter configurations</h3>
+        <p className="mt-1 text-sm text-ink-muted">Add a set of suggested options. Existing values stay in place, and each option remains editable below.</p>
         <div className="mt-4 grid gap-3 md:grid-cols-3">
           {STARTER_TEMPLATES.map((template) => (
-            <article key={template.id} className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-              <h4 className="text-sm font-semibold text-slate-800">{template.name}</h4>
-              <p className="mt-1 min-h-10 text-xs leading-relaxed text-slate-500">{template.description}</p>
+            <article key={template.id} className="rounded-lg border border-line bg-sunken p-4">
+              <h4 className="text-sm font-semibold text-ink">{template.name}</h4>
+              <p className="mt-1 min-h-10 text-xs leading-relaxed text-ink-muted">{template.description}</p>
               <button type="button" onClick={() => applyTemplate(template)} disabled={loading} className="mt-3 rounded-md bg-brand px-3 py-2 text-xs font-semibold text-on-brand hover:bg-brand-hover disabled:opacity-50">Add suggested values</button>
             </article>
           ))}
@@ -354,19 +354,19 @@ export default function CRMPicklistsManagerPage() {
 
       <section className="ui-panel ui-panel-padding space-y-4">
         <div className="flex flex-wrap items-end gap-3">
-          <label className="min-w-52 flex-1 text-xs font-semibold text-slate-600">
+          <label className="min-w-52 flex-1 text-xs font-semibold text-ink-secondary">
             Lead pipeline
-            <select value={activePipelineId} onChange={(event) => selectPipeline(event.target.value)} className="mt-1 block h-10 w-full rounded-card border border-slate-200 bg-white px-3 text-sm text-slate-800">
+            <select value={activePipelineId} onChange={(event) => selectPipeline(event.target.value)} className="mt-1 block h-10 w-full rounded-card border border-line bg-surface px-3 text-sm text-ink">
               {pipelines.map((pipeline) => <option key={pipeline.id} value={pipeline.id}>{pipeline.name}{pipeline.is_default ? ' (default)' : ''}</option>)}
               {!activePipelineId && <option value="">New pipeline</option>}
             </select>
           </label>
-          <button type="button" onClick={addPipeline} className="h-10 rounded-lg border border-slate-200 px-4 text-sm font-semibold text-slate-700">New pipeline</button>
-          <label className="min-w-52 flex-1 text-xs font-semibold text-slate-600">
+          <button type="button" onClick={addPipeline} className="h-10 rounded-lg border border-line px-4 text-sm font-semibold text-ink-secondary">New pipeline</button>
+          <label className="min-w-52 flex-1 text-xs font-semibold text-ink-secondary">
             Pipeline name
-            <input value={pipelineName} onChange={(event) => setPipelineName(event.target.value)} className="mt-1 block h-10 w-full rounded-lg border border-slate-200 px-3 text-sm" />
+            <input value={pipelineName} onChange={(event) => setPipelineName(event.target.value)} className="mt-1 block h-10 w-full rounded-lg border border-line px-3 text-sm" />
           </label>
-          <label className="flex h-10 items-center gap-2 px-2 text-xs text-slate-600">
+          <label className="flex h-10 items-center gap-2 px-2 text-xs text-ink-secondary">
             <input type="checkbox" checked={pipelineIsDefault} onChange={(event) => setPipelineIsDefault(event.target.checked)} />
             Default pipeline
           </label>
@@ -376,25 +376,31 @@ export default function CRMPicklistsManagerPage() {
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="font-semibold text-slate-900">Stages and transitions</h3>
-              <p className="text-xs text-slate-500">Leave allowed next stages empty to allow any transition. Required fields use lead field keys, separated by commas.</p>
+              <h3 className="font-semibold text-ink">Stages and transitions</h3>
+              <p className="text-xs text-ink-muted">Leave allowed next stages empty to allow any transition. Required fields use lead field keys, separated by commas.</p>
             </div>
-            <button type="button" onClick={() => setStageDraft((current) => [...current, { name: '', required_fields: [], allowed_next_stages: [] }])} className="rounded-md border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700">Add stage</button>
+            <button type="button" onClick={() => setStageDraft((current) => [...current, { name: '', required_fields: [], allowed_next_stages: [] }])} className="rounded-md border border-line px-3 py-2 text-xs font-semibold text-ink-secondary">Add stage</button>
           </div>
           {stageDraft.map((stage, index) => (
-            <div key={`${index}-${stage.name}`} className="grid gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 lg:grid-cols-[1fr_1.2fr_1.6fr_auto]">
-              <label className="text-[11px] font-semibold text-slate-500">Stage name
-                <input value={stage.name} onChange={(event) => setStageDraft((current) => current.map((item, i) => i === index ? { ...item, name: event.target.value } : item))} className="mt-1 h-9 w-full rounded border border-slate-200 bg-white px-2 text-sm text-slate-800" />
+            <div key={`${index}-${stage.name}`} className="grid gap-2 rounded-lg border border-line bg-sunken p-3 lg:grid-cols-[1fr_1.2fr_1.6fr_auto]">
+              <label className="text-[11px] font-semibold text-ink-muted">Stage name
+                <input value={stage.name} onChange={(event) => setStageDraft((current) => current.map((item, i) => i === index ? { ...item, name: event.target.value } : item))} className="mt-1 h-9 w-full rounded border border-line bg-surface px-2 text-sm text-ink" />
               </label>
-              <label className="text-[11px] font-semibold text-slate-500">Required fields
-                <input value={(stage.required_fields || []).join(', ')} onChange={(event) => setStageDraft((current) => current.map((item, i) => i === index ? { ...item, required_fields: event.target.value.split(',').map((part) => part.trim()).filter(Boolean) } : item))} placeholder="company, email" className="mt-1 h-9 w-full rounded border border-slate-200 bg-white px-2 text-sm text-slate-800" />
+              <label className="text-[11px] font-semibold text-ink-muted">Required fields
+                <input value={(stage.required_fields || []).join(', ')} onChange={(event) => setStageDraft((current) => current.map((item, i) => i === index ? { ...item, required_fields: event.target.value.split(',').map((part) => part.trim()).filter(Boolean) } : item))} placeholder="company, email" className="mt-1 h-9 w-full rounded border border-line bg-surface px-2 text-sm text-ink" />
               </label>
-              <label className="text-[11px] font-semibold text-slate-500">Allowed next stages
-                <input value={(stage.allowed_next_stages || []).join(', ')} onChange={(event) => setStageDraft((current) => current.map((item, i) => i === index ? { ...item, allowed_next_stages: event.target.value.split(',').map((part) => part.trim()).filter(Boolean) } : item))} placeholder="Qualified, Lost" className="mt-1 h-9 w-full rounded border border-slate-200 bg-white px-2 text-sm text-slate-800" />
+              <label className="text-[11px] font-semibold text-ink-muted">Allowed next stages
+                <select multiple value={stage.allowed_next_stages || []}
+                  onChange={(event) => setStageDraft((current) => current.map((item, i) => i === index
+                    ? { ...item, allowed_next_stages: Array.from(event.target.selectedOptions, (option) => option.value) } : item))}
+                  className="mt-1 w-full rounded border border-line bg-surface px-2 py-1 text-sm text-ink">
+                  {[...new Set([...stageDraft.map((s) => s.name).filter(Boolean), ...(stage.allowed_next_stages || [])])]
+                    .map((name) => <option key={name} value={name}>{name}</option>)}
+                </select>
               </label>
               <div className="flex self-end gap-1">
-                <button type="button" disabled={index === 0} onClick={() => setStageDraft((current) => { const next = [...current]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; return next; })} className="rounded border border-slate-200 p-2 text-slate-600 disabled:opacity-40" title="Move stage up"><ArrowUp size={14} /></button>
-                <button type="button" disabled={index === stageDraft.length - 1} onClick={() => setStageDraft((current) => { const next = [...current]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; return next; })} className="rounded border border-slate-200 p-2 text-slate-600 disabled:opacity-40" title="Move stage down"><ArrowDown size={14} /></button>
+                <button type="button" disabled={index === 0} onClick={() => setStageDraft((current) => { const next = [...current]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; return next; })} className="rounded border border-line p-2 text-ink-secondary disabled:opacity-40" title="Move stage up"><ArrowUp size={14} /></button>
+                <button type="button" disabled={index === stageDraft.length - 1} onClick={() => setStageDraft((current) => { const next = [...current]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; return next; })} className="rounded border border-line p-2 text-ink-secondary disabled:opacity-40" title="Move stage down"><ArrowDown size={14} /></button>
                 <button type="button" onClick={() => setStageDraft((current) => current.filter((_, i) => i !== index))} className="rounded border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-600">Remove</button>
               </div>
             </div>
@@ -404,23 +410,23 @@ export default function CRMPicklistsManagerPage() {
         {activePipelineId && (
           <div className="border-t border-slate-100 pt-5 space-y-3">
             <div>
-              <h3 className="font-semibold text-slate-900">Stage automation</h3>
-              <p className="text-xs text-slate-500">Create an assigned activity when a lead enters a selected stage.</p>
+              <h3 className="font-semibold text-ink">Stage automation</h3>
+              <p className="text-xs text-ink-muted">Create an assigned activity when a lead enters a selected stage.</p>
             </div>
             <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-8">
-              <input value={ruleDraft.name} onChange={(event) => setRuleDraft((current) => ({ ...current, name: event.target.value }))} placeholder="Rule name" className="h-10 rounded border border-slate-200 px-3 text-sm" />
-              <select value={ruleDraft.from_stage} onChange={(event) => setRuleDraft((current) => ({ ...current, from_stage: event.target.value }))} className="h-10 rounded border border-slate-200 px-3 text-sm"><option value="">From any stage</option>{stageDraft.map((stage) => <option key={stage.name} value={stage.name}>{stage.name}</option>)}</select>
-              <select value={ruleDraft.to_stage} onChange={(event) => setRuleDraft((current) => ({ ...current, to_stage: event.target.value }))} className="h-10 rounded border border-slate-200 px-3 text-sm"><option value="">When entering…</option>{stageDraft.map((stage) => <option key={stage.name} value={stage.name}>{stage.name}</option>)}</select>
-              <select value={ruleDraft.activity_type} onChange={(event) => setRuleDraft((current) => ({ ...current, activity_type: event.target.value }))} className="h-10 rounded border border-slate-200 px-3 text-sm"><option value="">Activity type</option>{(picklists.activityTypes || []).filter((item) => item.is_active !== false).map((item) => <option key={item.id} value={item.value}>{item.value}</option>)}</select>
-              <input value={ruleDraft.notes} onChange={(event) => setRuleDraft((current) => ({ ...current, notes: event.target.value }))} placeholder="Activity notes" className="h-10 rounded border border-slate-200 px-3 text-sm" />
-              <input value={ruleDraft.assigned_to || ''} onChange={(event) => setRuleDraft((current) => ({ ...current, assigned_to: event.target.value }))} placeholder="Assign to" className="h-10 rounded border border-slate-200 px-3 text-sm" />
-              <input type="number" min="0" value={ruleDraft.due_in_days} onChange={(event) => setRuleDraft((current) => ({ ...current, due_in_days: Number(event.target.value) || 0 }))} placeholder="Due in days" className="h-10 rounded border border-slate-200 px-3 text-sm" />
+              <input value={ruleDraft.name} onChange={(event) => setRuleDraft((current) => ({ ...current, name: event.target.value }))} placeholder="Rule name" className="h-10 rounded border border-line px-3 text-sm" />
+              <select value={ruleDraft.from_stage} onChange={(event) => setRuleDraft((current) => ({ ...current, from_stage: event.target.value }))} className="h-10 rounded border border-line px-3 text-sm"><option value="">From any stage</option>{stageDraft.map((stage) => <option key={stage.name} value={stage.name}>{stage.name}</option>)}</select>
+              <select value={ruleDraft.to_stage} onChange={(event) => setRuleDraft((current) => ({ ...current, to_stage: event.target.value }))} className="h-10 rounded border border-line px-3 text-sm"><option value="">When entering…</option>{stageDraft.map((stage) => <option key={stage.name} value={stage.name}>{stage.name}</option>)}</select>
+              <select value={ruleDraft.activity_type} onChange={(event) => setRuleDraft((current) => ({ ...current, activity_type: event.target.value }))} className="h-10 rounded border border-line px-3 text-sm"><option value="">Activity type</option>{(picklists.activityTypes || []).filter((item) => item.is_active !== false).map((item) => <option key={item.id} value={item.value}>{item.value}</option>)}</select>
+              <input value={ruleDraft.notes} onChange={(event) => setRuleDraft((current) => ({ ...current, notes: event.target.value }))} placeholder="Activity notes" className="h-10 rounded border border-line px-3 text-sm" />
+              <input value={ruleDraft.assigned_to || ''} onChange={(event) => setRuleDraft((current) => ({ ...current, assigned_to: event.target.value }))} placeholder="Assign to" className="h-10 rounded border border-line px-3 text-sm" />
+              <input type="number" min="0" value={ruleDraft.due_in_days} onChange={(event) => setRuleDraft((current) => ({ ...current, due_in_days: Number(event.target.value) || 0 }))} placeholder="Due in days" className="h-10 rounded border border-line px-3 text-sm" />
               <button type="button" onClick={saveRule} className="h-10 rounded bg-solid px-3 text-sm font-semibold text-white">Add rule</button>
             </div>
             <div className="space-y-2">
               {rules.map((rule) => (
-                <div key={rule.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 px-3 py-2 text-xs">
-                  <span className="font-semibold text-slate-800">{rule.name}: {rule.from_stage || 'any stage'} → {rule.to_stage} · {rule.action_config?.activity_type || 'Task'}</span>
+                <div key={rule.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-line px-3 py-2 text-xs">
+                  <span className="font-semibold text-ink">{rule.name}: {rule.from_stage || 'any stage'} → {rule.to_stage} · {rule.action_config?.activity_type || 'Task'}</span>
                   <button type="button" onClick={() => deleteRule(rule)} className="text-rose-600">Delete</button>
                 </div>
               ))}
@@ -437,14 +443,14 @@ export default function CRMPicklistsManagerPage() {
           const values = picklists[list.key] || [];
 
           return (
-            <section key={list.field} className="bg-white border border-slate-200 rounded-card shadow-raised overflow-hidden">
+            <section key={list.field} className="bg-surface border border-line rounded-card shadow-raised overflow-hidden">
               <div className="px-6 py-5 border-b border-slate-100 flex items-start gap-3">
                 <div className="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
                   <Icon size={20} />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-slate-900">{list.title}</h3>
-                  <p className="text-sm text-slate-500">{list.description}</p>
+                  <h3 className="text-lg font-bold text-ink">{list.title}</h3>
+                  <p className="text-sm text-ink-muted">{list.description}</p>
                 </div>
               </div>
 
@@ -454,7 +460,7 @@ export default function CRMPicklistsManagerPage() {
                     value={form.value}
                     onChange={(event) => setFormValue(list.field, event.target.value)}
                     placeholder={editingId ? 'Update value' : 'Add new value'}
-                    className="flex-1 px-4 py-2.5 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                    className="flex-1 px-4 py-2.5 border border-line rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
                   />
                   <button
                     onClick={() => saveValue(list.field)}
@@ -466,49 +472,49 @@ export default function CRMPicklistsManagerPage() {
                   {editingId && (
                     <button
                       onClick={() => resetForm(list.field)}
-                      className="px-3 py-2.5 border border-slate-200 text-slate-500 rounded-lg hover:bg-slate-50"
+                      className="px-3 py-2.5 border border-line text-ink-muted rounded-lg hover:bg-sunken"
                       title="Cancel edit"
                     >
                       <X size={16} />
                     </button>
                   )}
                 </div>
-                <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600">
+                <div className="flex flex-wrap items-center gap-4 text-xs text-ink-secondary">
                   <label className="flex items-center gap-2">
                     <input type="checkbox" checked={form.is_active !== false} onChange={(event) => setFormProperty(list.field, 'is_active', event.target.checked)} />
                     Active in record forms
                   </label>
                   <label className="flex items-center gap-2">
                     Display order
-                    <input type="number" value={form.sequence || 0} onChange={(event) => setFormProperty(list.field, 'sequence', Number(event.target.value) || 0)} className="w-20 rounded border border-slate-200 px-2 py-1" />
+                    <input type="number" value={form.sequence || 0} onChange={(event) => setFormProperty(list.field, 'sequence', Number(event.target.value) || 0)} className="w-20 rounded border border-line px-2 py-1" />
                   </label>
                 </div>
 
                 <div className="space-y-2">
                   {loading ? (
-                    <p className="text-sm text-slate-500 py-4">Loading values...</p>
+                    <p className="text-sm text-ink-muted py-4">Loading values...</p>
                   ) : values.length === 0 ? (
-                    <p className="text-sm text-slate-500 py-4 border border-dashed border-slate-200 rounded-lg text-center">
+                    <p className="text-sm text-ink-muted py-4 border border-dashed border-line rounded-lg text-center">
                       No values configured yet.
                     </p>
                   ) : (
                     values.map((item) => (
-                      <div key={item.id} className="flex items-center justify-between gap-3 px-4 py-3 border border-slate-100 rounded-lg bg-slate-50">
+                      <div key={item.id} className="flex items-center justify-between gap-3 px-4 py-3 border border-slate-100 rounded-lg bg-sunken">
                         <div>
-                          <p className="text-sm font-semibold text-slate-800">{item.value}</p>
-                          {!item.is_active && <p className="text-xs text-slate-400">Inactive</p>}
+                          <p className="text-sm font-semibold text-ink">{item.value}</p>
+                          {!item.is_active && <p className="text-xs text-ink-muted">Inactive</p>}
                         </div>
                         <div className="flex items-center gap-1">
                           <button
                             onClick={() => startEdit(list.field, item)}
-                            className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-white rounded-md"
+                            className="p-2 text-ink-muted hover:text-indigo-600 hover:bg-surface rounded-md"
                             title="Edit"
                           >
                             <Edit2 size={16} />
                           </button>
                           <button
                             onClick={() => deleteValue(list.field, item)}
-                            className="p-2 text-slate-400 hover:text-red-600 hover:bg-white rounded-md"
+                            className="p-2 text-ink-muted hover:text-red-600 hover:bg-surface rounded-md"
                             title="Delete"
                           >
                             <Trash2 size={16} />

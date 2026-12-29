@@ -14,16 +14,17 @@ const FIELD_TYPES = [
   { value: 'multi_select', label: 'Multiple choice' },
 ];
 
-const EMPTY_FORM = { field_key: '', label: '', data_type: 'text', is_required: false, options: '', sort_order: 0 };
+const EMPTY_FORM = { field_key: '', label: '', data_type: 'text', is_required: false, options: '', sort_order: 0, default_value: null, placeholder: '' };
 
-export default function CustomFieldsManagerPage() {
-  const [entityType, setEntityType] = useState('lead');
-  const [entityTypeInput, setEntityTypeInput] = useState('lead');
+export default function CustomFieldsManagerPage({ initialEntity = 'lead' }) {
+  const [entityType, setEntityType] = useState(initialEntity || 'lead');
+  const [entityTypeInput, setEntityTypeInput] = useState(initialEntity || 'lead');
   const [definitions, setDefinitions] = useState([]);
   const [form, setForm] = useState(EMPTY_FORM);
   const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [choiceLists, setChoiceLists] = useState([]);
   const { hasPermission } = useAuth();
   const canCreate = hasPermission('custom_fields:create');
   const canUpdate = hasPermission('custom_fields:update');
@@ -46,6 +47,11 @@ export default function CustomFieldsManagerPage() {
     loadDefinitions(entityType);
   }, [entityType, loadDefinitions]);
 
+  useEffect(() => {
+    api.get('/configuration-packages/lists').then(({ data }) => setChoiceLists(data.filter((l) => l.is_active)))
+      .catch((error) => showError(error, 'Unable to load choice lists'));
+  }, []);
+
   const resetForm = () => {
     setForm(EMPTY_FORM);
     setEditingId(null);
@@ -60,6 +66,8 @@ export default function CustomFieldsManagerPage() {
       is_required: definition.is_required,
       options: (definition.options || []).join('\n'),
       sort_order: definition.sort_order || 0,
+      default_value: definition.default_value ?? null,
+      placeholder: definition.placeholder || '',
     });
   };
 
@@ -73,6 +81,8 @@ export default function CustomFieldsManagerPage() {
       is_required: form.is_required,
       options,
       sort_order: Number(form.sort_order) || 0,
+      default_value: form.default_value,
+      placeholder: form.placeholder.trim() || null,
     };
     if (!editingId) {
       payload.entity_type = entityType;
@@ -154,7 +164,7 @@ export default function CustomFieldsManagerPage() {
           </label>
           {!editingId && <label className="block lg:col-span-2">
             <span className="mb-1.5 block text-label font-medium text-ink-secondary">Field type</span>
-            <select value={form.data_type} onChange={(event) => setForm((current) => ({ ...current, data_type: event.target.value, options: '' }))} className={inputClass}>
+            <select value={form.data_type} onChange={(event) => setForm((current) => ({ ...current, data_type: event.target.value, options: '', default_value: null }))} className={inputClass}>
               {FIELD_TYPES.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
             </select>
           </label>}
@@ -166,8 +176,37 @@ export default function CustomFieldsManagerPage() {
             <input type="checkbox" checked={form.is_required} onChange={(event) => setForm((current) => ({ ...current, is_required: event.target.checked }))} className="size-4 accent-ink" />
             Required
           </label>
+          <label className="block lg:col-span-6">
+            <span className="mb-1.5 block text-label font-medium text-ink-secondary">Placeholder</span>
+            <input value={form.placeholder} maxLength={200} onChange={(e) => setForm((f) => ({ ...f, placeholder: e.target.value }))} className={inputClass} />
+          </label>
+          <label className="block lg:col-span-6">
+            <span className="mb-1.5 block text-label font-medium text-ink-secondary">Default value</span>
+            {['select', 'multi_select', 'boolean'].includes(form.data_type) ? <select
+              multiple={form.data_type === 'multi_select'}
+              value={form.data_type === 'multi_select' ? (Array.isArray(form.default_value) ? form.default_value : [])
+                : form.default_value == null ? '' : String(form.default_value)}
+              onChange={(e) => setForm((f) => ({ ...f, default_value: f.data_type === 'multi_select'
+                ? Array.from(e.target.selectedOptions, (o) => o.value)
+                : e.target.value === '' ? null : f.data_type === 'boolean' ? e.target.value === 'true' : e.target.value }))}
+              className={inputClass}>
+              {form.data_type !== 'multi_select' && <option value="">No default</option>}
+              {(form.data_type === 'boolean' ? ['true', 'false'] : form.options.split('\n').map((v) => v.trim()).filter(Boolean))
+                .map((v) => <option key={v} value={v}>{v}</option>)}
+            </select> : <input type={form.data_type === 'number' ? 'number' : form.data_type === 'date' ? 'date' : 'text'} step="any"
+              value={form.default_value ?? ''} onChange={(e) => setForm((f) => ({ ...f, default_value: e.target.value === '' ? null
+                : f.data_type === 'number' ? Number(e.target.value) : e.target.value }))} className={inputClass} />}
+          </label>
           {['select', 'multi_select'].includes(form.data_type) && <label className="block lg:col-span-10">
             <span className="mb-1.5 block text-label font-medium text-ink-secondary">Choices, one per line</span>
+            {choiceLists.length > 0 && <select aria-label="Copy choices from a saved list" className="ui-select mb-2 w-full"
+              value="" onChange={(event) => {
+                const list = choiceLists.find((l) => l.key === event.target.value);
+                if (list) setForm((current) => ({ ...current, options: list.values.join('\n') }));
+              }}>
+              <option value="">Copy from a saved choice list</option>
+              {choiceLists.map((l) => <option key={l.key} value={l.key}>{l.name}</option>)}
+            </select>}
             <textarea value={form.options} onChange={(event) => setForm((current) => ({ ...current, options: event.target.value }))} rows={3} className={`${inputClass} h-auto py-2`} placeholder={'Standard\nPremium\nEnterprise'} />
           </label>}
           <div className="flex items-end lg:col-span-2">
@@ -177,6 +216,20 @@ export default function CustomFieldsManagerPage() {
             </button>
           </div>
         </ManagedForm>
+        <div className="mt-4 rounded-control border border-line bg-sunken p-4">
+          <h4 className="text-label font-semibold text-ink">Form preview</h4>
+          <p className="mt-1 text-micro text-ink-muted">Preview updates as you edit the field.</p>
+          <label className="mt-3 block text-label text-ink-secondary">
+            {form.label || 'Field label'} {form.is_required && <span className="text-danger">*</span>}
+            {form.data_type === 'boolean' ? <input type="checkbox" disabled className="ml-2" /> :
+              ['select', 'multi_select'].includes(form.data_type) ?
+                <select disabled className="ui-select mt-1 w-full" multiple={form.data_type === 'multi_select'}>
+                  {form.data_type === 'select' && <option>Select an option</option>}
+                  {form.options.split('\n').map((o) => o.trim()).filter(Boolean).map((o, i) => <option key={i}>{o}</option>)}
+                </select> :
+                <input disabled placeholder={form.placeholder || 'Enter value'} value={form.default_value ?? ''} readOnly type={form.data_type === 'number' ? 'number' : form.data_type === 'date' ? 'date' : 'text'} className="ui-input mt-1 w-full" />}
+          </label>
+        </div>
       </section>}
 
       <section className="overflow-hidden ui-panel">

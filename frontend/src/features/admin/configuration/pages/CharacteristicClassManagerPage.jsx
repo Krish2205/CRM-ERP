@@ -6,6 +6,9 @@ import { confirmAction } from '@/shared/lib/errors.js';
 
 const CharacteristicClassManager = () => {
   const [classes, setClasses] = useState([]);
+  const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [usage, setUsage] = useState({});
   const [characteristics, setCharacteristics] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -59,6 +62,12 @@ const CharacteristicClassManager = () => {
       { action_type: 'SHOW', target_characteristic_id: '', target_values: [], message: '', sequence: 0 }
     ]
   };
+
+  useEffect(() => {
+    api.get('/configuration-packages/catalog').then(({ data }) => {
+      setUsage(Object.fromEntries(data.filter((e) => e.section === 'classes').map((e) => [e.id, e.usage])));
+    }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     fetchData();
@@ -381,15 +390,14 @@ const CharacteristicClassManager = () => {
 
   return (
     <div
-      className="h-full flex-1 min-h-0 overflow-y-auto custom-scrollbar ui-page-width py-6"
-      style={{ scrollbarWidth: 'thin', scrollbarColor: '#cbd5e1 transparent' }}
+      className="min-w-0"
     >
       <div className="max-w-7xl mx-auto pb-12">
         {/* Header */}
         <div className="flex justify-between items-center mb-8">
           <div>
-            <h1 className="text-4xl font-bold text-slate-900">Characteristic Classes</h1>
-            <p className="text-slate-600 mt-2">Group characteristics together for product configurations</p>
+            <h1 className="text-4xl font-bold text-ink">Characteristic Classes</h1>
+            <p className="text-ink-secondary mt-2">Group characteristics together for product configurations</p>
           </div>
           <button
             onClick={() => {
@@ -425,12 +433,12 @@ const CharacteristicClassManager = () => {
         {showForm && (
           <div className="ui-panel ui-panel-padding mb-8 border-l-4 border-green-600">
             <div className="flex justify-between items-center mb-6">
-              <h2 className="text-2xl font-bold text-slate-900">
+              <h2 className="text-2xl font-bold text-ink">
                 {editingId ? 'Edit Characteristic Class' : 'Create New Characteristic Class'}
               </h2>
               <button
                 onClick={handleCancel}
-                className="text-slate-400 hover:text-slate-600"
+                className="text-ink-muted hover:text-ink-secondary"
               >
                 <X size={24} />
               </button>
@@ -440,7 +448,7 @@ const CharacteristicClassManager = () => {
               {/* Basic Info Grid */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  <label className="block text-sm font-semibold text-ink-secondary mb-2">
                     Class Name *
                   </label>
                   <input
@@ -449,13 +457,13 @@ const CharacteristicClassManager = () => {
                     value={formData.name}
                     onChange={handleInputChange}
                     placeholder="e.g., Appearance Class"
-                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
+                    className="w-full px-4 py-2 border border-control rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  <label className="block text-sm font-semibold text-ink-secondary mb-2">
                     Code *
                   </label>
                   <input
@@ -464,13 +472,13 @@ const CharacteristicClassManager = () => {
                     value={formData.code}
                     onChange={handleInputChange}
                     placeholder="e.g., APPEARANCE"
-                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
+                    className="w-full px-4 py-2 border border-control rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  <label className="block text-sm font-semibold text-ink-secondary mb-2">
                     Sequence
                   </label>
                   <input
@@ -478,14 +486,14 @@ const CharacteristicClassManager = () => {
                     name="sequence"
                     value={formData.sequence}
                     onChange={handleInputChange}
-                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
+                    className="w-full px-4 py-2 border border-control rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
                   />
                 </div>
               </div>
 
               {/* Description */}
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">
+                <label className="block text-sm font-semibold text-ink-secondary mb-2">
                   Description
                 </label>
                 <textarea
@@ -494,7 +502,7 @@ const CharacteristicClassManager = () => {
                   onChange={handleInputChange}
                   placeholder="Optional description for this class"
                   rows="3"
-                  className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
+                  className="w-full px-4 py-2 border border-control rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
                 />
               </div>
 
@@ -506,14 +514,14 @@ const CharacteristicClassManager = () => {
                     name="is_active"
                     checked={formData.is_active}
                     onChange={handleInputChange}
-                    className="w-4 h-4 rounded border-slate-300 text-green-600 focus:ring-green-500"
+                    className="w-4 h-4 rounded border-control text-green-600 focus:ring-green-500"
                   />
-                  <span className="text-sm font-medium text-slate-700">Active</span>
+                  <span className="text-sm font-medium text-ink-secondary">Active</span>
                 </label>
               </div>
 
               {/* Form Actions */}
-              <div className="flex gap-3 pt-6 border-t border-slate-200">
+              <div className="flex gap-3 pt-6 border-t border-line">
                 <button
                   type="submit"
                   className="px-6 py-2 bg-brand hover:bg-brand-hover text-on-brand shadow-primary rounded-lg transition-all font-semibold shadow-md hover:shadow-lg"
@@ -523,7 +531,7 @@ const CharacteristicClassManager = () => {
                 <button
                   type="button"
                   onClick={handleCancel}
-                  className="px-6 py-2 bg-slate-300 hover:bg-slate-400 text-slate-800 rounded-lg transition-colors font-semibold"
+                  className="px-6 py-2 bg-slate-300 hover:bg-slate-400 text-ink rounded-lg transition-colors font-semibold"
                 >
                   Cancel
                 </button>
@@ -537,27 +545,35 @@ const CharacteristicClassManager = () => {
           <div className="flex justify-center items-center py-20">
             <div className="text-center">
               <div className="animate-spin w-12 h-12 border-4 border-green-500 border-t-transparent rounded-full mx-auto mb-4"></div>
-              <p className="text-slate-600">Loading classes...</p>
+              <p className="text-ink-secondary">Loading classes...</p>
             </div>
           </div>
         )}
 
+        <div className="mb-4 flex flex-wrap gap-2">
+          <input aria-label="Search classes" className="ui-input flex-1" placeholder="Search name or code"
+            value={query} onChange={(e) => setQuery(e.target.value)} />
+          <select aria-label="Class status" className="ui-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            <option value="all">All statuses</option><option value="active">Active</option><option value="archived">Archived</option>
+          </select>
+        </div>
         {/* Classes List */}
         {!loading && (
           <div className="space-y-4">
             {classes.length === 0 ? (
-              <div className="bg-white rounded-card p-12 text-center shadow-raised border border-slate-200">
-                <div className="text-slate-400 mb-3 flex justify-center">
+              <div className="bg-surface rounded-card p-12 text-center shadow-raised border border-line">
+                <div className="text-ink-muted mb-3 flex justify-center">
                   <ChevronDown size={32} />
                 </div>
-                <p className="text-slate-600 font-medium">No classes defined yet</p>
-                <p className="text-slate-500 text-sm mt-1">Click "New Class" to create your first characteristic class</p>
+                <p className="text-ink-secondary font-medium">No classes defined yet</p>
+                <p className="text-ink-muted text-sm mt-1">Click "New Class" to create your first characteristic class</p>
               </div>
             ) : (
-              classes.map(classItem => (
+              classes.filter((c) => (c.name + ' ' + c.code).toLowerCase().includes(query.toLowerCase()) &&
+                (statusFilter === 'all' || c.is_active === (statusFilter === 'active'))).map(classItem => (
                 <div
                   key={classItem.id}
-                  className="bg-white rounded-card shadow-raised border border-slate-200 hover:shadow-lg transition-shadow overflow-hidden"
+                  className="bg-surface rounded-card shadow-raised border border-line hover:shadow-lg transition-shadow overflow-hidden"
                 >
                   {/* Class Header (Clickable) */}
                   <div className="flex items-start gap-3 p-4">
@@ -569,21 +585,22 @@ const CharacteristicClassManager = () => {
                   >
                     <div className="flex-1 text-left">
                       <div className="flex items-center gap-3 mb-2">
-                        <h3 className="text-xl font-bold text-slate-900">{classItem.name}</h3>
+                        <h3 className="text-xl font-bold text-ink">{classItem.name}</h3>
                         <span className="px-3 py-1 bg-green-100 text-green-800 rounded-full text-xs font-bold uppercase tracking-wide">
                           {classItem.code}
                         </span>
                         {!classItem.is_active && (
-                          <span className="px-3 py-1 bg-slate-100 text-slate-700 rounded-full text-xs font-semibold">
+                          <span className="px-3 py-1 bg-slate-100 text-ink-secondary rounded-full text-xs font-semibold">
                             Inactive
                           </span>
                         )}
                       </div>
                       {classItem.description && (
-                        <p className="text-slate-600 text-sm">{classItem.description}</p>
+                        <p className="text-ink-secondary text-sm">{classItem.description}</p>
                       )}
-                      <p className="text-slate-500 text-xs mt-2">
+                      <p className="text-ink-muted text-xs mt-2">
                         {classItem.class_items?.length || 0} characteristic{classItem.class_items?.length !== 1 ? 's' : ''}
+                        {usage[classItem.id] && ` · Used by ${usage[classItem.id]}`}
                       </p>
                     </div>
 
@@ -614,10 +631,10 @@ const CharacteristicClassManager = () => {
 
                   {/* Expanded Content */}
                   {expandedClass === classItem.id && (
-                    <div className="border-t border-slate-200 bg-slate-50 p-6">
+                    <div className="border-t border-line bg-sunken p-6">
                       {/* Current Characteristics */}
                       <div className="mb-6">
-                        <h4 className="font-bold text-slate-900 mb-4 text-lg">Current Characteristics</h4>
+                        <h4 className="font-bold text-ink mb-4 text-lg">Current Characteristics</h4>
                         {classItem.class_items && classItem.class_items.length > 0 ? (
                           <div className="space-y-2">
                             {classItem.class_items.map(item => {
@@ -625,12 +642,12 @@ const CharacteristicClassManager = () => {
                               return (
                                 <div
                                   key={item.id}
-                                  className="flex justify-between items-center p-3 bg-white rounded-card border border-slate-200 hover:border-slate-300 transition"
+                                  className="flex justify-between items-center p-3 bg-surface rounded-card border border-line hover:border-control transition"
                                 >
                                   <div className="flex-1">
-                                    <div className="font-semibold text-slate-900">{char?.name}</div>
+                                    <div className="font-semibold text-ink">{char?.name}</div>
                                     <div className="flex gap-2 mt-1">
-                                      <span className="text-xs bg-slate-200 text-slate-700 px-2 py-1 rounded font-mono">
+                                      <span className="text-xs bg-slate-200 text-ink-secondary px-2 py-1 rounded font-mono">
                                         {char?.code}
                                       </span>
                                       <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
@@ -668,8 +685,8 @@ const CharacteristicClassManager = () => {
                             })}
                           </div>
                         ) : (
-                          <div className="ui-panel ui-panel-padding border-dashed border-slate-300 text-center">
-                            <p className="text-slate-500 text-sm">No characteristics in this class yet</p>
+                          <div className="ui-panel ui-panel-padding border-dashed border-control text-center">
+                            <p className="text-ink-muted text-sm">No characteristics in this class yet</p>
                           </div>
                         )}
                       </div>
@@ -679,14 +696,14 @@ const CharacteristicClassManager = () => {
                         <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
                           {addingCharToClass === classItem.id ? (
                             <div className="space-y-3">
-                              <label className="block text-sm font-semibold text-slate-900">
+                              <label className="block text-sm font-semibold text-ink">
                                 Select a characteristic to add
                               </label>
                               <select
                                 autoFocus
                                 value={getAddCharForm(classItem.id).characteristicId}
                                 onChange={(e) => setAddCharFormField(classItem.id, 'characteristicId', e.target.value)}
-                                className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                className="w-full px-4 py-2 border border-control rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                               >
                                 <option value="">-- Select Characteristic --</option>
                                 {getAvailableCharacteristics(classItem.id).map(char => (
@@ -695,16 +712,16 @@ const CharacteristicClassManager = () => {
                                   </option>
                                 ))}
                               </select>
-                              <label className="flex items-center gap-2 text-sm text-slate-700">
+                              <label className="flex items-center gap-2 text-sm text-ink-secondary">
                                 <input
                                   type="checkbox"
                                   checked={Boolean(getAddCharForm(classItem.id).is_required)}
                                   onChange={(e) => setAddCharFormField(classItem.id, 'is_required', e.target.checked)}
-                                  className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                  className="w-4 h-4 rounded border-control text-blue-600 focus:ring-blue-500"
                                 />
                                 Required in this class
                               </label>
-                              <p className="text-xs text-slate-500">
+                              <p className="text-xs text-ink-muted">
                                 Optional by default: leave this unchecked to make the characteristic optional.
                               </p>
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -732,7 +749,7 @@ const CharacteristicClassManager = () => {
                               </div>
                               <button
                                 onClick={closeAddCharacteristicPanel}
-                                className="w-full px-3 py-2 bg-slate-300 hover:bg-slate-400 text-slate-800 rounded-lg transition-colors text-sm font-medium"
+                                className="w-full px-3 py-2 bg-slate-300 hover:bg-slate-400 text-ink rounded-lg transition-colors text-sm font-medium"
                               >
                                 Cancel
                               </button>
@@ -752,7 +769,7 @@ const CharacteristicClassManager = () => {
                       {/* Dependency Rules */}
                       <div className="mt-6">
                         <div className="flex items-center justify-between mb-3">
-                          <h4 className="font-bold text-slate-900 text-lg">Dependency Rules</h4>
+                          <h4 className="font-bold text-ink text-lg">Dependency Rules</h4>
                           <button
                             onClick={() => {
                               const isOpen = showRuleFormForClass === classItem.id;
@@ -773,16 +790,16 @@ const CharacteristicClassManager = () => {
                         {(dependencyRulesByClass[classItem.id] || []).length > 0 ? (
                           <div className="space-y-2 mb-4">
                             {(dependencyRulesByClass[classItem.id] || []).map(rule => (
-                              <div key={rule.id} className="bg-white border border-slate-200 rounded-card p-3 flex justify-between items-start gap-3">
+                              <div key={rule.id} className="bg-surface border border-line rounded-card p-3 flex justify-between items-start gap-3">
                                 <div className="flex-1">
                                   <div className="flex items-center gap-2 mb-1">
-                                    <span className="font-semibold text-slate-900">{rule.name}</span>
+                                    <span className="font-semibold text-ink">{rule.name}</span>
                                     <span className="text-[11px] px-2 py-0.5 rounded bg-indigo-100 text-indigo-700">
                                       {rule.actions?.[0]?.action_type || 'RULE'}
                                     </span>
                                   </div>
-                                  {rule.description && <p className="text-xs text-slate-600 mb-1">{rule.description}</p>}
-                                  <p className="text-xs text-slate-600">
+                                  {rule.description && <p className="text-xs text-ink-secondary mb-1">{rule.description}</p>}
+                                  <p className="text-xs text-ink-secondary">
                                     If <span className="font-semibold">{rule.conditions?.[0]?.source_characteristic_code}</span>
                                     {rule.conditions?.[0]?.values?.length ? ` ${rule.conditions[0].operator.toLowerCase()} [${rule.conditions[0].values.join(', ')}]` : ` is provided`}
                                     , then <span className="font-semibold">{rule.actions?.[0]?.target_characteristic_code}</span>
@@ -812,8 +829,8 @@ const CharacteristicClassManager = () => {
                             ))}
                           </div>
                         ) : (
-                          <div className="ui-panel ui-panel-padding mb-4 border-dashed border-slate-300 text-center">
-                            <p className="text-slate-500 text-sm">No dependency rules defined for this class</p>
+                          <div className="ui-panel ui-panel-padding mb-4 border-dashed border-control text-center">
+                            <p className="text-ink-muted text-sm">No dependency rules defined for this class</p>
                           </div>
                         )}
 
@@ -821,7 +838,7 @@ const CharacteristicClassManager = () => {
                           <div className="p-4 bg-indigo-50 border border-indigo-200 rounded-lg space-y-3">
                             <div className="grid grid-cols-1 gap-3">
                               <div>
-                                <label className="block text-xs font-semibold text-slate-700 mb-1">Rule Name *</label>
+                                <label className="block text-xs font-semibold text-ink-secondary mb-1">Rule Name *</label>
                                 <input
                                   type="text"
                                   value={getRuleForm(classItem.id).name}
@@ -836,7 +853,7 @@ const CharacteristicClassManager = () => {
                               <h5 className="font-semibold text-sm text-indigo-900 mb-2">Condition</h5>
                               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                                 <div>
-                                  <label className="block text-xs font-semibold text-slate-700 mb-1">Source Characteristic *</label>
+                                  <label className="block text-xs font-semibold text-ink-secondary mb-1">Source Characteristic *</label>
                                   <select
                                     value={getRuleForm(classItem.id).conditions[0]?.source_characteristic_id || ''}
                                     onChange={(e) => {
@@ -854,7 +871,7 @@ const CharacteristicClassManager = () => {
                                   </select>
                                 </div>
                                 <div>
-                                  <label className="block text-xs font-semibold text-slate-700 mb-1">Operator</label>
+                                  <label className="block text-xs font-semibold text-ink-secondary mb-1">Operator</label>
                                   <select
                                     value={getRuleForm(classItem.id).conditions[0]?.operator || 'EQUALS'}
                                     onChange={(e) => {
@@ -871,7 +888,7 @@ const CharacteristicClassManager = () => {
                                   </select>
                                 </div>
                                 <div>
-                                  <label className="block text-xs font-semibold text-slate-700 mb-1">Values</label>
+                                  <label className="block text-xs font-semibold text-ink-secondary mb-1">Values</label>
                                   <select
                                     multiple
                                     value={getRuleForm(classItem.id).conditions[0]?.values || []}
@@ -895,7 +912,7 @@ const CharacteristicClassManager = () => {
                               <h5 className="font-semibold text-sm text-indigo-900 mb-2">Action</h5>
                               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                                 <div>
-                                  <label className="block text-xs font-semibold text-slate-700 mb-1">Target Characteristic *</label>
+                                  <label className="block text-xs font-semibold text-ink-secondary mb-1">Target Characteristic *</label>
                                   <select
                                     value={getRuleForm(classItem.id).actions[0]?.target_characteristic_id || ''}
                                     onChange={(e) => {
@@ -913,7 +930,7 @@ const CharacteristicClassManager = () => {
                                   </select>
                                 </div>
                                 <div>
-                                  <label className="block text-xs font-semibold text-slate-700 mb-1">Action Type</label>
+                                  <label className="block text-xs font-semibold text-ink-secondary mb-1">Action Type</label>
                                   <select
                                     value={getRuleForm(classItem.id).actions[0]?.action_type || 'SHOW'}
                                     onChange={(e) => {
@@ -932,7 +949,7 @@ const CharacteristicClassManager = () => {
                                   </select>
                                 </div>
                                 <div>
-                                  <label className="block text-xs font-semibold text-slate-700 mb-1">Target Values</label>
+                                  <label className="block text-xs font-semibold text-ink-secondary mb-1">Target Values</label>
                                   <select
                                     multiple
                                     value={getRuleForm(classItem.id).actions[0]?.target_values || []}
@@ -955,7 +972,7 @@ const CharacteristicClassManager = () => {
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
                               <div>
-                                <label className="block text-xs font-semibold text-slate-700 mb-1">Validation Message</label>
+                                <label className="block text-xs font-semibold text-ink-secondary mb-1">Validation Message</label>
                                 <input
                                   type="text"
                                   value={getRuleForm(classItem.id).actions[0]?.message || ''}
@@ -969,7 +986,7 @@ const CharacteristicClassManager = () => {
                                 />
                               </div>
                               <div>
-                                <label className="block text-xs font-semibold text-slate-700 mb-1">Sequence (Priority)</label>
+                                <label className="block text-xs font-semibold text-ink-secondary mb-1">Sequence (Priority)</label>
                                 <input
                                   type="number"
                                   value={getRuleForm(classItem.id).sequence || 0}
@@ -991,7 +1008,7 @@ const CharacteristicClassManager = () => {
                                   resetDependencyRuleForm(classItem.id);
                                   setShowRuleFormForClass(null);
                                 }}
-                                className="px-4 py-2 bg-slate-300 hover:bg-slate-400 text-slate-800 rounded-lg text-sm font-semibold"
+                                className="px-4 py-2 bg-slate-300 hover:bg-slate-400 text-ink rounded-lg text-sm font-semibold"
                               >
                                 Cancel
                               </button>

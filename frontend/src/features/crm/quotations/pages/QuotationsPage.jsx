@@ -738,7 +738,7 @@ function CreateModal({ form, setForm, customFields, setCustomFields, leads, camp
             />
           </Field>
 
-          <CustomFieldsEditor entityType="quotation" values={customFields} onChange={setCustomFields} />
+          <CustomFieldsEditor entityType="quotation" values={customFields} onChange={setCustomFields} applyDefaults />
 
           <Summary subtotal={subtotal} taxAmount={taxAmount} total={total}
             tax={form.tax} discount={form.discount}

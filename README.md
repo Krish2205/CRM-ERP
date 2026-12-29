@@ -97,6 +97,14 @@ Assembly rows show their direct item count. Review notices identify quantities o
 3. Select a material to review its details.
 4. Open **Inventory** to review stock quantities and identify items needing attention.
 
+## Dynamic Configuration Center
+
+Open **Dynamic Config** from the sidebar. The overview links to workspace preferences, CRM lists and workflows, procurement terminology, product characteristics and classes, custom fields, and configuration packages.
+
+Use the overview search to find a field, class, characteristic or pipeline by name or key. Product editors show where characteristics and classes are used. In **Custom fields**, set a field type, label, required status, order, placeholder and optional default, then review the form preview. **Choice lists** lets you maintain reusable options and copy them into choice fields.
+
+Under **Templates & history**, preview starter fields, export a JSON package, or preview an imported package or saved version. Packages cover workspace preferences, custom fields and choice lists. Product definitions and CRM workflows remain managed in their own editors. Restoring merges matching definitions and preserves other fields.
+
 ## Procurement walkthrough
 
 1. Open **Procurement → Suppliers** and create a supplier.

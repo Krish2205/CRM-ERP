@@ -7,6 +7,7 @@ import {
 import { useState } from 'react';
 import { preloadRoute } from '@/app/router/routePreloaders.js';
 import { useAuth } from '@/features/auth/state/AuthProvider.jsx';
+import { getWorkspaceLabel } from '@/shared/lib/workspacePreferences.js';
 
 const SIDEBAR_NAV_ITEMS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, permission: "dashboard:read" },
@@ -21,7 +22,7 @@ const SIDEBAR_NAV_ITEMS = [
   { separator: true, label: "Manufacturing ERP" },
   { to: "/materials", label: "Materials", icon: Package, permission: "materials:read" },
   { to: "/inventory", label: "Inventory", icon: Package, permission: "materials:read" },
-  { to: "/procurement", label: "Procurement", icon: ShoppingCart, permission: "materials:read" },
+  { to: "/procurement", label: "Procurement", termKey: "procurement", icon: ShoppingCart, permission: "materials:read" },
   { to: "/bom", label: "Bill of Materials", icon: Layers, permission: "bom:read" },
 
   // Admin Section
@@ -90,8 +91,8 @@ export function SidebarNavContent({ collapsed = false, onNavigate }) {
                     : 'text-nav-muted hover:bg-sunken hover:text-ink'
                 }`
               }
-              title={collapsed ? item.label : undefined}
-              aria-label={collapsed ? item.label : undefined}
+              title={collapsed ? getWorkspaceLabel(item.termKey, item.label) : undefined}
+              aria-label={collapsed ? getWorkspaceLabel(item.termKey, item.label) : undefined}
             >
               {() => (
                 <>
@@ -101,7 +102,7 @@ export function SidebarNavContent({ collapsed = false, onNavigate }) {
                   />
                   {!collapsed && (
                     <span className="truncate transition-opacity duration-150 opacity-100">
-                      {item.label}
+                      {getWorkspaceLabel(item.termKey, item.label)}
                     </span>
                   )}
                 </>

@@ -6,6 +6,9 @@ import { confirmAction } from '@/shared/lib/errors.js';
 
 const CharacteristicsManager = () => {
   const [characteristics, setCharacteristics] = useState([]);
+  const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [usage, setUsage] = useState({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -46,6 +49,12 @@ const CharacteristicsManager = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    api.get('/configuration-packages/catalog').then(({ data }) => {
+      setUsage(Object.fromEntries(data.filter((e) => e.section === 'characteristics').map((e) => [e.id, e.usage])));
+    }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     fetchCharacteristics();
@@ -191,15 +200,14 @@ const CharacteristicsManager = () => {
 
   return (
     <div
-      className="h-full flex-1 min-h-0 overflow-y-auto custom-scrollbar ui-page-width py-6"
-      style={{ scrollbarWidth: 'thin', scrollbarColor: '#cbd5e1 transparent' }}
+      className="min-w-0"
     >
       <div className="max-w-5xl mx-auto pb-12">
         {/* Header */}
         <div className="flex justify-between items-center mb-8">
           <div>
-            <h1 className="text-4xl font-bold text-slate-900">Global Characteristics</h1>
-            <p className="text-slate-600 mt-2">Define characteristics like Color, Size, Material that will be used in product configurations</p>
+            <h1 className="text-4xl font-bold text-ink">Global Characteristics</h1>
+            <p className="text-ink-secondary mt-2">Define characteristics like Color, Size, Material that will be used in product configurations</p>
           </div>
           <button
             onClick={() => {
@@ -235,12 +243,12 @@ const CharacteristicsManager = () => {
         {showForm && (
           <div className="ui-panel ui-panel-padding mb-8 border-l-4 border-purple-600">
             <div className="flex justify-between items-center mb-6">
-              <h2 className="text-2xl font-bold text-slate-900">
+              <h2 className="text-2xl font-bold text-ink">
                 {editingId ? 'Edit Characteristic' : 'Create New Characteristic'}
               </h2>
               <button
                 onClick={handleCancelForm}
-                className="text-slate-400 hover:text-slate-600"
+                className="text-ink-muted hover:text-ink-secondary"
               >
                 <X size={24} />
               </button>
@@ -250,7 +258,7 @@ const CharacteristicsManager = () => {
               {/* Basic Info */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  <label className="block text-sm font-semibold text-ink-secondary mb-2">
                     Name *
                   </label>
                   <input
@@ -259,13 +267,13 @@ const CharacteristicsManager = () => {
                     value={formData.name}
                     onChange={handleInputChange}
                     placeholder="e.g., Color"
-                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition"
+                    className="w-full px-4 py-2 border border-control rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  <label className="block text-sm font-semibold text-ink-secondary mb-2">
                     Code *
                   </label>
                   <input
@@ -274,7 +282,7 @@ const CharacteristicsManager = () => {
                     value={formData.code}
                     onChange={handleInputChange}
                     placeholder="e.g., COLOR"
-                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition"
+                    className="w-full px-4 py-2 border border-control rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition"
                     required
                   />
                 </div>
@@ -283,14 +291,14 @@ const CharacteristicsManager = () => {
               {/* Data Type & Unit */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  <label className="block text-sm font-semibold text-ink-secondary mb-2">
                     Data Type
                   </label>
                   <select
                     name="data_type"
                     value={formData.data_type}
                     onChange={handleInputChange}
-                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition"
+                    className="w-full px-4 py-2 border border-control rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition"
                   >
                     {data_types.map(type => (
                       <option key={type.value} value={type.value}>
@@ -301,7 +309,7 @@ const CharacteristicsManager = () => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  <label className="block text-sm font-semibold text-ink-secondary mb-2">
                     Unit (for numeric types)
                   </label>
                   <input
@@ -310,14 +318,14 @@ const CharacteristicsManager = () => {
                     value={formData.unit}
                     onChange={handleInputChange}
                     placeholder="e.g., mm, kg, inches"
-                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition"
+                    className="w-full px-4 py-2 border border-control rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition"
                   />
                 </div>
               </div>
 
               {/* Description */}
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">
+                <label className="block text-sm font-semibold text-ink-secondary mb-2">
                   Description
                 </label>
                 <textarea
@@ -326,7 +334,7 @@ const CharacteristicsManager = () => {
                   onChange={handleInputChange}
                   placeholder="Optional description"
                   rows="2"
-                  className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition"
+                  className="w-full px-4 py-2 border border-control rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition"
                 />
               </div>
 
@@ -338,9 +346,9 @@ const CharacteristicsManager = () => {
                     name="is_required"
                     checked={formData.is_required}
                     onChange={handleInputChange}
-                    className="w-4 h-4 rounded border-slate-300 text-purple-600 focus:ring-purple-500"
+                    className="w-4 h-4 rounded border-control text-purple-600 focus:ring-purple-500"
                   />
-                  <span className="text-sm font-medium text-slate-700">Required</span>
+                  <span className="text-sm font-medium text-ink-secondary">Required</span>
                 </label>
 
                 <label className="flex items-center gap-2 cursor-pointer">
@@ -349,14 +357,14 @@ const CharacteristicsManager = () => {
                     name="is_active"
                     checked={formData.is_active}
                     onChange={handleInputChange}
-                    className="w-4 h-4 rounded border-slate-300 text-purple-600 focus:ring-purple-500"
+                    className="w-4 h-4 rounded border-control text-purple-600 focus:ring-purple-500"
                   />
-                  <span className="text-sm font-medium text-slate-700">Active</span>
+                  <span className="text-sm font-medium text-ink-secondary">Active</span>
                 </label>
               </div>
 
               {/* Form Actions */}
-              <div className="flex gap-3 pt-6 border-t border-slate-200">
+              <div className="flex gap-3 pt-6 border-t border-line">
                 <button
                   type="submit"
                   className="ui-button ui-button-primary"
@@ -366,7 +374,7 @@ const CharacteristicsManager = () => {
                 <button
                   type="button"
                   onClick={handleCancelForm}
-                  className="px-6 py-2 bg-slate-300 hover:bg-slate-400 text-slate-800 rounded-lg transition-colors font-semibold"
+                  className="px-6 py-2 bg-slate-300 hover:bg-slate-400 text-ink rounded-lg transition-colors font-semibold"
                 >
                   Cancel
                 </button>
@@ -380,27 +388,35 @@ const CharacteristicsManager = () => {
           <div className="flex justify-center items-center py-20">
             <div className="text-center">
               <div className="animate-spin w-12 h-12 border-4 border-purple-500 border-t-transparent rounded-full mx-auto mb-4"></div>
-              <p className="text-slate-600">Loading characteristics...</p>
+              <p className="text-ink-secondary">Loading characteristics...</p>
             </div>
           </div>
         )}
 
+        <div className="mb-4 flex flex-wrap gap-2">
+          <input aria-label="Search characteristics" className="ui-input flex-1" placeholder="Search name or code"
+            value={query} onChange={(e) => setQuery(e.target.value)} />
+          <select aria-label="Characteristic status" className="ui-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            <option value="all">All statuses</option><option value="active">Active</option><option value="archived">Archived</option>
+          </select>
+        </div>
         {/* Characteristics List */}
         {!loading && (
           <div className="space-y-4">
             {characteristics.length === 0 ? (
-              <div className="bg-white rounded-card p-12 text-center shadow-raised border border-slate-200">
-                <div className="text-slate-400 mb-3 flex justify-center">
+              <div className="bg-surface rounded-card p-12 text-center shadow-raised border border-line">
+                <div className="text-ink-muted mb-3 flex justify-center">
                   <ChevronDown size={32} />
                 </div>
-                <p className="text-slate-600 font-medium">No characteristics defined yet</p>
-                <p className="text-slate-500 text-sm mt-1">Click "New Characteristic" to create your first one</p>
+                <p className="text-ink-secondary font-medium">No characteristics defined yet</p>
+                <p className="text-ink-muted text-sm mt-1">Click "New Characteristic" to create your first one</p>
               </div>
             ) : (
-              characteristics.map(char => (
+              characteristics.filter((c) => (c.name + ' ' + c.code).toLowerCase().includes(query.toLowerCase()) &&
+                (statusFilter === 'all' || c.is_active === (statusFilter === 'active'))).map(char => (
                 <div
                   key={char.id}
-                  className="bg-white rounded-card shadow-raised border border-slate-200 hover:shadow-lg transition-shadow overflow-hidden"
+                  className="bg-surface rounded-card shadow-raised border border-line hover:shadow-lg transition-shadow overflow-hidden"
                 >
                   {/* Header */}
                   <div className="flex items-start gap-3 p-4">
@@ -412,25 +428,26 @@ const CharacteristicsManager = () => {
                   >
                     <div className="flex-1 text-left">
                       <div className="flex items-center gap-3 mb-2">
-                        <h3 className="text-xl font-bold text-slate-900">{char.name}</h3>
+                        <h3 className="text-xl font-bold text-ink">{char.name}</h3>
                         <span className="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-xs font-bold uppercase tracking-wide">
                           {char.code}
                         </span>
-                        <span className="px-2 py-1 bg-slate-200 text-slate-700 rounded text-xs font-medium">
+                        <span className="px-2 py-1 bg-slate-200 text-ink-secondary rounded text-xs font-medium">
                           {data_types.find(t => t.value === char.data_type)?.label}
                         </span>
                         {!char.is_active && (
-                          <span className="px-3 py-1 bg-slate-100 text-slate-700 rounded-full text-xs font-semibold">
+                          <span className="px-3 py-1 bg-slate-100 text-ink-secondary rounded-full text-xs font-semibold">
                             Inactive
                           </span>
                         )}
                       </div>
                       {char.description && (
-                        <p className="text-slate-600 text-sm">{char.description}</p>
+                        <p className="text-ink-secondary text-sm">{char.description}</p>
                       )}
-                      <p className="text-slate-500 text-xs mt-2">
+                      <p className="text-ink-muted text-xs mt-2">
                         {char.values?.length || 0} value{char.values?.length !== 1 ? 's' : ''}
                         {char.unit && ` • Unit: ${char.unit}`}
+                        {usage[char.id] && ` · Used in ${usage[char.id]}`}
                       </p>
                     </div>
 
@@ -461,24 +478,23 @@ const CharacteristicsManager = () => {
 
                   {/* Expanded Content */}
                   {expandedId === char.id && (
-                    <div className="border-t border-slate-200 bg-slate-50 p-6">
+                    <div className="border-t border-line bg-sunken p-6">
                       {/* Values Section */}
                       <div className="mb-6">
-                        <h4 className="font-bold text-slate-900 mb-4">Possible Values</h4>
+                        <h4 className="font-bold text-ink mb-4">Possible Values</h4>
                         {char.values && char.values.length > 0 ? (
                           <div
                             className="space-y-2 mb-4 max-h-60 overflow-y-auto custom-scrollbar pr-1"
-                            style={{ scrollbarWidth: 'thin', scrollbarColor: '#cbd5e1 transparent' }}
-                          >
+                                                >
                             {char.values.map(value => (
                               <div
                                 key={value.id}
-                                className="flex justify-between items-center p-3 bg-white rounded-card border border-slate-200"
+                                className="flex justify-between items-center p-3 bg-surface rounded-card border border-line"
                               >
                                 <div className="flex-1">
-                                  <div className="font-semibold text-slate-900">{value.value}</div>
+                                  <div className="font-semibold text-ink">{value.value}</div>
                                   {value.description && (
-                                    <div className="text-xs text-slate-600 mt-1">{value.description}</div>
+                                    <div className="text-xs text-ink-secondary mt-1">{value.description}</div>
                                   )}
                                 </div>
                                 <button
@@ -492,8 +508,8 @@ const CharacteristicsManager = () => {
                             ))}
                           </div>
                         ) : (
-                          <div className="ui-panel ui-panel-padding border-dashed border-slate-300 text-center mb-4">
-                            <p className="text-slate-500 text-sm">No values defined yet</p>
+                          <div className="ui-panel ui-panel-padding border-dashed border-control text-center mb-4">
+                            <p className="text-ink-muted text-sm">No values defined yet</p>
                           </div>
                         )}
 
@@ -506,7 +522,7 @@ const CharacteristicsManager = () => {
                               value={valueData.value}
                               onChange={handleValueChange}
                               placeholder="Enter value (e.g., Red, Blue, Large)"
-                              className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              className="w-full px-4 py-2 border border-control rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                               autoFocus
                             />
                             <input
@@ -515,7 +531,7 @@ const CharacteristicsManager = () => {
                               value={valueData.description}
                               onChange={handleValueChange}
                               placeholder="Optional description"
-                              className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              className="w-full px-4 py-2 border border-control rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                             />
                             <div className="flex gap-2">
                               <button
@@ -534,7 +550,7 @@ const CharacteristicsManager = () => {
                                     is_active: true
                                   });
                                 }}
-                                className="flex-1 px-4 py-2 bg-slate-300 hover:bg-slate-400 text-slate-800 rounded-lg transition-colors font-semibold"
+                                className="flex-1 px-4 py-2 bg-slate-300 hover:bg-slate-400 text-ink rounded-lg transition-colors font-semibold"
                               >
                                 Cancel
                               </button>

@@ -18,6 +18,8 @@ class CustomFieldDefinition(Base):
     data_type = Column(String(20), nullable=False)
     is_required = Column(Boolean, nullable=False, default=False)
     options = Column(JSON, nullable=False, default=list)
+    default_value = Column(JSON, nullable=True)
+    placeholder = Column(String(200), nullable=True)
     is_active = Column(Boolean, nullable=False, default=True)
     sort_order = Column(Integer, nullable=False, default=0)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)

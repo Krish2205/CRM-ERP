@@ -668,7 +668,7 @@ function AddLeadModal({
               <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Description / Notes</label>
               <textarea rows={3} value={newLead.description || ""} onChange={(e) => setNewLead({ ...newLead, description: e.target.value })} className="w-full border border-slate-200 rounded-lg px-5 py-4 text-sm transition-all outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-slate-50/30" />
             </div>
-            <CustomFieldsEditor entityType="lead" values={customFields} onChange={setCustomFields} />
+            <CustomFieldsEditor entityType="lead" values={customFields} onChange={setCustomFields} applyDefaults />
           </div></FormSection>
 <FormActions onCancel={() => setShowAddModal(false)} cancelLabel="Cancel" disabled={!pipelines.length} submitLabel={pipelines.length ? "Create Lead" : "Loading pipeline…"} />
 </ManagedForm>

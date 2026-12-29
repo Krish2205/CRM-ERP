@@ -1,113 +1,74 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Building2, ClipboardList, FileSliders, History, Layers, LayoutDashboard, Settings, SlidersHorizontal } from 'lucide-react';
 import { PageHeader } from '@/shared/ui/layout/PageShell.jsx';
-import { motion as Motion } from 'framer-motion';
-import { spring } from '@/shared/motion/motion.js';
-import CharacteristicsManager from '@/features/admin/configuration/pages/CharacteristicsManagerPage.jsx';
-import CharacteristicClassManager from '@/features/admin/configuration/pages/CharacteristicClassManagerPage.jsx';
-import CompanyProfilesManagerPage from '@/features/admin/configuration/pages/CompanyProfilesManagerPage.jsx';
-import { Settings, Layers, Building2, SlidersHorizontal, ListFilter } from 'lucide-react';
-import WorkspaceSettingsPage from '@/features/admin/configuration/pages/WorkspaceSettingsPage.jsx';
-import CustomFieldsManagerPage from '@/features/admin/configuration/pages/CustomFieldsManagerPage.jsx';
+import CharacteristicsManager from './CharacteristicsManagerPage.jsx';
+import CharacteristicClassManager from './CharacteristicClassManagerPage.jsx';
+import CompanyProfilesManagerPage from './CompanyProfilesManagerPage.jsx';
+import WorkspaceSettingsPage from './WorkspaceSettingsPage.jsx';
+import CustomFieldsManagerPage from './CustomFieldsManagerPage.jsx';
+import CRMPicklistsManagerPage from './CRMPicklistsManagerPage.jsx';
+import ConfigurationOverview from './ConfigurationOverview.jsx';
+import ConfigurationPackages from './ConfigurationPackages.jsx';
+import ConfigurationLists from './ConfigurationLists.jsx';
+import ProcurementPreferences from './ProcurementPreferences.jsx';
 
-const CONFIG_TABS = [
-  { id: 'characteristics', label: 'Characteristics', icon: Settings },
-  { id: 'classes', label: 'Classes', icon: Layers },
-  { id: 'companies', label: 'Company Profile', icon: Building2 },
-  { id: 'workspace', label: 'Workspace', icon: SlidersHorizontal },
-  { id: 'custom-fields', label: 'Custom Fields', icon: ListFilter },
+const sections = [
+  { id: 'overview', label: 'Overview', group: 'Center', icon: LayoutDashboard, component: ConfigurationOverview },
+  { id: 'workspace', label: 'Workspace preferences', group: 'Workspace', icon: SlidersHorizontal, component: WorkspaceSettingsPage },
+  { id: 'companies', label: 'Company profile', group: 'Workspace', icon: Building2, component: CompanyProfilesManagerPage },
+  { id: 'crm', label: 'Lists & workflows', group: 'CRM', icon: ClipboardList, component: CRMPicklistsManagerPage },
+  { id: 'procurement', label: 'Procurement', group: 'Procurement', icon: ClipboardList, component: ProcurementPreferences },
+  { id: 'characteristics', label: 'Characteristics', group: 'Products', icon: Settings, component: CharacteristicsManager },
+  { id: 'classes', label: 'Classes & rules', group: 'Products', icon: Layers, component: CharacteristicClassManager },
+  { id: 'custom-fields', label: 'Custom fields', group: 'Tools', icon: FileSliders, component: CustomFieldsManagerPage },
+  { id: 'lists', label: 'Choice lists', group: 'Tools', icon: ClipboardList, component: ConfigurationLists },
+  { id: 'packages', label: 'Templates & history', group: 'Tools', icon: History, component: ConfigurationPackages },
 ];
 
 export default function ConfigurationMaster() {
-  const [activeTab, setActiveTab] = useState('characteristics');
-
-  const handleTabKeyDown = (e) => {
-    const idx = CONFIG_TABS.findIndex((t) => t.id === activeTab);
-    if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      setActiveTab(CONFIG_TABS[(idx + 1) % CONFIG_TABS.length].id);
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      setActiveTab(CONFIG_TABS[(idx - 1 + CONFIG_TABS.length) % CONFIG_TABS.length].id);
-    }
+  const [params, setParams] = useSearchParams();
+  const [search, setSearch] = useState('');
+  const current = sections.find((s) => s.id === params.get('section')) || sections[0];
+  const Content = current.component;
+  const navigate = (id, entity) => {
+    const next = new URLSearchParams(params);
+    next.set('section', id);
+    if (entity) next.set('entity', entity); else next.delete('entity');
+    setParams(next);
   };
-
-  return (
-    <div className="h-full flex flex-col min-h-0 bg-canvas overflow-hidden">
-      <div className="bg-surface border-b border-line sticky top-0 z-(--z-sticky) shrink-0">
-        <div className="ui-page-width pt-4">
-          <PageHeader
-            variant="plain"
-            title="Dynamic Configuration Center"
-            subtitle="Configure workspace defaults, custom fields, and product characteristics"
-          />
-
-          <div
-            role="tablist"
-            aria-label="Configuration sections"
-            onKeyDown={handleTabKeyDown}
-            className="mt-4 flex gap-1 overflow-x-auto"
-          >
-            {CONFIG_TABS.map((tab) => {
-              const Icon = tab.icon;
-              const selected = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`relative flex h-10 items-center gap-2 whitespace-nowrap px-3 text-body font-medium transition-colors cursor-pointer ${
-                    selected ? 'text-ink' : 'text-ink-muted hover:text-ink'
-                  }`}
-                >
-                  <Icon size={16} />
-                  {tab.label}
-                  {selected && (
-                    <Motion.span
-                      layoutId="config-tab-indicator"
-                      transition={spring.snappy}
-                      className="absolute inset-x-0 bottom-0 h-0.5 bg-accent"
-                      aria-hidden="true"
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      <div
-        role="tabpanel"
-        aria-label={CONFIG_TABS.find((t) => t.id === activeTab)?.label}
-        className="flex-1 min-h-0 flex flex-col overflow-hidden"
-      >
-        {activeTab === 'characteristics' ? (
-          <div className="flex-1 min-h-0 flex flex-col">
-            <CharacteristicsManager />
-          </div>
-        ) : activeTab === 'classes' ? (
-          <div className="flex-1 min-h-0 flex flex-col">
-            <CharacteristicClassManager />
-          </div>
-        ) : activeTab === 'companies' ? (
-          <div
-            className="flex-1 min-h-0 overflow-y-auto custom-scrollbar ui-page-width py-6"
-            style={{ scrollbarWidth: 'thin', scrollbarColor: '#e2e2e0 transparent' }}
-          >
-            <CompanyProfilesManagerPage />
-          </div>
-        ) : activeTab === 'workspace' ? (
-          <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar ui-page-width py-6">
-            <WorkspaceSettingsPage />
-          </div>
-        ) : (
-          <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar ui-page-width py-6">
-            <CustomFieldsManagerPage />
-          </div>
-        )}
+  return <div className="h-full flex flex-col min-h-0 bg-canvas overflow-hidden">
+    <div className="bg-surface border-b border-line shrink-0">
+      <div className="ui-page-width py-4">
+        <PageHeader variant="plain" title="Dynamic Configuration Center" subtitle="Manage workspace preferences, forms, product rules and workflows." />
       </div>
     </div>
-  );
+    <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+      <aside className="hidden lg:block w-56 shrink-0 overflow-y-auto border-r border-line bg-surface p-3">
+        {['Center', 'Workspace', 'CRM', 'Procurement', 'Products', 'Tools'].map((group) => <div key={group} className="mb-4">
+          <p className="px-3 py-1 text-micro font-semibold uppercase tracking-wide text-ink-muted">{group}</p>
+          {sections.filter((s) => s.group === group).map((section) => {
+            const { id, label } = section;
+            const Icon = section.icon;
+            return <button key={id} type="button"
+            aria-current={current.id === id ? 'page' : undefined} onClick={() => navigate(id)}
+            className={'flex w-full items-center gap-2 rounded-control px-3 py-2 text-left text-body font-medium ' +
+              (current.id === id ? 'bg-accent-soft text-accent-strong' : 'text-ink-secondary hover:bg-sunken')}>
+            <Icon size={17} /> {label}
+          </button>;
+          })}
+        </div>)}
+      </aside>
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <div className="ui-page-width ui-page-spacing">
+          <label className="block lg:hidden text-label text-ink-secondary">Configuration section
+            <select className="ui-select mt-1 w-full" value={current.id} onChange={(e) => navigate(e.target.value)}>
+              {sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+            </select>
+          </label>
+          <Content key={current.id + (params.get('entity') || '')} navigate={navigate} search={search} setSearch={setSearch} initialEntity={params.get('entity')} />
+        </div>
+      </div>
+    </div>
+  </div>;
 }

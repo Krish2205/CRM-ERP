@@ -2,10 +2,12 @@ import re
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.models.custom_field import CustomFieldDefinition, CustomFieldValue
+from app.services.configuration_service import record_version
 from app.schemas.custom_field import (
     CustomFieldDefinitionCreate,
     CustomFieldDefinitionResponse,
@@ -48,9 +50,12 @@ def create_custom_field_definition(
     payload: CustomFieldDefinitionCreate,
     db: Session = Depends(get_db),
 ):
+    record_version(db, "Before custom field creation")
     definition = CustomFieldDefinition(**payload.model_dump())
     db.add(definition)
     try:
+        db.flush()
+        record_version(db, "Custom field created")
         db.commit()
     except IntegrityError as error:
         db.rollback()
@@ -88,8 +93,17 @@ def update_custom_field_definition(
                     status_code=409,
                     detail="Existing records use choices that would be removed",
                 )
+    merged = {key: getattr(definition, key) for key in CustomFieldDefinitionCreate.model_fields}
+    merged.update({key: value for key, value in changes.items() if key in merged})
+    try:
+        CustomFieldDefinitionCreate.model_validate(merged)
+    except ValidationError as error:
+        raise HTTPException(422, detail="Invalid field settings or default value") from error
+    record_version(db, "Before custom field update")
     for field, value in changes.items():
         setattr(definition, field, value)
+    db.flush()
+    record_version(db, "Custom field updated")
     db.commit()
     db.refresh(definition)
     return definition

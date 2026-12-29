@@ -5,6 +5,7 @@ import { PageHeader, PageRoot, TableShell } from '@/shared/ui/layout/PageShell.j
 import { Badge, Button, Input, Select, Tabs } from '@/shared/ui/primitives/Controls.jsx';
 import Drawer from '@/shared/ui/overlay/Drawer.jsx';
 import EmptyState from '@/shared/ui/feedback/EmptyState.jsx';
+import { getWorkspaceLabel } from '@/shared/lib/workspacePreferences.js';
 
 const tabs = [
   { value: 'suppliers', label: 'Suppliers' },
@@ -12,6 +13,7 @@ const tabs = [
   { value: 'orders', label: 'Purchase orders' },
   { value: 'receipts', label: 'Goods receipts' },
 ];
+const termKeys = { suppliers: 'suppliers', requisitions: 'purchaseRequisitions', orders: 'purchaseOrders', receipts: 'goodsReceipts' };
 const titles = { suppliers: 'Supplier', requisitions: 'Requisition', orders: 'Purchase order' };
 const blankLine = () => ({ material_id: '', quantity: '', unit_cost: '' });
 const statusLabel = (s) => s?.toLowerCase().replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase());
@@ -111,10 +113,10 @@ export default function ProcurementPage() {
   </Field>;
 
   return <PageRoot>
-    <PageHeader section="Operations" title="Procurement" subtitle="Manage suppliers, purchasing requests and incoming stock."
+    <PageHeader section="Operations" title={getWorkspaceLabel('procurement', 'Procurement')} subtitle="Manage suppliers, purchasing requests and incoming stock."
       actions={<><Button variant="secondary" onClick={load} disabled={loading}><RefreshCw size={16} /> Refresh</Button>
         {titles[tab] && <Button onClick={() => open(tab)}><Plus size={16} /> New {titles[tab]}</Button>}</>} />
-    <Tabs label="Procurement sections" items={tabs} value={tab} onChange={setTab} />
+    <Tabs label="Procurement sections" items={tabs.map((item) => ({ ...item, label: getWorkspaceLabel(termKeys[item.value], item.label) }))} value={tab} onChange={setTab} />
     {error && <div role="alert" className="ui-panel ui-panel-padding text-ink">{error} <Button variant="secondary" onClick={load}>Retry</Button></div>}
     <TableShell>
       {loading ? <p className="p-5 text-ink-muted">Loading procurement records…</p> :

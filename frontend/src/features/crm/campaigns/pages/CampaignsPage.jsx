@@ -694,7 +694,7 @@ function CampaignModal({
                 />
               </div>
 
-              <CustomFieldsEditor entityType="campaign" values={customFields} onChange={setCustomFields} />
+              <CustomFieldsEditor entityType="campaign" values={customFields} onChange={setCustomFields} applyDefaults />
 
               <div className="flex gap-3 pt-5 border-t border-slate-100 items-center justify-end">
                 <button
