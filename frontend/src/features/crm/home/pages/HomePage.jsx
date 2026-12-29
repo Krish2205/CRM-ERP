@@ -18,7 +18,7 @@ export default function Home() {
         <button
           type="button"
           onClick={() => navigate("/")}
-          className="mt-6 inline-flex h-9 pointer-coarse:h-11 items-center justify-center gap-2 rounded-full bg-ink px-4 text-body font-medium text-white hover:bg-slate-700 active:scale-[0.98] cursor-pointer"
+          className="mt-6 inline-flex h-9 pointer-coarse:h-11 items-center justify-center gap-2 rounded-full bg-ink px-4 text-body font-medium text-surface hover:brightness-110 active:scale-[0.98] cursor-pointer"
         >
           Open Dashboard
           <ArrowRight size={15} />

@@ -3,6 +3,26 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (() => {
+        let preference = 'system';
+        try {
+          const saved = localStorage.getItem('ui:theme:last');
+          if (['system', 'light', 'dark'].includes(saved)) preference = saved;
+        } catch {}
+        const system = window.matchMedia('(prefers-color-scheme: dark)');
+        const apply = (value) => {
+          const dark = value === 'dark' || (value === 'system' && system.matches);
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        };
+        apply(preference);
+        system.addEventListener('change', () => {
+          let current = 'system';
+          try { current = localStorage.getItem('ui:theme:last') || 'system'; } catch { return; }
+          if (current === 'system') apply(current);
+        });
+      })();
+    </script>
     <title>Enterprise CRM</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

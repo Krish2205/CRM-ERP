@@ -179,7 +179,7 @@ export default function Sidebar({ density, onDensityChange }) {
       <div className="flex h-16 shrink-0 items-center justify-between border-b border-line px-4">
         {!collapsed && (
           <div className="flex min-w-0 items-center gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-control bg-highlight text-white"><Boxes size={20} /></span>
+            <span className="grid size-9 shrink-0 place-items-center rounded-control bg-nav-active text-on-nav-active"><Boxes size={20} /></span>
             <div>
               <h1 className="truncate text-section font-bold text-ink">BOPP ERP</h1>
               <p className="truncate text-micro text-nav-muted">Manufacturing CRM</p>

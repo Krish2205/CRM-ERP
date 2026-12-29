@@ -62,7 +62,7 @@ export default function SavedViewsControl({ moduleKey, currentView, onApply }) {
         <div className="absolute right-0 top-full z-(--z-sticky) mt-1 flex min-w-56 flex-col gap-2 rounded-card border border-line bg-surface p-3 shadow-float">
           <label htmlFor={`saved-view-name-${moduleKey}`} className="text-label font-medium text-ink-secondary">View name</label>
           <input id={`saved-view-name-${moduleKey}`} value={name} onChange={(event) => setName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') save(); }} placeholder="Name this view" className="h-9 rounded-control border border-control bg-surface px-3 text-label text-ink" />
-          <button type="button" onClick={save} disabled={!name.trim()} className="h-9 rounded-control bg-ink px-3 text-label font-semibold text-white disabled:opacity-50">Save</button>
+          <button type="button" onClick={save} disabled={!name.trim()} className="h-9 rounded-control bg-ink px-3 text-label font-semibold text-surface disabled:opacity-50">Save</button>
         </div>
       </details>
     </div>

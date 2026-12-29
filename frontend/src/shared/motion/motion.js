@@ -1,8 +1,8 @@
 export const ease = { out: [0.22, 1, 0.36, 1], in: [0.55, 0, 1, 0.45], inOut: [0.65, 0, 0.35, 1] };
-export const duration = { instant: 0.1, fast: 0.15, base: 0.2, slow: 0.28, chart: 0.6 };
+export const duration = { instant: 0.12, fast: 0.15, base: 0.18, slow: 0.2, chart: 0.2 };
 export const spring = {
-  snappy: { type: 'spring', stiffness: 500, damping: 40, mass: 0.8 },
-  panel: { type: 'spring', stiffness: 380, damping: 38, mass: 1 },
+  snappy: { type: 'tween', duration: duration.fast, ease: ease.out },
+  panel: { type: 'tween', duration: duration.slow, ease: ease.out },
 };
 const exit = { duration: duration.fast, ease: ease.in };
 const enter = { duration: duration.base, ease: ease.out };

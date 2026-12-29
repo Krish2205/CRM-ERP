@@ -133,7 +133,7 @@ export default function CsvImportModal({ isOpen, onClose, entityType, title, fie
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={downloadTemplate} className="inline-flex h-10 items-center gap-2 rounded-control border border-line bg-surface px-3 text-label font-semibold text-ink-secondary"><Download size={14} /> Download template</button>
-            <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-control bg-accent-strong px-4 text-label font-semibold text-white">
+            <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-control bg-nav-active px-4 text-label font-semibold text-on-nav-active">
               <FileUp size={15} /> Choose CSV
               <input type="file" accept=".csv,text/csv" onChange={(event) => loadFile(event.target.files?.[0])} className="sr-only" />
             </label>
@@ -167,7 +167,7 @@ export default function CsvImportModal({ isOpen, onClose, entityType, title, fie
             <div className="flex justify-end">
               <div className="text-right">
                 {missingRequiredFields.length > 0 && <p className="mb-1 text-label text-danger">Map required fields: {missingRequiredFields.map((field) => field.label).join(', ')}</p>}
-                <button type="button" onClick={runImport} disabled={busy || !mappedRows.length || missingRequiredFields.length > 0} className="h-10 rounded-control bg-accent-strong px-5 text-label font-semibold text-white disabled:opacity-50">{busy ? 'Import running…' : `Start import · ${mappedRows.length} rows`}</button>
+                <button type="button" onClick={runImport} disabled={busy || !mappedRows.length || missingRequiredFields.length > 0} className="h-10 rounded-control bg-nav-active px-5 text-label font-semibold text-on-nav-active disabled:opacity-50">{busy ? 'Import running…' : `Start import · ${mappedRows.length} rows`}</button>
               </div>
             </div>
           </>
@@ -185,7 +185,7 @@ export default function CsvImportModal({ isOpen, onClose, entityType, title, fie
             <p className="text-label text-ink-secondary">{job.success_rows} imported · {job.failed_rows} failed · {job.total_rows} total</p>
             {!!job.failed_rows && <div className="flex flex-wrap gap-2">
               <button type="button" onClick={downloadErrors} className="inline-flex h-9 items-center gap-2 rounded-control border border-line px-3 text-label font-semibold text-ink-secondary"><Download size={14} /> Download row results</button>
-              <button type="button" onClick={retryFailedRows} className="inline-flex h-9 items-center gap-2 rounded-control bg-accent-strong px-3 text-label font-semibold text-white">Retry failed rows</button>
+              <button type="button" onClick={retryFailedRows} className="inline-flex h-9 items-center gap-2 rounded-control bg-nav-active px-3 text-label font-semibold text-on-nav-active">Retry failed rows</button>
             </div>}
           </div>
         )}

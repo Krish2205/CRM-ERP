@@ -249,7 +249,7 @@ export default function BOMDetailsPage() {
                 <p className="text-[10px] font-black text-emerald-600 uppercase tracking-[0.2em]">Level 3: Component Engineering</p>
                 <div className="flex items-center gap-3 mt-2">
                    <h2 className="text-lg font-black text-slate-900 uppercase">Variant-Iso Matrix</h2>
-                   <span className="px-2 py-0.5 bg-highlight text-white rounded text-[9px] font-black uppercase tracking-widest">{selectedVariantId}</span>
+                   <span className="px-2 py-0.5 bg-nav-active text-on-nav-active rounded text-[9px] font-black uppercase tracking-widest">{selectedVariantId}</span>
                 </div>
               </div>
               <button
@@ -287,7 +287,7 @@ export default function BOMDetailsPage() {
                     onClick={() => setActiveTab(tab.id)}
                     className={`h-10 px-6 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all flex items-center gap-2 border ${
                       activeTab === tab.id
-                        ? 'bg-highlight text-white border-slate-900 shadow-lg shadow-slate-200'
+                        ? 'bg-nav-active text-on-nav-active border-slate-900 shadow-lg shadow-slate-200'
                         : 'bg-white text-slate-400 border-slate-200 hover:border-slate-400 hover:text-slate-600 shadow-sm'
                     }`}
                   >
@@ -438,7 +438,7 @@ function BOMNode({ node, level }) {
   const hasChildren = node.components && node.components.length > 0;
 
   const levelColors = {
-    0: { bg: 'bg-ink', text: 'text-white', border: 'border-slate-700' },
+    0: { bg: 'bg-ink', text: 'text-surface', border: 'border-slate-700' },
     1: { bg: 'bg-indigo-600', text: 'text-white', border: 'border-indigo-600' },
     2: { bg: 'bg-highlight', text: 'text-white', border: 'border-violet-600' },
     3: { bg: 'bg-brand-soft', text: 'text-accent-strong', border: 'border-line' },

@@ -110,7 +110,7 @@ export default function WorkspaceSettingsPage() {
       </section>
 
       {canUpdate && <div className="flex justify-end">
-        <button type="submit" disabled={loading || saving} className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-body font-medium text-white hover:bg-slate-700 disabled:pointer-events-none disabled:opacity-50">
+        <button type="submit" disabled={loading || saving} className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-body font-medium text-surface hover:brightness-110 disabled:pointer-events-none disabled:opacity-50">
           <Save size={16} /> {saving ? 'Saving…' : 'Save workspace settings'}
         </button>
       </div>}

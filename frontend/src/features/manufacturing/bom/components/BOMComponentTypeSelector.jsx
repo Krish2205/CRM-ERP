@@ -178,7 +178,7 @@ export default function BOMComponentTypeSelector({
                   <p className="text-xs text-slate-500 font-mono truncate">{variant.variant_code}</p>
                 </div>
                 {selectedVariantId === variant.id && (
-                  <div className="w-5 h-5 rounded-full bg-highlight text-white flex items-center justify-center flex-shrink-0">
+                  <div className="w-5 h-5 rounded-full bg-nav-active text-on-nav-active flex items-center justify-center flex-shrink-0">
                     <ChevronRight size={14} />
                   </div>
                 )}
@@ -198,7 +198,7 @@ export default function BOMComponentTypeSelector({
                     <p className="text-xs text-slate-500 font-mono">{variant.variant_code}</p>
                   </div>
                   {selectedVariantId === variant.id && (
-                    <div className="w-6 h-6 rounded-full bg-highlight text-white flex items-center justify-center flex-shrink-0">
+                    <div className="w-6 h-6 rounded-full bg-nav-active text-on-nav-active flex items-center justify-center flex-shrink-0">
                       <ChevronRight size={16} />
                     </div>
                   )}

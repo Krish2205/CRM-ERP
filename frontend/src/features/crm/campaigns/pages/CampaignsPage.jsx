@@ -777,7 +777,7 @@ function CampaignModal({
                       </div>
                       <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
                         <div
-                          className={`h-2 rounded-full transition-all duration-500 bg-indigo-600`}
+                          className={`h-2 rounded-full transition-[width] duration-[var(--duration-normal)] bg-indigo-600`}
                           style={{ width: `${Math.min((formData.actualCost / (formData.budgetedCost || 1)) * 100, 100)}%` }}
                         />
                       </div>

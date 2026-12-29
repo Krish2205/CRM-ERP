@@ -338,7 +338,7 @@ export default function DashboardPage() {
                         </span>
                         <div className="h-2 bg-sunken rounded-full overflow-hidden">
                           <div
-                            className="h-full rounded-full transition-all duration-500"
+                            className="h-full rounded-full transition-[width] duration-[var(--duration-normal)]"
                             style={{
                               width: `${(count / maxFunnelCount) * 100}%`,
                               backgroundColor: PIPELINE_COLORS[label] || "var(--color-stage-new)",
@@ -651,7 +651,7 @@ function BudgetRow({ label, value, pct, color }) {
       </div>
       <div className="h-1.5 bg-sunken rounded-full overflow-hidden">
         <div
-          className="h-full rounded-full transition-all duration-500"
+          className="h-full rounded-full transition-[width] duration-[var(--duration-normal)]"
           style={{ width: `${Math.min(pct, 100)}%`, backgroundColor: color }}
         />
       </div>

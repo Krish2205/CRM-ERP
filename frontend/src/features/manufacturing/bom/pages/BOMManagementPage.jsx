@@ -338,7 +338,7 @@ export default function BOMManagementPage() {
                       {bomTree.bom_name || 'BOM Specification'}
                     </h2>
                     {searchParams.get('open') && (
-                      <span className="px-2 py-0.5 text-[9px] font-black uppercase tracking-wider bg-highlight text-white rounded-md">
+                      <span className="px-2 py-0.5 text-[9px] font-black uppercase tracking-wider bg-nav-active text-on-nav-active rounded-md">
                         Linked via Quotation
                       </span>
                     )}
@@ -346,7 +346,7 @@ export default function BOMManagementPage() {
                   <p className="text-[11px] text-slate-500 font-medium">
                     {bomTree.finished_good_code} — {bomTree.finished_good_name}
                     {bomTree.finished_good_characteristic_class_code && (
-                      <span className="ml-2 px-2 py-0.5 bg-highlight text-white rounded-md text-[9px] font-black uppercase tracking-wider">
+                      <span className="ml-2 px-2 py-0.5 bg-nav-active text-on-nav-active rounded-md text-[9px] font-black uppercase tracking-wider">
                         CL_{bomTree.finished_good_characteristic_class_code}
                       </span>
                     )}

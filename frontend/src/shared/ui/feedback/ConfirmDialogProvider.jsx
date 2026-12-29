@@ -62,9 +62,9 @@ export default function ConfirmDialogProvider({ children }) {
   const confirmButtonClass = useMemo(() => {
     if (!current) return "";
     if (current.variant === "neutral") {
-      return "bg-ink text-white hover:bg-slate-700";
+      return "bg-ink text-surface hover:brightness-110";
     }
-    return "bg-danger text-white hover:brightness-90";
+    return "bg-danger-soft text-danger hover:brightness-95";
   }, [current]);
 
   return (

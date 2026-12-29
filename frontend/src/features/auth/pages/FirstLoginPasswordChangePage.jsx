@@ -98,7 +98,7 @@ export default function FirstLoginPasswordChangePage() {
           <button
             type="submit"
             disabled={submitting || !currentPassword || !newPassword || !confirmPassword}
-            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink px-4 text-body font-medium text-white hover:bg-slate-700 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none cursor-pointer"
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink px-4 text-body font-medium text-surface hover:brightness-110 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none cursor-pointer"
           >
             {submitting ? 'Updating Password...' : 'Update Password'}
           </button>

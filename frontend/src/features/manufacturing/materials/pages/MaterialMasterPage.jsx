@@ -145,7 +145,7 @@ export default function MaterialMasterPage() {
                   onClick={() => setFilterType(t.id)}
                   className={`px-3.5 py-1.5 rounded-full text-label font-medium transition-colors cursor-pointer ${
                     filterType === t.id
-                      ? 'bg-ink text-white'
+                      ? 'bg-ink text-surface'
                       : 'text-ink-muted hover:text-ink hover:bg-sunken'
                   }`}
                 >

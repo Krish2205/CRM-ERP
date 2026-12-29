@@ -272,7 +272,7 @@ export default function BOMEditor({ bomId, bom, variantId, onComponentsChanged, 
             disabled={!variantId}
             className={`px-4 py-2 rounded-xl font-semibold shadow-lg transition-all flex items-center gap-2 ${
               variantId
-                ? 'bg-highlight text-white hover:shadow-md'
+                ? 'bg-nav-active text-on-nav-active hover:shadow-md'
                 : 'bg-slate-300 text-slate-500 cursor-not-allowed'
             }`}
           >

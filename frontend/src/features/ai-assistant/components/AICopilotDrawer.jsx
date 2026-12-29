@@ -89,7 +89,7 @@ export default function AICopilotDrawer() {
             className="fixed inset-y-0 right-0 z-(--z-drawer) w-full sm:w-[400px] bg-surface border-l border-line shadow-overlay flex flex-col overflow-hidden"
           >
             {/* Header */}
-            <div className="px-4 py-3 bg-ink text-white flex items-center justify-between shrink-0">
+            <div className="px-4 py-3 bg-ink text-surface flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
                 <Bot size={18} className="text-accent" />
                 <div>
@@ -166,7 +166,7 @@ export default function AICopilotDrawer() {
                   <div
                     className={`max-w-[85%] rounded-card px-3.5 py-2.5 text-body leading-relaxed whitespace-pre-wrap ${
                       m.role === "user"
-                        ? "bg-ink text-white"
+                        ? "bg-ink text-surface"
                         : "bg-sunken text-ink"
                     }`}
                   >
@@ -218,7 +218,7 @@ export default function AICopilotDrawer() {
                 type="submit"
                 disabled={loading || !input.trim()}
                 aria-label="Send message"
-                className="inline-flex size-9 items-center justify-center rounded-full bg-ink text-white hover:bg-slate-700 disabled:opacity-40 cursor-pointer"
+                className="inline-flex size-9 items-center justify-center rounded-full bg-ink text-surface hover:brightness-110 disabled:opacity-40 cursor-pointer"
               >
                 <Send size={15} />
               </button>

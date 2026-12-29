@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { useAuth } from "@/features/auth/state/AuthProvider.jsx";
+import ThemeProvider from "@/shared/theme/ThemeProvider.jsx";
+import ThemeControl from "@/shared/theme/ThemeControl.jsx";
 import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "@/app/layouts/Sidebar.jsx";
 import MobileTopBar from "@/app/layouts/MobileTopBar.jsx";
@@ -14,6 +17,15 @@ const PAGE_LABELS = {
 };
 
 export default function DashboardLayout() {
+  const { user } = useAuth();
+  return (
+    <ThemeProvider key={user?.id ?? "guest"} userId={user?.id}>
+      <DashboardWorkspace />
+    </ThemeProvider>
+  );
+}
+
+function DashboardWorkspace() {
   const { pathname } = useLocation();
   const legacyPageSpacing = /^\/(materials|inventory|bom)(\/|$)/.test(pathname);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -53,7 +65,10 @@ export default function DashboardLayout() {
             <span className="hidden sm:inline">Workspace</span><span className="hidden sm:inline" aria-hidden="true">/</span>
             <span className="truncate font-semibold text-ink">{PAGE_LABELS[pathname] || (pathname.startsWith("/bom/") ? PAGE_LABELS["/bom"] : "Record details")}</span>
           </div>
-          <GlobalSearchCommand />
+          <div className="flex shrink-0 items-center gap-2">
+            <ThemeControl />
+            <GlobalSearchCommand />
+          </div>
         </header>
         <div className={`flex min-h-0 flex-1 flex-col ${legacyPageSpacing ? "ui-page-width ui-page-spacing" : ""}`}>
           <PageTransition>

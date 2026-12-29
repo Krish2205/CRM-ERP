@@ -107,7 +107,7 @@ export default function StatCard({
       {progress !== undefined && (
         <div className="mt-3 h-1.5 w-full rounded-full bg-sunken">
           <div
-            className={`h-1.5 rounded-full transition-all duration-500 ${barToneClass}`}
+            className={`h-1.5 rounded-full transition-[width] duration-[var(--duration-normal)] ${barToneClass}`}
             style={{ width: `${Math.min(progress, 100)}%` }}
           />
         </div>

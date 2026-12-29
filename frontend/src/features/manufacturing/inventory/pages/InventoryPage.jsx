@@ -250,7 +250,7 @@ export default function InventoryPage() {
                   onClick={() => setTypeFilter(tab.key)}
                   className={`px-3.5 py-1.5 rounded-chip text-label font-semibold transition-colors ${
                     typeFilter === tab.key
-                      ? "bg-highlight text-white"
+                      ? "bg-nav-active text-on-nav-active"
                       : "text-ink-muted hover:text-ink"
                   }`}
                 >

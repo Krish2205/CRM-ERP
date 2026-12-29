@@ -476,7 +476,7 @@ export default function LeadsPage() {
                 >
                   <GridTableTd className="sticky left-0 bg-surface group-hover:bg-accent-soft/60">
                     <div className="flex items-center gap-2 truncate">
-                      <div className="w-5 h-5 rounded-full bg-ink flex items-center justify-center text-white text-[9px] font-semibold shrink-0">
+                      <div className="w-5 h-5 rounded-full bg-ink flex items-center justify-center text-surface text-[9px] font-semibold shrink-0">
                         {lead.name?.charAt(0).toUpperCase()}
                       </div>
                       <div className="min-w-0">

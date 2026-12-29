@@ -63,7 +63,7 @@ export default function SSOCallbackPage() {
             <button
               type="button"
               onClick={() => navigate('/login', { replace: true })}
-              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink px-4 text-body font-medium text-white hover:bg-slate-700 active:scale-[0.98] cursor-pointer"
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink px-4 text-body font-medium text-surface hover:brightness-110 active:scale-[0.98] cursor-pointer"
             >
               Back to Login
             </button>

@@ -176,7 +176,7 @@ function PageBtn({ children, onClick, disabled, active, ...props }) {
       disabled={disabled}
       className={`size-8 pointer-coarse:size-11 inline-flex items-center justify-center rounded-control text-label font-medium tabular-nums transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed ${
         active
-          ? 'bg-highlight text-white'
+          ? 'bg-nav-active text-on-nav-active'
           : 'bg-surface border border-line text-ink-secondary hover:bg-sunken'
       }`}
       {...props}
