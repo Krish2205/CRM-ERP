@@ -1,5 +1,6 @@
 import EmptyState from '@/shared/ui/feedback/EmptyState.jsx';
 import { getWorkspaceLabel } from '@/shared/lib/workspacePreferences.js';
+import { Badge, Button } from '@/shared/ui/primitives/Controls.jsx';
 
 /**
  * PageShell — Shared page layout wrapper.
@@ -61,34 +62,26 @@ export function FilterBar({ children }) {
 
 /* ── Shared filter input styles (apply as className) ───────────── */
 export const inputCls =
-  'ui-control h-10 pointer-coarse:h-11 bg-surface border border-control text-body text-ink placeholder:text-ink-muted focus:border-highlight transition-colors';
+  'ui-input';
 
 export const selectCls =
-  'ui-control h-10 pointer-coarse:h-11 bg-surface border border-control text-body text-ink focus:border-highlight transition-colors appearance-none cursor-pointer';
+  'ui-select appearance-none cursor-pointer';
 
 /* ── Primary Button ────────────────────────────────────────────── */
 export function PrimaryButton({ children, onClick, className = '', ...props }) {
   return (
-    <button
-      onClick={onClick}
-      className={`ui-control inline-flex h-10 pointer-coarse:h-11 items-center justify-center gap-2 text-body font-semibold shadow-primary active:translate-y-px disabled:bg-sunken disabled:text-ink-muted disabled:shadow-none disabled:pointer-events-none bg-brand text-on-brand hover:bg-brand-hover cursor-pointer ${className}`}
-      {...props}
-    >
+    <Button variant="primary" onClick={onClick} className={className} {...props}>
       {children}
-    </button>
+    </Button>
   );
 }
 
 /* ── Secondary Button ──────────────────────────────────────────── */
 export function SecondaryButton({ children, onClick, className = '', ...props }) {
   return (
-    <button
-      onClick={onClick}
-      className={`ui-control inline-flex h-10 pointer-coarse:h-11 items-center justify-center gap-2 text-body font-medium disabled:text-ink-muted disabled:pointer-events-none bg-sunken text-highlight-strong hover:bg-ice cursor-pointer ${className}`}
-      {...props}
-    >
+    <Button variant="secondary" onClick={onClick} className={className} {...props}>
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -195,9 +188,8 @@ export function EmptyTableRow({ colSpan, icon: Icon, message, hint }) {
 /* ── Status badge ──────────────────────────────────────────────── */
 export function StatusBadge({ label, colorClass }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-chip px-2 py-0.5 text-label font-medium ${colorClass}`}>
-      <span className="size-1.5 rounded-full bg-current shrink-0" aria-hidden="true" />
+    <Badge dot className={colorClass}>
       {label}
-    </span>
+    </Badge>
   );
 }

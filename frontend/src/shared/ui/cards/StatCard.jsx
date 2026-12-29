@@ -1,6 +1,7 @@
 import { cloneElement, isValidElement } from 'react';
 import { TrendingDown, TrendingUp } from 'lucide-react';
 import AnimatedNumber from '@/shared/motion/AnimatedNumber.jsx';
+import { Card } from '@/shared/ui/primitives/Controls.jsx';
 
 const TONE_ICON_CLASSES = {
   neutral: 'text-ink',
@@ -67,10 +68,11 @@ export default function StatCard({
   const Tag = clickable ? 'button' : 'div';
 
   return (
-    <Tag
+    <Card
+      as={Tag}
       type={clickable ? 'button' : undefined}
       onClick={onClick}
-      className={`min-w-0 rounded-card border border-line bg-surface ui-panel-padding text-left shadow-raised ${
+      className={`min-w-0 text-left ${
         clickable
           ? 'cursor-pointer hover:bg-slate-50 active:scale-[0.99] transition-colors'
           : ''
@@ -110,6 +112,6 @@ export default function StatCard({
           />
         </div>
       )}
-    </Tag>
+    </Card>
   );
 }

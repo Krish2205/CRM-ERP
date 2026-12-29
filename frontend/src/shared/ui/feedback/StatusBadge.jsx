@@ -1,3 +1,5 @@
+import { Badge } from '@/shared/ui/primitives/Controls.jsx';
+
 export default function StatusBadge({ status }) {
   const configs = {
     // BOM Status
@@ -21,18 +23,9 @@ export default function StatusBadge({ status }) {
 
   const config = configs[status] || { variant: 'neutral', label: status };
 
-  const variantClasses = {
-    neutral: 'bg-sunken text-ink-secondary',
-    info: 'bg-info-soft text-info',
-    warning: 'bg-warning-soft text-warning',
-    success: 'bg-success-soft text-success',
-    danger: 'bg-danger-soft text-danger',
-  };
-
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-chip px-2 py-0.5 text-label font-medium ${variantClasses[config.variant]}`}>
-      <span className="size-1.5 rounded-full bg-current shrink-0" aria-hidden="true" />
+    <Badge variant={config.variant} dot>
       {config.label}
-    </span>
+    </Badge>
   );
 }

@@ -11,7 +11,7 @@ export function GridTableContainer({ children, className = '', ...props }) {
       style={{ scrollbarWidth: 'thin', scrollbarColor: 'var(--color-line) transparent' }}
       {...props}
     >
-      <table className="w-full min-w-[720px] border-collapse text-left tabular-nums">
+      <table className="ui-table min-w-[720px] text-left tabular-nums">
         {children}
       </table>
     </div>
