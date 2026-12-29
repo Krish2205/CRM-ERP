@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Check, Edit2, Plus, Save, Trash2, User, X } from 'lucide-react';
 import api from '@/shared/api/httpClient.js';
 import { confirmAction, showError, showMessage } from '@/shared/lib/errors.js';
@@ -97,7 +97,7 @@ export default function CRMPicklistsManagerPage() {
   const [rules, setRules] = useState([]);
   const [ruleDraft, setRuleDraft] = useState({ name: '', from_stage: '', to_stage: '', activity_type: '', notes: '', due_in_days: 0 });
 
-  const loadPicklists = async () => {
+  const loadPicklists = useCallback(async () => {
     setLoading(true);
     try {
       const response = await api.get('/config/crm-picklists');
@@ -113,19 +113,14 @@ export default function CRMPicklistsManagerPage() {
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    loadPicklists();
-    loadPipelines();
   }, []);
 
-  const loadPipelines = async () => {
+  const loadPipelines = useCallback(async (preferredId = '') => {
     try {
       const response = await api.get('/api/v1/workflows/pipelines', { params: { entity_type: 'lead' } });
       const rows = response.data || [];
       setPipelines(rows);
-      const selected = rows.find((item) => item.id === Number(activePipelineId)) || rows.find((item) => item.is_default) || rows[0];
+      const selected = rows.find((item) => item.id === Number(preferredId)) || rows.find((item) => item.is_default) || rows[0];
       if (selected) {
         setActivePipelineId(String(selected.id));
         setPipelineName(selected.name);
@@ -137,7 +132,12 @@ export default function CRMPicklistsManagerPage() {
     } catch (error) {
       showError(error, 'Failed to load workflow pipelines');
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    loadPicklists();
+    loadPipelines();
+  }, [loadPicklists, loadPipelines]);
 
   const selectPipeline = async (pipelineId) => {
     const selected = pipelines.find((item) => item.id === Number(pipelineId));
@@ -165,7 +165,7 @@ export default function CRMPicklistsManagerPage() {
         ? await api.put(`/api/v1/workflows/pipelines/${activePipelineId}`, payload)
         : await api.post('/api/v1/workflows/pipelines', payload);
       showMessage('Pipeline saved.');
-      await loadPipelines();
+      await loadPipelines(activePipelineId);
       setActivePipelineId(String(response.data.id));
       setPipelineName(response.data.name);
       setPipelineIsDefault(Boolean(response.data.is_default));
@@ -324,7 +324,7 @@ export default function CRMPicklistsManagerPage() {
         }
       }
       await loadPicklists();
-      await loadPipelines();
+      await loadPipelines(activePipelineId);
       showMessage(`${template.name} values added. You can edit them below.`, { type: 'success' });
     } catch (error) {
       showError(error, 'Could not apply starter configuration');
