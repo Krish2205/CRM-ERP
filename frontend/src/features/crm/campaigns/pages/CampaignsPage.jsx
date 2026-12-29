@@ -4,6 +4,7 @@ import Modal from "@/shared/ui/overlay/Modal.jsx";
 import CustomFieldsEditor from "@/shared/ui/forms/CustomFieldsEditor.jsx";
 import RecordActivityTimeline from "@/shared/ui/forms/RecordActivityTimeline.jsx";
 import SavedViewsControl from "@/shared/ui/layout/SavedViewsControl.jsx";
+import FilterReset from "@/shared/ui/layout/FilterReset.jsx";
 import CsvExportButton from "@/shared/ui/layout/CsvExportButton.jsx";
 import CsvImportModal from "@/shared/ui/overlay/CsvImportModal.jsx";
 import api from "@/shared/api/httpClient.js";
@@ -368,6 +369,8 @@ export default function CampaignsPage() {
       </KpiStrip>
 
       <FilterBar>
+        <FilterReset count={[Boolean(searchTerm), statusFilter !== "All", typeFilter !== "All"].filter(Boolean).length}
+          onReset={() => { setSearchTerm(""); setStatusFilter("All"); setTypeFilter("All"); }} />
         <input type="text" placeholder="Search campaigns, owners, types…" value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className={`${inputCls} flex-1 min-w-48`} />

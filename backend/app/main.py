@@ -557,6 +557,49 @@ def ensure_lead_campaign_column():
         conn.execute(text("ALTER TABLE leads ADD COLUMN campaign_id INTEGER"))
 
 
+def ensure_lead_workflow_column():
+    inspector = inspect(erp_engine)
+    lead_columns = {column["name"] for column in inspector.get_columns("leads")}
+    lead_indexes = {index["name"] for index in inspector.get_indexes("leads")}
+
+    with erp_engine.begin() as conn:
+        if "workflow_pipeline_id" not in lead_columns:
+            conn.execute(text(
+                "ALTER TABLE leads ADD COLUMN workflow_pipeline_id INTEGER "
+                "REFERENCES crm_workflow_pipelines(id) ON DELETE SET NULL"
+            ))
+        if "ix_leads_workflow_pipeline_id" not in lead_indexes:
+            conn.execute(text(
+                "CREATE INDEX IF NOT EXISTS ix_leads_workflow_pipeline_id "
+                "ON leads (workflow_pipeline_id)"
+            ))
+
+
+def ensure_shared_activity_columns():
+    inspector = inspect(erp_engine)
+    columns = {column["name"] for column in inspector.get_columns("lead_follow_ups")}
+    indexes = {index["name"] for index in inspector.get_indexes("lead_follow_ups")}
+    additions = {
+        "entity_type": "VARCHAR(50) NOT NULL DEFAULT 'lead'",
+        "record_id": "VARCHAR(100)",
+        "assigned_to": "VARCHAR(100)",
+        "is_completed": "BOOLEAN NOT NULL DEFAULT 0",
+    }
+    with erp_engine.begin() as conn:
+        for name, definition in additions.items():
+            if name not in columns:
+                conn.execute(text(f"ALTER TABLE lead_follow_ups ADD COLUMN {name} {definition}"))
+        if "record_id" not in columns:
+            conn.execute(text(
+                "UPDATE lead_follow_ups SET record_id = CAST(lead_id AS VARCHAR(100)) "
+                "WHERE lead_id IS NOT NULL"
+            ))
+        for name in ("entity_type", "record_id"):
+            index_name = f"ix_lead_follow_ups_{name}"
+            if index_name not in indexes:
+                conn.execute(text(f"CREATE INDEX IF NOT EXISTS {index_name} ON lead_follow_ups ({name})"))
+
+
 def ensure_bom_item_characteristic_optional_column():
     inspector = inspect(erp_engine)
     try:
@@ -3827,6 +3870,8 @@ def startup():
     ERPBase.metadata.create_all(bind=erp_engine)
     ensure_user_security_columns()
     ensure_lead_campaign_column()
+    ensure_lead_workflow_column()
+    ensure_shared_activity_columns()
     ensure_bom_item_characteristic_optional_column()
     ensure_quotation_preview_meta_column()
     ensure_quotation_version_columns()

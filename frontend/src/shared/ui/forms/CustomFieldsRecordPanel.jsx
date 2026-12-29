@@ -59,7 +59,7 @@ export default function CustomFieldsRecordPanel({ entityType, recordId }) {
           editing ? (
             <div className="flex gap-2">
               <button type="button" onClick={() => { setValues(savedValues); setEditing(false); }} className="rounded-control border border-line px-3 py-1.5 text-label text-ink-secondary">Cancel</button>
-              <button type="button" onClick={save} disabled={saving} className="rounded-control bg-accent-strong px-3 py-1.5 text-label font-semibold text-white disabled:opacity-50">{saving ? 'Saving…' : 'Save fields'}</button>
+              <button type="button" onClick={save} disabled={saving} className="rounded-control bg-brand px-3 py-1.5 text-label font-semibold text-on-brand hover:bg-brand-hover disabled:opacity-50">{saving ? 'Saving…' : 'Save fields'}</button>
             </div>
           ) : (
             <button type="button" onClick={() => setEditing(true)} className="rounded-control border border-line px-3 py-1.5 text-label font-semibold text-ink-secondary">Edit fields</button>

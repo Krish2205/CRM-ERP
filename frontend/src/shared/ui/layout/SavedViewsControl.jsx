@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BookmarkPlus, Trash2 } from 'lucide-react';
+import { useRef } from 'react';
 import { showMessage } from '@/shared/lib/errors.js';
 
 export default function SavedViewsControl({ moduleKey, currentView, onApply }) {
@@ -7,6 +8,7 @@ export default function SavedViewsControl({ moduleKey, currentView, onApply }) {
   const [views, setViews] = useState([]);
   const [name, setName] = useState('');
   const [selectedId, setSelectedId] = useState('');
+  const savePanel = useRef(null);
 
   useEffect(() => {
     try {
@@ -29,6 +31,7 @@ export default function SavedViewsControl({ moduleKey, currentView, onApply }) {
     persist([...views, saved]);
     setSelectedId(saved.id);
     setName('');
+    if (savePanel.current) savePanel.current.open = false;
     showMessage('View saved.');
   };
 
@@ -52,9 +55,16 @@ export default function SavedViewsControl({ moduleKey, currentView, onApply }) {
         {views.map((view) => <option key={view.id} value={view.id}>{view.name}</option>)}
       </select>
       {selectedId && <button type="button" onClick={remove} title="Delete selected view" aria-label="Delete selected view" className="grid size-9 place-items-center rounded-control border border-line text-ink-muted hover:bg-sunken hover:text-danger"><Trash2 size={14} /></button>}
-      <label className="sr-only" htmlFor={`saved-view-name-${moduleKey}`}>New saved view name</label>
-      <input id={`saved-view-name-${moduleKey}`} value={name} onChange={(event) => setName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') save(); }} placeholder="Name this view" className="h-9 w-32 rounded-control border border-control bg-surface px-3 text-label text-ink placeholder:text-ink-muted" />
-      <button type="button" onClick={save} disabled={!name.trim()} className="inline-flex h-9 items-center gap-1.5 rounded-control border border-line bg-surface px-3 text-label font-semibold text-ink-secondary hover:bg-sunken disabled:opacity-50"><BookmarkPlus size={14} /> Save view</button>
+      <details ref={savePanel} className="relative">
+        <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-control border border-line bg-surface px-3 text-label font-semibold text-ink-secondary hover:bg-sunken">
+          <BookmarkPlus size={14} /> Save view
+        </summary>
+        <div className="absolute right-0 top-full z-(--z-sticky) mt-1 flex min-w-56 flex-col gap-2 rounded-card border border-line bg-surface p-3 shadow-float">
+          <label htmlFor={`saved-view-name-${moduleKey}`} className="text-label font-medium text-ink-secondary">View name</label>
+          <input id={`saved-view-name-${moduleKey}`} value={name} onChange={(event) => setName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') save(); }} placeholder="Name this view" className="h-9 rounded-control border border-control bg-surface px-3 text-label text-ink" />
+          <button type="button" onClick={save} disabled={!name.trim()} className="h-9 rounded-control bg-ink px-3 text-label font-semibold text-white disabled:opacity-50">Save</button>
+        </div>
+      </details>
     </div>
   );
 }

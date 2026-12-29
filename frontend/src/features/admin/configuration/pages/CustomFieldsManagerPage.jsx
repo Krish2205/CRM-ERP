@@ -115,8 +115,8 @@ export default function CustomFieldsManagerPage() {
   };
 
   return (
-    <div className="space-y-5">
-      <section className="rounded-card border border-line bg-surface p-5">
+    <div className="space-y-4">
+      <section className="ui-panel ui-panel-padding">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 className="text-section font-semibold text-ink">Custom fields</h2>
@@ -132,7 +132,7 @@ export default function CustomFieldsManagerPage() {
         </div>
       </section>
 
-      {(canCreate || (editingId && canUpdate)) && <section className="rounded-card border border-line bg-surface p-5">
+      {(canCreate || (editingId && canUpdate)) && <section className="ui-panel ui-panel-padding">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
             <h3 className="text-section font-semibold text-ink">{editingId ? 'Edit field definition' : 'Add a field'}</h3>
@@ -169,7 +169,7 @@ export default function CustomFieldsManagerPage() {
             <textarea value={form.options} onChange={(event) => setForm((current) => ({ ...current, options: event.target.value }))} rows={3} className={`${inputClass} h-auto py-2`} placeholder={'Standard\nPremium\nEnterprise'} />
           </label>}
           <div className="flex items-end lg:col-span-2">
-            <button type="submit" disabled={saving || !entityType.trim()} className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-ink px-4 text-body font-medium text-white hover:bg-slate-700 disabled:pointer-events-none disabled:opacity-50">
+            <button type="submit" disabled={saving || !entityType.trim()} className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-control bg-brand px-4 text-body font-semibold text-on-brand shadow-primary hover:bg-brand-hover disabled:pointer-events-none disabled:opacity-50">
               {editingId ? <Save size={15} /> : <Plus size={15} />}
               {saving ? 'Saving…' : editingId ? 'Save changes' : 'Add field'}
             </button>
@@ -177,8 +177,8 @@ export default function CustomFieldsManagerPage() {
         </form>
       </section>}
 
-      <section className="overflow-hidden rounded-card border border-line bg-surface">
-        <div className="flex items-center justify-between border-b border-line px-5 py-4">
+      <section className="overflow-hidden ui-panel">
+        <div className="flex items-center justify-between border-b border-line ui-panel-heading">
           <div>
             <h3 className="text-section font-semibold text-ink">Defined fields</h3>
             <p className="mt-0.5 text-label text-ink-muted">{definitions.length} field{definitions.length === 1 ? '' : 's'} for {entityType || 'this record type'}</p>

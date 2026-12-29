@@ -12,7 +12,7 @@ export default function EmptyState({
   return (
     <div className={`flex flex-col items-center justify-center gap-2 text-center py-8 px-4 ${className}`}>
       {Icon && (
-        <span className="grid size-12 place-items-center rounded-card bg-sunken text-ink-muted mb-1">
+        <span className="grid size-10 place-items-center rounded-control border border-line bg-sunken text-ink-muted mb-1">
           <Icon size={24} strokeWidth={1.5} />
         </span>
       )}

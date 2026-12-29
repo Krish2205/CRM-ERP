@@ -6,7 +6,7 @@ import { drawer, scrim } from '@/shared/motion/motion.js';
 import { useOverlayA11y } from '@/shared/ui/overlay/useOverlayA11y.js';
 import { SidebarNavContent } from '@/app/layouts/Sidebar.jsx';
 
-export default function MobileNav({ isOpen, onClose }) {
+export default function MobileNav({ isOpen, onClose, density, onDensityChange }) {
   const panelRef = useRef(null);
   const { pathname } = useLocation();
   const prevPathRef = useRef(pathname);
@@ -51,24 +51,24 @@ export default function MobileNav({ isOpen, onClose }) {
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="fixed inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-line bg-surface text-ink-secondary shadow-overlay outline-none"
+              className="workspace-nav fixed inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-line text-ink shadow-overlay outline-none"
           >
-            <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-4">
+            <div className="flex h-16 shrink-0 items-center justify-between border-b border-line px-4">
               <div className="min-w-0">
-                <h1 className="truncate text-section font-semibold text-ink">BOPP ERP</h1>
-                <p className="truncate text-micro text-ink-muted">Manufacturing CRM</p>
+                <h1 className="truncate text-section font-bold text-ink">BOPP ERP</h1>
+                <p className="truncate text-micro text-nav-muted">Manufacturing CRM</p>
               </div>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close navigation"
-                className="inline-flex size-11 items-center justify-center rounded-full text-ink-muted hover:bg-sunken hover:text-ink cursor-pointer"
+                className="inline-flex size-11 items-center justify-center rounded-full text-nav-muted hover:bg-sunken hover:text-ink cursor-pointer"
               >
                 <X size={20} />
               </button>
             </div>
 
-            <SidebarNavContent collapsed={false} onNavigate={onClose} />
+            <SidebarNavContent collapsed={false} onNavigate={onClose} density={density} onDensityChange={onDensityChange} />
           </Motion.aside>
         </div>
       )}

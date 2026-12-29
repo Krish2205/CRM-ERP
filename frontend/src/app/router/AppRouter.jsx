@@ -61,7 +61,7 @@ function RouteLoadingFallback() {
   );
 }
 
-function App() {
+function AppRoutes() {
   const { workspaceSettings } = useAuth();
 
   useEffect(() => {
@@ -73,7 +73,6 @@ function App() {
   );
 
   return (
-    <AuthProvider>
       <BOMProvider>
         <Suspense fallback={<RouteLoadingFallback />}>
           <Routes>
@@ -113,6 +112,13 @@ function App() {
           </Routes>
         </Suspense>
       </BOMProvider>
+  );
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <AppRoutes />
     </AuthProvider>
   );
 }

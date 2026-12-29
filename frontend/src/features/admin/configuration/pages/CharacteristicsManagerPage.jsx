@@ -190,7 +190,7 @@ const CharacteristicsManager = () => {
 
   return (
     <div
-      className="h-full flex-1 min-h-0 overflow-y-auto custom-scrollbar bg-slate-50 py-8 px-4"
+      className="h-full flex-1 min-h-0 overflow-y-auto custom-scrollbar ui-page-width py-6"
       style={{ scrollbarWidth: 'thin', scrollbarColor: '#cbd5e1 transparent' }}
     >
       <div className="max-w-5xl mx-auto pb-12">
@@ -232,7 +232,7 @@ const CharacteristicsManager = () => {
 
         {/* Form */}
         {showForm && (
-          <div className="mb-8 bg-white rounded-lg shadow-lg p-6 border-l-4 border-purple-600">
+          <div className="ui-panel ui-panel-padding mb-8 border-l-4 border-purple-600">
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-2xl font-bold text-slate-900">
                 {editingId ? 'Edit Characteristic' : 'Create New Characteristic'}
@@ -245,7 +245,7 @@ const CharacteristicsManager = () => {
               </button>
             </div>
 
-            <form onSubmit={handleSaveCharacteristic} className="space-y-6">
+            <form onSubmit={handleSaveCharacteristic} className="space-y-4">
               {/* Basic Info */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
@@ -388,7 +388,7 @@ const CharacteristicsManager = () => {
         {!loading && (
           <div className="space-y-4">
             {characteristics.length === 0 ? (
-              <div className="bg-white rounded-lg p-12 text-center shadow-sm border border-slate-200">
+              <div className="bg-white rounded-card p-12 text-center shadow-raised border border-slate-200">
                 <div className="text-slate-400 mb-3 flex justify-center">
                   <ChevronDown size={32} />
                 </div>
@@ -399,7 +399,7 @@ const CharacteristicsManager = () => {
               characteristics.map(char => (
                 <div
                   key={char.id}
-                  className="bg-white rounded-lg shadow-md border border-slate-200 hover:shadow-lg transition-shadow overflow-hidden"
+                  className="bg-white rounded-card shadow-raised border border-slate-200 hover:shadow-lg transition-shadow overflow-hidden"
                 >
                   {/* Header */}
                   <button
@@ -468,7 +468,7 @@ const CharacteristicsManager = () => {
                             {char.values.map(value => (
                               <div
                                 key={value.id}
-                                className="flex justify-between items-center p-3 bg-white rounded-lg border border-slate-200"
+                                className="flex justify-between items-center p-3 bg-white rounded-card border border-slate-200"
                               >
                                 <div className="flex-1">
                                   <div className="font-semibold text-slate-900">{value.value}</div>
@@ -487,7 +487,7 @@ const CharacteristicsManager = () => {
                             ))}
                           </div>
                         ) : (
-                          <div className="p-4 bg-white rounded-lg border border-dashed border-slate-300 text-center mb-4">
+                          <div className="ui-panel ui-panel-padding border-dashed border-slate-300 text-center mb-4">
                             <p className="text-slate-500 text-sm">No values defined yet</p>
                           </div>
                         )}
@@ -515,7 +515,7 @@ const CharacteristicsManager = () => {
                             <div className="flex gap-2">
                               <button
                                 onClick={() => handleAddValue(char.id)}
-                                className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors font-semibold"
+                                className="flex-1 h-10 px-4 bg-brand hover:bg-brand-hover text-on-brand rounded-control transition-colors font-semibold"
                               >
                                 Add Value
                               </button>

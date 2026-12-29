@@ -248,7 +248,7 @@ export default function BOMTreeView({ items, onAddAssembly, onAddComponent, onEd
           {/* Actions */}
           {!readOnly && (
             <div className="flex items-center gap-2 transition-all ml-4">
-              <div className="flex bg-white rounded-lg border border-slate-200 shadow-sm p-0.5">
+              <div className="flex bg-white rounded-card border border-slate-200 shadow-raised p-0.5">
                 {isAssembly && (
                   <>
                     <button
@@ -335,7 +335,7 @@ export default function BOMTreeView({ items, onAddAssembly, onAddComponent, onEd
   if (!items || items.length === 0) {
     return (
       <div className="p-16 text-center border border-slate-100 rounded-lg bg-slate-50/50">
-        <div className="w-12 h-12 bg-white border border-slate-100 rounded-lg flex items-center justify-center mx-auto mb-4 shadow-sm">
+        <div className="w-12 h-12 bg-white border border-slate-100 rounded-card flex items-center justify-center mx-auto mb-4 shadow-raised">
            <Layers size={20} className="text-slate-300" />
         </div>
         <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-2">Empty BOM Structure</p>
@@ -347,7 +347,7 @@ export default function BOMTreeView({ items, onAddAssembly, onAddComponent, onEd
   }
 
   return (
-    <div className="bg-white rounded-lg overflow-hidden border border-slate-100 shadow-sm">
+    <div className="bg-white rounded-card overflow-hidden border border-slate-100 shadow-raised">
       <div className="divide-y divide-slate-50">
         {items.map(item => renderTreeItem(item))}
       </div>

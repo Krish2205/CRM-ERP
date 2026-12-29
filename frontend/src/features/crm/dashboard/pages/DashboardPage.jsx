@@ -3,13 +3,15 @@ import { useNavigate } from "react-router-dom";
 import api from "@/shared/api/httpClient.js";
 import { formatCurrency, formatShortDate } from "@/shared/lib/formatters.js";
 import HeroMetrics from "@/shared/ui/cards/HeroMetrics.jsx";
+import DashboardInsights from "@/features/crm/dashboard/components/DashboardInsights.jsx";
 import Skeleton from "@/shared/ui/feedback/Skeleton.jsx";
 import EmptyState from "@/shared/ui/feedback/EmptyState.jsx";
 import {
   FileText, Plus, RefreshCw, ChevronRight,
   CheckCircle2, AlertTriangle, Calendar, Activity,
-  BarChart3, Target, SlidersHorizontal,
+  BarChart3, Target, SlidersHorizontal, Users, Megaphone, Receipt, TrendingUp, LayoutDashboard,
 } from "lucide-react";
+import { parseError } from "@/shared/lib/errors.js";
 
 const API = "/api";
 
@@ -52,7 +54,7 @@ const DASHBOARD_WIDGETS = [
 function DashboardSkeleton() {
   return (
     <div aria-busy="true" className="h-full bg-canvas flex flex-col overflow-y-auto">
-      <div className="max-w-[1600px] mx-auto w-full px-4 md:px-6 pt-4 md:pt-6 pb-16 md:pb-10 flex flex-col gap-4">
+      <div className="ui-page-width ui-page-spacing flex flex-col">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-line">
           <div className="space-y-2">
@@ -123,6 +125,8 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(null);
+  const [loadError, setLoadError] = useState(false);
+  const [loadErrorDetails, setLoadErrorDetails] = useState(null);
   const [showWidgetSettings, setShowWidgetSettings] = useState(false);
   const [visibleWidgets, setVisibleWidgets] = useState(() => {
     try {
@@ -136,12 +140,22 @@ export default function DashboardPage() {
 
   const fetchData = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
+    setLoadError(false);
+    setLoadErrorDetails(null);
     try {
       const res = await api.get(`${API}/dashboard/summary`);
       setData(res.data);
       setLastUpdated(new Date());
     } catch (err) {
-      console.error(err);
+      const parsed = parseError(err, "Dashboard data could not be loaded.");
+      setLoadErrorDetails({
+        message: parsed.message,
+        status: parsed.status,
+        requestId: parsed.requestId,
+        url: err?.config?.baseURL ? `${err.config.baseURL}${err.config.url || ""}` : "http://localhost:8000/api/dashboard/summary",
+        networkFailure: !err?.response,
+      });
+      setLoadError(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -185,47 +199,51 @@ export default function DashboardPage() {
   const heroItems = [
     {
       label: "Total Sales Leads",
+      icon: <Users />,
       value: stats.totalLeads ?? "—",
-      sub: `${stats.newLeads ?? 0} new, awaiting contact`,
+      sub: data ? `${stats.newLeads ?? 0} new, awaiting contact` : "Data unavailable",
       onClick: () => navigate("/leads"),
     },
     {
       label: "Active Campaigns",
+      icon: <Megaphone />,
       value: stats.activeCampaigns ?? "—",
-      sub: `${stats.totalCampaigns ?? 0} total campaigns`,
+      sub: data ? `${stats.totalCampaigns ?? 0} total campaigns` : "Data unavailable",
       onClick: () => navigate("/campaigns"),
     },
     {
       label: "Pending Quotations",
+      icon: <Receipt />,
       value: stats.pendingQuotes ?? "—",
-      sub: `${(stats.conversionRate ?? 0).toFixed(0)}% historic conversion`,
+      sub: data ? `${(stats.conversionRate ?? 0).toFixed(0)}% historic conversion` : "Data unavailable",
       onClick: () => navigate("/quotations"),
     },
     {
       label: "Revenue Closed",
-      value: fmt(stats.acceptedValue),
-      sub: `${stats.acceptedQuotes ?? 0} orders finalised`,
+      icon: <TrendingUp />,
+      value: data ? fmt(stats.acceptedValue) : "—",
+      sub: data ? `${stats.acceptedQuotes ?? 0} accepted quotations` : "Data unavailable",
       onClick: () => navigate("/quotations"),
     },
   ];
 
   return (
     <div
-      className="h-full bg-canvas flex flex-col overflow-y-auto"
+      className="workspace-canvas h-full flex flex-col overflow-y-auto"
       style={{ scrollbarWidth: "thin", scrollbarColor: "#e2e2e0 transparent" }}
     >
-      <div className="max-w-[1600px] mx-auto w-full px-4 md:px-6 pt-4 md:pt-6 pb-16 md:pb-10 flex flex-col gap-4">
+      <div className="ui-page-width ui-page-spacing flex flex-col">
 
         {/* ── Header ── */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-line">
+        <div className="workspace-hero ui-panel-padding flex flex-col gap-4 rounded-card sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-micro font-medium text-ink-muted uppercase tracking-wider mb-0.5">
-              Operations
-            </p>
-            <h1 className="text-title font-semibold text-ink tracking-tight">
+            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-highlight-soft px-2.5 py-1 text-micro font-semibold text-highlight">
+              <LayoutDashboard size={13} /> Operations overview
+            </div>
+            <h1 className="text-display font-semibold text-ink tracking-tight">
               Dashboard
             </h1>
-            <p className="text-body text-ink-muted mt-0.5">{dateStr}</p>
+            <p className="text-body text-ink-muted mt-1">{dateStr} · Workspace activity</p>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
@@ -238,7 +256,7 @@ export default function DashboardPage() {
               type="button"
               onClick={() => fetchData(true)}
               disabled={refreshing}
-              className="inline-flex h-9 pointer-coarse:h-11 items-center justify-center gap-2 rounded-full border border-line bg-surface px-3.5 text-body font-medium text-ink-secondary hover:bg-sunken active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+              className="inline-flex h-10 pointer-coarse:h-11 items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 text-body font-medium text-ink-secondary hover:bg-sunken active:scale-[0.98] disabled:opacity-50 cursor-pointer"
             >
               <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} />
               Refresh
@@ -247,21 +265,21 @@ export default function DashboardPage() {
               type="button"
               onClick={() => setShowWidgetSettings((current) => !current)}
               aria-expanded={showWidgetSettings}
-              className="inline-flex h-9 pointer-coarse:h-11 items-center justify-center gap-2 rounded-full border border-line bg-surface px-3.5 text-body font-medium text-ink-secondary hover:bg-sunken cursor-pointer"
+              className="inline-flex h-10 pointer-coarse:h-11 items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 text-body font-medium text-ink-secondary hover:bg-sunken cursor-pointer"
             >
               <SlidersHorizontal size={14} /> Widgets
             </button>
             <button
               type="button"
               onClick={() => navigate("/leads")}
-              className="inline-flex h-9 pointer-coarse:h-11 items-center justify-center gap-2 rounded-full border border-line bg-surface px-4 text-body font-medium text-ink-secondary hover:bg-sunken active:scale-[0.98] cursor-pointer"
+              className="inline-flex h-10 pointer-coarse:h-11 items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 text-body font-medium text-ink-secondary hover:bg-sunken active:scale-[0.98] cursor-pointer"
             >
               <Plus size={14} strokeWidth={2.25} /> Add Lead
             </button>
             <button
               type="button"
               onClick={() => navigate("/quotations")}
-              className="inline-flex h-9 pointer-coarse:h-11 items-center justify-center gap-2 rounded-full bg-ink px-4 text-body font-medium text-white hover:bg-slate-700 active:scale-[0.98] cursor-pointer"
+              className="inline-flex h-10 pointer-coarse:h-11 items-center justify-center gap-2 rounded-control bg-brand shadow-primary px-4 text-body font-semibold text-on-brand hover:bg-brand-hover active:translate-y-px cursor-pointer"
             >
               <Plus size={14} strokeWidth={2.25} /> New Quotation
             </button>
@@ -279,8 +297,27 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* ── Ember Hero Metrics ── */}
+        {loadError && (
+          <div role="alert" className="flex flex-col gap-4 rounded-card border border-warning/50 bg-warning-soft px-4 py-4 text-body text-warning shadow-raised sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-control bg-surface text-warning"><AlertTriangle size={17} /></span>
+              <div className="min-w-0">
+                <p className="font-semibold">{data ? "Dashboard refresh failed" : "Dashboard data could not be loaded"}</p>
+                <p className="mt-1 text-label">{loadErrorDetails?.message || "Check the backend connection and try again."}</p>
+                <p className="mt-1 break-all font-mono text-micro opacity-80">{loadErrorDetails?.status ? `HTTP ${loadErrorDetails.status} · ` : ""}{loadErrorDetails?.url}</p>
+                {loadErrorDetails?.networkFailure && <p className="mt-2 text-label">Start the backend service, then retry this dashboard request.</p>}
+                {loadErrorDetails?.requestId && <p className="mt-1 text-micro">Reference {loadErrorDetails.requestId}</p>}
+              </div>
+            </div>
+            <button type="button" onClick={() => fetchData(true)} disabled={refreshing}
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-control border border-warning/50 bg-surface px-4 font-semibold text-warning shadow-raised transition hover:bg-white disabled:opacity-60">
+              <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} /> Retry
+            </button>
+          </div>
+        )}
+        {/* Workspace metrics */}
         <HeroMetrics items={heroItems} />
+        <DashboardInsights dailyStats={data?.dailyStats || []} funnel={funnel} formatValue={fmt} />
 
         {/* ── Main Grid ── */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
@@ -289,8 +326,8 @@ export default function DashboardPage() {
           <div className="lg:col-span-2 flex flex-col gap-4 min-w-0">
 
             {/* Pipeline Funnel */}
-            <section className={`${visibleWidgets.pipeline === false ? "hidden" : ""} rounded-card border border-line bg-surface overflow-hidden`}>
-              <div className="flex items-center justify-between px-5 py-4 border-b border-line">
+            <section className={`${visibleWidgets.pipeline === false ? "hidden" : ""} rounded-card border border-line bg-surface shadow-raised overflow-hidden`}>
+              <div className="flex items-center justify-between ui-panel-heading border-b border-line">
                 <div>
                   <h2 className="text-section font-semibold text-ink">Lead Pipeline</h2>
                   <p className="text-label text-ink-muted mt-0.5">
@@ -306,7 +343,7 @@ export default function DashboardPage() {
                 </button>
               </div>
 
-              <div className="p-5">
+              <div className="ui-panel-padding">
                 {funnel.length === 0 ? (
                   <EmptyState icon={Target} message="No pipeline data available" />
                 ) : (
@@ -351,8 +388,8 @@ export default function DashboardPage() {
             </section>
 
             {/* Recent Quotations Table */}
-            <section className={`${visibleWidgets.quotes === false ? "hidden" : ""} rounded-card border border-line bg-surface overflow-hidden`}>
-              <div className="flex items-center justify-between px-5 py-4 border-b border-line">
+            <section className={`${visibleWidgets.quotes === false ? "hidden" : ""} rounded-card border border-line bg-surface shadow-raised overflow-hidden`}>
+              <div className="flex items-center justify-between ui-panel-heading border-b border-line">
                 <div>
                   <h2 className="text-section font-semibold text-ink">Recent Quotations</h2>
                   <p className="text-label text-ink-muted mt-0.5">Latest quote activity</p>
@@ -367,7 +404,7 @@ export default function DashboardPage() {
               </div>
 
               {quotes.length === 0 ? (
-                <div className="p-5">
+                <div className="ui-panel-padding">
                   <EmptyState icon={FileText} message="No quotations on record" />
                 </div>
               ) : (
@@ -424,8 +461,8 @@ export default function DashboardPage() {
           <div className="flex flex-col gap-4 min-w-0">
 
             {/* Upcoming Tasks */}
-            <section className={`${visibleWidgets.tasks === false ? "hidden" : ""} rounded-card border border-line bg-surface overflow-hidden`}>
-              <div className="flex items-center justify-between px-5 py-4 border-b border-line">
+            <section className={`${visibleWidgets.tasks === false ? "hidden" : ""} rounded-card border border-line bg-surface shadow-raised overflow-hidden`}>
+              <div className="flex items-center justify-between ui-panel-heading border-b border-line">
                 <div className="flex items-center gap-2">
                   <Calendar size={16} className="text-ink-muted" />
                   <h2 className="text-section font-semibold text-ink">Upcoming Tasks</h2>
@@ -442,7 +479,7 @@ export default function DashboardPage() {
                 style={{ scrollbarWidth: "thin", scrollbarColor: "#e2e2e0 transparent" }}
               >
                 {tasks.length === 0 ? (
-                  <div className="p-5">
+                  <div className="ui-panel-padding">
                     <EmptyState icon={CheckCircle2} message="No upcoming tasks" />
                   </div>
                 ) : (
@@ -497,8 +534,8 @@ export default function DashboardPage() {
             </section>
 
             {/* Campaign Budget */}
-            <section className={`${visibleWidgets.campaigns === false ? "hidden" : ""} rounded-card border border-line bg-surface overflow-hidden`}>
-              <div className="flex items-center justify-between px-5 py-4 border-b border-line">
+            <section className={`${visibleWidgets.campaigns === false ? "hidden" : ""} rounded-card border border-line bg-surface shadow-raised overflow-hidden`}>
+              <div className="flex items-center justify-between ui-panel-heading border-b border-line">
                 <div className="flex items-center gap-2">
                   <BarChart3 size={16} className="text-ink-muted" />
                   <h2 className="text-section font-semibold text-ink">Campaign Budget</h2>
@@ -545,8 +582,8 @@ export default function DashboardPage() {
             </section>
 
             {/* Recent Activity Feed */}
-            <section className={`${visibleWidgets.activity === false ? "hidden" : ""} rounded-card border border-line bg-surface overflow-hidden`}>
-              <div className="px-5 py-4 border-b border-line">
+            <section className={`${visibleWidgets.activity === false ? "hidden" : ""} rounded-card border border-line bg-surface shadow-raised overflow-hidden`}>
+              <div className="ui-panel-heading border-b border-line">
                 <div className="flex items-center gap-2">
                   <Activity size={16} className="text-ink-muted" />
                   <h2 className="text-section font-semibold text-ink">Recent Activity</h2>
@@ -561,7 +598,7 @@ export default function DashboardPage() {
                 style={{ scrollbarWidth: "thin", scrollbarColor: "#e2e2e0 transparent" }}
               >
                 {quotes.length === 0 && leads.length === 0 ? (
-                  <div className="p-5">
+                  <div className="ui-panel-padding">
                     <EmptyState icon={Activity} message="No recent activity" />
                   </div>
                 ) : (

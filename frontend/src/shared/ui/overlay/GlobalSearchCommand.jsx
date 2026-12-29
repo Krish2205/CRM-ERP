@@ -69,13 +69,13 @@ export default function GlobalSearchCommand() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed right-5 top-4 z-[var(--z-sticky)] inline-flex h-10 items-center gap-2 rounded-full border border-line bg-surface px-3 text-label font-medium text-ink-secondary shadow-sm transition hover:bg-sunken focus-visible:outline-2 focus-visible:outline-accent"
+        className="inline-flex h-9 items-center gap-2 rounded-control border border-line bg-canvas px-3 text-label font-medium text-ink-secondary transition hover:bg-sunken focus-visible:outline-2 focus-visible:outline-highlight md:w-64"
         aria-label="Search workspace"
         title="Search workspace (Ctrl or Command + K)"
       >
         <Search size={15} />
-        <span className="hidden sm:inline">Search</span>
-        <kbd className="hidden rounded border border-line px-1.5 py-0.5 text-[10px] text-ink-muted md:inline-flex"><Command size={10} className="mr-1" />K</kbd>
+        <span className="hidden flex-1 text-left sm:inline">Search workspace</span>
+        <kbd className="hidden rounded border border-line bg-surface px-1.5 py-0.5 text-[10px] text-ink-muted md:inline-flex"><Command size={10} className="mr-1" />K</kbd>
       </button>
       <Modal isOpen={open} onClose={() => setOpen(false)} title="Search workspace" subtitle="Find CRM and manufacturing records" size="lg">
         <div className="space-y-4">

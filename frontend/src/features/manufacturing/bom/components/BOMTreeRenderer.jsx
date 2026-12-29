@@ -43,7 +43,7 @@ function BOMNode({ node, level, levelPath, expandedLevels, toggleExpanded }) {
 
   const levelColors = {
     0: { 
-      bg: 'bg-gradient-to-r from-slate-800 to-slate-700', 
+      bg: 'bg-ink', 
       text: 'text-white',
       icon: Package
     },
@@ -53,7 +53,7 @@ function BOMNode({ node, level, levelPath, expandedLevels, toggleExpanded }) {
       icon: Factory
     },
     2: { 
-      bg: 'bg-gradient-to-r from-violet-600 to-purple-600', 
+      bg: 'bg-highlight', 
       text: 'text-white',
       icon: Box
     },
@@ -84,7 +84,7 @@ function BOMNode({ node, level, levelPath, expandedLevels, toggleExpanded }) {
           <div className="flex items-center gap-4 flex-1 min-w-0">
             
             {/* Expand/Collapse Icon */}
-            <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0">
+            <div className="w-8 h-8 rounded-card bg-white/20 flex items-center justify-center flex-shrink-0">
               {hasChildren ? (
                 isExpanded ? <ChevronDown size={18} className={colors.text} /> : <ChevronRight size={18} className={colors.text} />
               ) : (
@@ -138,7 +138,7 @@ function BOMNode({ node, level, levelPath, expandedLevels, toggleExpanded }) {
           ))}
           
           {/* Components Summary */}
-          <div className="bg-white rounded-lg border border-slate-200 p-4 mt-4">
+          <div className="bg-white rounded-card border border-slate-200 p-4 mt-4">
             <h4 className="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">
               <Settings size={14} />
               Component Details

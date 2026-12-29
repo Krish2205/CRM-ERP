@@ -22,10 +22,10 @@ export default function Drawer({ isOpen, onClose, title, children, position = 'r
   }, [isOpen]);
 
   const positionClasses = {
-    right: 'right-0 inset-y-0 w-full sm:max-w-md border-l border-line',
-    left: 'left-0 inset-y-0 w-full sm:max-w-md border-r border-line',
-    top: 'top-0 inset-x-0 max-h-[90dvh] border-b border-line',
-    bottom: 'bottom-0 inset-x-0 max-h-[90dvh] border-t border-line',
+    right: 'right-0 inset-y-0 w-full sm:max-w-md border-l border-line sm:rounded-l-overlay',
+    left: 'left-0 inset-y-0 w-full sm:max-w-md border-r border-line sm:rounded-r-overlay',
+    top: 'top-0 inset-x-0 max-h-[90dvh] border-b border-line rounded-b-overlay',
+    bottom: 'bottom-0 inset-x-0 max-h-[90dvh] border-t border-line rounded-t-overlay',
   };
 
   return (
@@ -56,7 +56,7 @@ export default function Drawer({ isOpen, onClose, title, children, position = 'r
             className={`fixed ${positionClasses[position] || positionClasses.right} flex flex-col bg-surface shadow-overlay outline-none`}
           >
             {/* Header */}
-            <div className="flex flex-shrink-0 items-center justify-between border-b border-line px-5 py-3">
+            <div className="ui-panel-heading flex flex-shrink-0 items-center justify-between border-b border-line">
               <h2 id={titleId} className="text-section font-semibold text-ink">
                 {title}
               </h2>
@@ -71,7 +71,7 @@ export default function Drawer({ isOpen, onClose, title, children, position = 'r
             </div>
 
             {/* Content */}
-            <div className="flex-1 overflow-y-auto px-5 py-4">
+            <div className="min-h-0 flex-1 overflow-y-auto ui-panel-padding">
               {children}
             </div>
           </Motion.div>

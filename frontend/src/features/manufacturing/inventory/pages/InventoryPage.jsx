@@ -168,13 +168,14 @@ export default function InventoryPage() {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="w-full space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">
+          <p className="text-micro font-semibold uppercase tracking-wider text-highlight">Manufacturing ERP</p>
+          <h1 className="text-display font-extrabold tracking-tight text-ink">
             Inventory & Stock
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-body text-ink-muted">
             Track live material stock, reservations, and inward/outward movements
           </p>
         </div>
@@ -239,9 +240,9 @@ export default function InventoryPage() {
       <ErrorBanner message={error} onRetry={loadData} />
 
       {activeTab === "stock" ? (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="p-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-            <div className="inline-flex items-center bg-white border border-slate-200 rounded-2xl p-1 shadow-sm self-start">
+        <div className="bg-surface border border-line rounded-card overflow-hidden">
+          <div className="p-4 border-b border-line flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div className="inline-flex items-center bg-sunken border border-line rounded-control p-1 self-start">
               {[
                 { key: "ALL", label: "ALL RECORDS" },
                 { key: "RM", label: "RAW (RM)" },
@@ -251,10 +252,10 @@ export default function InventoryPage() {
                 <button
                   key={tab.key}
                   onClick={() => setTypeFilter(tab.key)}
-                  className={`px-3.5 py-1.5 rounded-xl text-[11px] font-bold tracking-wider uppercase transition ${
+                  className={`px-3.5 py-1.5 rounded-chip text-label font-semibold transition-colors ${
                     typeFilter === tab.key
-                      ? "bg-slate-900 text-white shadow-sm"
-                      : "text-slate-500 hover:text-slate-800"
+                      ? "bg-highlight text-white"
+                      : "text-ink-muted hover:text-ink"
                   }`}
                 >
                   {tab.label}
@@ -277,7 +278,7 @@ export default function InventoryPage() {
 
               <button
                 onClick={exportCsv}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-card text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition"
               >
                 <Download size={13} />
                 Export CSV
@@ -286,7 +287,7 @@ export default function InventoryPage() {
               {lowStockCount > 0 && (
                 <button
                   onClick={handleCreateLowStockPO}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-brand text-on-brand hover:bg-brand-hover transition"
                 >
                   <ShoppingBag size={13} />
                   Create Low-Stock PO
@@ -307,8 +308,8 @@ export default function InventoryPage() {
           </div>
 
           <div className="overflow-x-auto max-h-[60vh] overflow-y-auto">
-            <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 text-slate-500 text-xs uppercase sticky top-0 z-10">
+            <table className="manufacturing-grid w-full text-sm text-left">
+              <thead className="bg-sunken text-ink-secondary text-label sticky top-0 z-10">
                 <tr>
                   <th className="px-4 py-3">Code</th>
                   <th className="px-4 py-3">Material</th>
@@ -336,7 +337,7 @@ export default function InventoryPage() {
                   </tr>
                 ) : (
                   filteredItems.map((item) => (
-                    <tr key={item.id} className="hover:bg-slate-50/70">
+                    <tr key={item.id} className="hover:bg-ice">
                       <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-800">
                         {item.material_code}
                       </td>
@@ -385,10 +386,10 @@ export default function InventoryPage() {
           </div>
         </div>
       ) : activeTab === "transactions" ? (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div className="bg-white border border-slate-200 rounded-card overflow-hidden">
           <div className="overflow-x-auto max-h-[60vh] overflow-y-auto">
-            <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 text-slate-500 text-xs uppercase sticky top-0 z-10">
+            <table className="manufacturing-grid w-full text-sm text-left">
+              <thead className="bg-sunken text-ink-secondary text-label sticky top-0 z-10">
                 <tr>
                   <th className="px-4 py-3">Date</th>
                   <th className="px-4 py-3">Material</th>
@@ -407,7 +408,7 @@ export default function InventoryPage() {
                   </tr>
                 ) : (
                   transactions.map((tx) => (
-                    <tr key={tx.id} className="hover:bg-slate-50/70">
+                    <tr key={tx.id} className="hover:bg-ice">
                       <td className="px-4 py-3 text-xs text-slate-500">
                         {new Date(tx.created_at).toLocaleString()}
                       </td>
@@ -440,10 +441,10 @@ export default function InventoryPage() {
           </div>
         </div>
       ) : (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div className="bg-white border border-slate-200 rounded-card overflow-hidden">
           <div className="overflow-x-auto max-h-[60vh] overflow-y-auto">
-            <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 text-slate-500 text-xs uppercase sticky top-0 z-10">
+            <table className="manufacturing-grid w-full text-sm text-left">
+              <thead className="bg-sunken text-ink-secondary text-label sticky top-0 z-10">
                 <tr>
                   <th className="px-4 py-3">PO Number</th>
                   <th className="px-4 py-3">Supplier</th>
@@ -462,7 +463,7 @@ export default function InventoryPage() {
                   </tr>
                 ) : (
                   purchaseOrders.map((po) => (
-                    <tr key={po.id} className="hover:bg-slate-50/70">
+                    <tr key={po.id} className="hover:bg-ice">
                       <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-800">
                         {po.po_number}
                       </td>
@@ -506,7 +507,7 @@ export default function InventoryPage() {
       {/* Adjust Stock Modal */}
       {adjustModal && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6 space-y-4">
+          <div className="bg-white rounded-card shadow-raised w-full max-w-md p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold text-slate-900">
                 Adjust Stock — {adjustModal.material_code}
@@ -610,7 +611,7 @@ export default function InventoryPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-brand text-on-brand rounded-control hover:bg-brand-hover disabled:opacity-50"
                 >
                   <Plus size={14} />
                   {submitting ? "Saving..." : "Save Adjustment"}

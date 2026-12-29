@@ -15,7 +15,7 @@ export default function Modal({
   actions = null,
   maxHeightClass = 'max-h-[92dvh]',
   contentScrollable = true,
-  contentPaddingClass = 'px-5 py-4',
+  contentPaddingClass = 'p-5',
   contentClassName = '',
   role = 'dialog',
   ariaDescribedBy,
@@ -77,7 +77,7 @@ export default function Modal({
           >
             {/* Header */}
             {(title || actions || showCloseButton) && (
-              <div className="flex flex-shrink-0 items-center justify-between border-b border-line px-5 py-3">
+              <div className="ui-panel-heading flex flex-shrink-0 items-center justify-between border-b border-line">
                 <div className="min-w-0 pr-2">
                   {title && (
                     <h2 id={titleId} className="text-section font-semibold text-ink truncate">

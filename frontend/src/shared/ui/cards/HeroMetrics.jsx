@@ -1,69 +1,30 @@
 import AnimatedNumber from '@/shared/motion/AnimatedNumber.jsx';
+import { cloneElement, isValidElement } from 'react';
 
 export default function HeroMetrics({ items = [], className = '' }) {
-  const [primary, ...rest] = items;
-
-  if (!primary) return null;
-
-  const PrimaryTag = typeof primary.onClick === 'function' ? 'button' : 'div';
+  if (!items.length) return null;
+  const tones = ['bg-highlight-soft text-highlight', 'bg-info-soft text-info', 'bg-accent-soft text-accent-strong', 'bg-success-soft text-success'];
 
   return (
-    <section
-      className={`on-dark relative overflow-hidden rounded-overlay p-5 md:p-7 text-white bg-[radial-gradient(120%_140%_at_70%_0%,#b84a00_0%,#8f1d12_55%,#5c0b35_100%)] ${className}`}
-    >
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
-        <PrimaryTag
-          type={typeof primary.onClick === 'function' ? 'button' : undefined}
-          onClick={primary.onClick}
-          className={`lg:col-span-5 min-w-0 text-left rounded-card ${
-            typeof primary.onClick === 'function'
-              ? 'cursor-pointer transition-colors hover:bg-white/10 active:scale-[0.99] p-2 -m-2'
-              : ''
-          }`}
-        >
-          <p className="text-body font-medium text-white/90">{primary.label}</p>
-          <p
-            className="mt-2 truncate text-hero font-semibold tabular-nums tracking-tight text-white"
-            title={primary.value !== undefined && primary.value !== null ? String(primary.value) : ''}
-          >
-            {Number.isInteger(primary.value) ? <AnimatedNumber value={primary.value} /> : (primary.value ?? '–')}
-          </p>
-          {primary.sub && (
-            <p className="mt-2 text-label font-medium text-white/80">{primary.sub}</p>
-          )}
-        </PrimaryTag>
-
-        <div className="lg:col-span-7 flex flex-col gap-2.5">
-          {rest.slice(0, 3).map((item, idx) => {
-            const ItemTag = typeof item.onClick === 'function' ? 'button' : 'div';
-            return (
-              <ItemTag
-                key={item.label || idx}
-                type={typeof item.onClick === 'function' ? 'button' : undefined}
-                onClick={item.onClick}
-                className={`flex w-full items-center justify-between gap-3 rounded-full border border-white/20 bg-white/10 px-5 py-3 text-left ${
-                  typeof item.onClick === 'function'
-                    ? 'cursor-pointer transition-colors hover:bg-white/20 active:scale-[0.99]'
-                    : ''
-                }`}
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-body font-medium text-white/90">{item.label}</p>
-                  {item.sub && (
-                    <p className="truncate text-micro text-white/75">{item.sub}</p>
-                  )}
-                </div>
-                <p
-                  className="shrink-0 text-section font-semibold tabular-nums text-white"
-                  title={item.value !== undefined && item.value !== null ? String(item.value) : ''}
-                >
-                  {Number.isInteger(item.value) ? <AnimatedNumber value={item.value} /> : (item.value ?? '–')}
-                </p>
-              </ItemTag>
-            );
-          })}
-        </div>
-      </div>
+    <section aria-label="Workspace metrics" className={`grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-4 ${className}`}>
+      {items.map((item, index) => {
+        const Tag = typeof item.onClick === 'function' ? 'button' : 'div';
+        return (
+          <Tag key={item.label || index} type={Tag === 'button' ? 'button' : undefined} onClick={item.onClick}
+            className={`group relative min-w-0 overflow-hidden rounded-card border border-line bg-surface ui-panel-padding text-left shadow-raised transition-colors hover:border-highlight/40`}>
+            <div className="flex items-center gap-3">
+              <span className={`grid size-10 shrink-0 place-items-center rounded-control ${tones[index % tones.length]}`}>
+                {isValidElement(item.icon) && cloneElement(item.icon, { size: 21, 'aria-hidden': true })}
+              </span>
+              <p className="text-label font-semibold text-ink-secondary">{item.label}</p>
+            </div>
+            <p className="mt-3 truncate text-kpi font-extrabold tabular-nums text-ink" title={String(item.value ?? '')}>
+              {Number.isInteger(item.value) ? <AnimatedNumber value={item.value} /> : (item.value ?? '–')}
+            </p>
+            {item.sub && <p className="mt-1 text-label text-ink-muted">{item.sub}</p>}
+          </Tag>
+        );
+      })}
     </section>
   );
 }

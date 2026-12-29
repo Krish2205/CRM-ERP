@@ -50,8 +50,8 @@ export default function WorkspaceSettingsPage() {
   };
 
   return (
-    <form onSubmit={save} className="space-y-5">
-      <section className="rounded-card border border-line bg-surface p-5">
+    <form onSubmit={save} className="space-y-4">
+      <section className="ui-panel ui-panel-padding">
         <div className="flex items-start gap-3">
           <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-control bg-accent-soft text-accent-strong">
             <Settings2 size={19} />
@@ -82,7 +82,7 @@ export default function WorkspaceSettingsPage() {
         )}
       </section>
 
-      <section className="rounded-card border border-line bg-surface p-5">
+      <section className="ui-panel ui-panel-padding">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-section font-semibold text-ink">Workspace terminology</h2>

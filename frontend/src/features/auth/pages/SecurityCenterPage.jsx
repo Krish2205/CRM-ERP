@@ -285,18 +285,18 @@ export default function SecurityCenterPage() {
 
   if (!canManageAccess) {
     return (
-      <div className="bg-white border border-slate-200 rounded-xl p-6 text-sm text-slate-600">
+      <div className="ui-panel ui-panel-padding text-sm text-slate-600">
         You do not have permission to manage access control.
       </div>
     );
   }
 
   return (
-    <div className="space-y-5">
-      <section className="bg-white border border-slate-200 rounded-xl p-5">
+    <div className="ui-page-width py-6 space-y-4">
+      <section className="ui-panel ui-panel-padding">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold text-slate-900 flex items-center gap-2">
+            <h1 className="text-display font-extrabold text-ink flex items-center gap-2">
               <Shield size={20} className="text-slate-700" />
               Security Center
             </h1>
@@ -305,7 +305,7 @@ export default function SecurityCenterPage() {
           <button
             onClick={refreshAll}
             disabled={busy}
-            className="px-3 py-2 text-sm border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50 disabled:opacity-50 inline-flex items-center gap-2"
+            className="h-10 px-4 text-body bg-sunken rounded-control text-highlight-strong hover:bg-ice disabled:opacity-50 inline-flex items-center gap-2"
           >
             <RefreshCw size={14} />
             Refresh
@@ -313,28 +313,28 @@ export default function SecurityCenterPage() {
         </div>
       </section>
 
-      <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-        <h2 className="text-base font-semibold text-slate-900">Create User</h2>
+      <section className="ui-panel ui-panel-padding space-y-4">
+        <h2 className="text-section font-bold text-ink">Create User</h2>
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
           <input
             value={newUserEmail}
             onChange={(event) => setNewUserEmail(event.target.value)}
             type="email"
             placeholder="email"
-            className="px-3 py-2 border border-slate-300 rounded-lg text-sm"
+            className="h-10 px-3 border border-control rounded-control bg-surface text-body text-ink"
           />
           <input
             value={newUserFullName}
             onChange={(event) => setNewUserFullName(event.target.value)}
             placeholder="full name"
-            className="px-3 py-2 border border-slate-300 rounded-lg text-sm"
+            className="h-10 px-3 border border-control rounded-control bg-surface text-body text-ink"
           />
           <input
             value={newUserPassword}
             onChange={(event) => setNewUserPassword(event.target.value)}
             type="password"
             placeholder="initial password"
-            className="px-3 py-2 border border-slate-300 rounded-lg text-sm"
+            className="h-10 px-3 border border-control rounded-control bg-surface text-body text-ink"
           />
           <label className="flex items-center gap-2 text-sm text-slate-700 px-1">
             <input
@@ -368,15 +368,15 @@ export default function SecurityCenterPage() {
         <button
           onClick={createUser}
           disabled={busy || !newUserEmail.trim() || !newUserFullName.trim() || !createUserStrength.meetsPolicy}
-          className="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-semibold disabled:opacity-50"
+          className="h-10 px-4 bg-brand text-on-brand rounded-control text-body font-semibold shadow-primary hover:bg-brand-hover disabled:opacity-50"
         >
           Create User
         </button>
       </section>
 
-      <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+      <section className="ui-panel ui-panel-padding space-y-4">
         <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
-          <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
+          <h2 className="text-section font-bold text-ink flex items-center gap-2">
             <Users size={18} className="text-slate-700" />
             Users Directory
           </h2>
@@ -431,9 +431,9 @@ export default function SecurityCenterPage() {
           </select>
         </FilterBar>
 
-        <div className="overflow-x-auto border border-slate-200 rounded-lg">
+        <div className="overflow-x-auto border border-line rounded-card">
           <table className="min-w-full text-sm">
-            <thead className="bg-slate-50 text-slate-600">
+            <thead className="bg-sunken text-ink-secondary">
               <tr>
                 <th className="text-left px-3 py-2">User</th>
                 <th className="text-left px-3 py-2">Roles</th>
@@ -531,9 +531,9 @@ export default function SecurityCenterPage() {
         </div>
       </section>
 
-      <section className="bg-white border border-slate-200 rounded-xl p-5 grid grid-cols-1 xl:grid-cols-3 gap-5">
+      <section className="ui-panel ui-panel-padding grid grid-cols-1 xl:grid-cols-3 gap-5">
         <div className="space-y-3">
-          <h2 className="text-base font-semibold text-slate-900">Roles</h2>
+          <h2 className="text-section font-bold text-ink">Roles</h2>
           <div className="space-y-2 max-h-[340px] overflow-y-auto">
             {roles.map((role) => (
               <button
@@ -552,13 +552,13 @@ export default function SecurityCenterPage() {
               value={newRoleName}
               onChange={(event) => setNewRoleName(event.target.value)}
               placeholder="new role name"
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+              className="w-full h-10 px-3 border border-control rounded-control bg-surface text-body text-ink"
             />
             <input
               value={newRoleDescription}
               onChange={(event) => setNewRoleDescription(event.target.value)}
               placeholder="description"
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+              className="w-full h-10 px-3 border border-control rounded-control bg-surface text-body text-ink"
             />
             <button
               onClick={createRole}
@@ -571,7 +571,7 @@ export default function SecurityCenterPage() {
         </div>
 
         <div className="xl:col-span-2 space-y-3">
-          <h2 className="text-base font-semibold text-slate-900">Role Permissions</h2>
+          <h2 className="text-section font-bold text-ink">Role Permissions</h2>
           {!selectedRole ? (
             <p className="text-sm text-slate-500">Select a role to edit permissions.</p>
           ) : (
@@ -581,13 +581,13 @@ export default function SecurityCenterPage() {
                   value={roleEditName}
                   onChange={(event) => setRoleEditName(event.target.value)}
                   disabled={selectedRole.is_system}
-                  className="px-3 py-2 border border-slate-300 rounded-lg text-sm disabled:bg-slate-100"
+                  className="h-10 px-3 border border-control rounded-control bg-surface text-body text-ink disabled:bg-slate-100"
                   placeholder="role name"
                 />
                 <input
                   value={roleEditDescription}
                   onChange={(event) => setRoleEditDescription(event.target.value)}
-                  className="px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                  className="h-10 px-3 border border-control rounded-control bg-surface text-body text-ink"
                   placeholder="description"
                 />
               </div>
@@ -620,7 +620,7 @@ export default function SecurityCenterPage() {
                 <button
                   onClick={saveRoleChanges}
                   disabled={busy}
-                  className="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-semibold disabled:opacity-50"
+                  className="h-10 px-4 bg-brand text-on-brand rounded-control text-body font-semibold shadow-primary hover:bg-brand-hover disabled:opacity-50"
                 >
                   Save Role
                 </button>
@@ -657,20 +657,20 @@ export default function SecurityCenterPage() {
                 value={editEmail}
                 onChange={(event) => setEditEmail(event.target.value)}
                 placeholder="email"
-                className="px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                className="h-10 px-3 border border-control rounded-control bg-surface text-body text-ink"
               />
               <input
                 value={editFullName}
                 onChange={(event) => setEditFullName(event.target.value)}
                 placeholder="full name"
-                className="px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                className="h-10 px-3 border border-control rounded-control bg-surface text-body text-ink"
               />
               <input
                 value={editPassword}
                 onChange={(event) => setEditPassword(event.target.value)}
                 type="password"
                 placeholder="new password (optional)"
-                className="px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                className="h-10 px-3 border border-control rounded-control bg-surface text-body text-ink"
               />
               <label className="text-sm flex items-center gap-2 px-1">
                 <input
@@ -705,14 +705,14 @@ export default function SecurityCenterPage() {
             <div className="flex justify-end gap-2">
               <button
                 onClick={closeEditUser}
-                className="px-4 py-2 border border-slate-300 rounded-lg text-sm"
+                className="h-10 px-4 bg-sunken rounded-control text-body text-highlight-strong hover:bg-ice"
               >
                 Cancel
               </button>
               <button
                 onClick={saveEditedUser}
                 disabled={busy || !editEmail.trim() || !editFullName.trim() || (editPassword.trim() && !editUserStrength.meetsPolicy)}
-                className="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-semibold disabled:opacity-50"
+                className="h-10 px-4 bg-brand text-on-brand rounded-control text-body font-semibold shadow-primary hover:bg-brand-hover disabled:opacity-50"
               >
                 Save User
               </button>

@@ -561,7 +561,7 @@ To run the full app locally with the frontend and backend running concurrently w
 ```bash
 npm start
 ```
-This script starts Vite, waits until the server is responsive, and then launches the Electron desktop shell.
+This script starts the FastAPI backend and Vite, waits for the backend readiness endpoint and frontend, and then launches Electron. Closing the desktop application stops the development processes. The backend launcher uses `backend/venv` when present and otherwise uses the system Python. Install `backend/requirements.txt` in that environment first.
 
 ---
 

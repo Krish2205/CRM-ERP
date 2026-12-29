@@ -33,9 +33,9 @@ export default function ConfigurationMaster() {
   return (
     <div className="h-full flex flex-col min-h-0 bg-canvas overflow-hidden">
       <div className="bg-surface border-b border-line sticky top-0 z-(--z-sticky) shrink-0">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+        <div className="ui-page-width pt-4">
           <div>
-            <h1 className="text-title font-semibold text-ink tracking-tight">
+            <h1 className="text-display font-extrabold text-ink tracking-tight">
               Dynamic Configuration Center
             </h1>
             <p className="text-body text-ink-muted mt-0.5">
@@ -95,17 +95,17 @@ export default function ConfigurationMaster() {
           </div>
         ) : activeTab === 'companies' ? (
           <div
-            className="flex-1 min-h-0 overflow-y-auto custom-scrollbar max-w-3xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6"
+            className="flex-1 min-h-0 overflow-y-auto custom-scrollbar ui-page-width py-6"
             style={{ scrollbarWidth: 'thin', scrollbarColor: '#e2e2e0 transparent' }}
           >
             <CompanyProfilesManagerPage />
           </div>
         ) : activeTab === 'workspace' ? (
-          <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar max-w-4xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6">
+          <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar ui-page-width py-6">
             <WorkspaceSettingsPage />
           </div>
         ) : (
-          <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6">
+          <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar ui-page-width py-6">
             <CustomFieldsManagerPage />
           </div>
         )}

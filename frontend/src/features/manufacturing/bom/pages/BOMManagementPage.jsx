@@ -323,10 +323,10 @@ export default function BOMManagementPage() {
       {/* Full Screen BOM View - Kept for functionality but updated styles */}
       {showFullScreen && selectedBOM && bomTree && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-md z-50 overflow-hidden p-6">
-          <div className="bg-white rounded-xl w-full h-full flex flex-col max-w-[1600px] mx-auto shadow-lg border border-slate-200">
+          <div className="bg-white rounded-card w-full h-full flex flex-col max-w-[1600px] mx-auto shadow-raised border border-slate-200">
             {/* Fullscreen Header */}
             <div className="flex items-center justify-between px-8 py-6 border-b border-slate-100">
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-indigo-100">
                    <Layers size={20} />
                 </div>
@@ -336,7 +336,7 @@ export default function BOMManagementPage() {
                       {bomTree.bom_name || 'BOM Specification'}
                     </h2>
                     {searchParams.get('open') && (
-                      <span className="px-2 py-0.5 text-[9px] font-black uppercase tracking-wider bg-indigo-600 text-white rounded-md">
+                      <span className="px-2 py-0.5 text-[9px] font-black uppercase tracking-wider bg-highlight text-white rounded-md">
                         Linked via Quotation
                       </span>
                     )}
@@ -344,7 +344,7 @@ export default function BOMManagementPage() {
                   <p className="text-[11px] text-slate-500 font-medium">
                     {bomTree.finished_good_code} — {bomTree.finished_good_name}
                     {bomTree.finished_good_characteristic_class_code && (
-                      <span className="ml-2 px-2 py-0.5 bg-slate-900 text-white rounded-md text-[9px] font-black uppercase tracking-wider">
+                      <span className="ml-2 px-2 py-0.5 bg-highlight text-white rounded-md text-[9px] font-black uppercase tracking-wider">
                         CL_{bomTree.finished_good_characteristic_class_code}
                       </span>
                     )}
@@ -374,20 +374,20 @@ export default function BOMManagementPage() {
                   <div className="mb-8 flex gap-3">
                     <button
                       onClick={() => openAddAssemblyModal()}
-                      className="h-10 px-5 bg-white border border-slate-200 rounded-xl text-[11px] font-black uppercase tracking-wider text-slate-600 hover:border-slate-900 hover:text-slate-900 transition-all flex items-center gap-2 shadow-sm"
+                      className="h-10 px-5 bg-white border border-slate-200 rounded-card text-[11px] font-black uppercase tracking-wider text-slate-600 hover:border-slate-900 hover:text-slate-900 transition-all flex items-center gap-2 shadow-raised"
                     >
                       <Plus size={14} strokeWidth={3} /> Add Assembly
                     </button>
                     <button
                       onClick={() => openAddComponentModal()}
-                      className="h-10 px-5 bg-indigo-600 text-white rounded-xl text-[11px] font-black uppercase tracking-wider hover:bg-indigo-700 transition-all flex items-center gap-2 shadow-lg shadow-indigo-100"
+                      className="h-10 px-5 bg-brand text-on-brand rounded-control text-[11px] font-black uppercase tracking-wider hover:bg-brand-hover transition-all flex items-center gap-2 shadow-lg shadow-indigo-100"
                     >
                       <Plus size={14} strokeWidth={3} /> Add Component
                     </button>
                   </div>
 
                   {/* BOM Tree with inherited styles */}
-                  <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden p-6">
+                  <div className="bg-white rounded-card border border-slate-200 shadow-raised overflow-hidden p-5">
                     <BOMTreeView
                       items={bomTree.items}
                       onAddAssembly={(parentId) => {
@@ -409,19 +409,19 @@ export default function BOMManagementPage() {
         </div>
       )}
 
-      <div className="max-w-[1680px] mx-auto w-full flex-1 flex flex-col min-h-0">
+      <div className="w-full flex-1 flex flex-col min-h-0">
         {/* Condensed Header */}
-        <div className="flex items-center justify-between mb-8 border-b border-slate-100 pb-6 shrink-0">
-          <div className="flex items-center gap-4">
-            <div className="w-10 h-10 bg-slate-900 rounded-xl flex items-center justify-center text-white shadow-lg shadow-slate-200">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-4 border-b border-line pb-4 shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="size-10 bg-highlight-soft rounded-control flex items-center justify-center text-highlight">
                <Layers size={20} />
             </div>
             <div>
-              <h1 className="text-xl font-bold tracking-tight text-slate-900">BOM Management</h1>
-              <p className="text-[11px] text-slate-500 font-medium">BOM Specification & Assembly Registry</p>
+              <h1 className="text-display font-extrabold tracking-tight text-ink">BOM Management</h1>
+              <p className="text-body text-ink-muted">BOM specifications and assembly registry</p>
             </div>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="relative group">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
               <input
@@ -429,12 +429,12 @@ export default function BOMManagementPage() {
                 placeholder="Search BOMs, Finished Goods..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-9 pr-4 h-10 bg-white border border-slate-200 rounded-xl text-xs font-medium focus:ring-4 focus:ring-indigo-50 focus:border-indigo-200 outline-none w-72 transition-all shadow-sm"
+                className="pl-9 pr-4 h-10 bg-surface border border-control rounded-control text-body text-ink w-full sm:w-64 transition-colors focus:border-highlight"
               />
             </div>
             <button
               onClick={() => { setShowCreateBOMModal(true); loadFinishedGoods(); }}
-              className="h-10 px-5 bg-indigo-600 text-white rounded-xl text-[11px] font-bold uppercase tracking-wider hover:bg-indigo-700 active:scale-95 transition-all flex items-center gap-2 shadow-lg shadow-indigo-100"
+              className="h-10 px-4 bg-brand text-on-brand rounded-control text-body font-semibold hover:bg-brand-hover active:translate-y-px transition-colors flex items-center gap-2"
             >
               <Plus size={16} strokeWidth={3} />
               Create BOM
@@ -451,8 +451,8 @@ export default function BOMManagementPage() {
         </div>
 
         {/* Sophisticated Data View */}
-        <div className="bg-white border border-slate-200 rounded-lg shadow-[0_4px_20px_rgba(0,0,0,0.02)] overflow-hidden flex-1 min-h-0 flex flex-col">
-          <div className="bg-slate-50/50 border-b border-slate-100 px-6 py-4 flex items-center justify-between shrink-0">
+        <div className="bg-surface border border-line rounded-card overflow-hidden flex-1 min-h-0 flex flex-col">
+          <div className="bg-sunken border-b border-line px-4 py-3 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-2">
                <span className="text-[10px] font-black text-slate-800 uppercase tracking-[0.2em]">Assembly Matrix</span>
                <div className="h-1 w-1 bg-slate-300 rounded-full" />
@@ -559,7 +559,7 @@ export default function BOMManagementPage() {
           contentClassName="bg-slate-50/70"
         >
           <div className="p-6">
-            <form onSubmit={handleCreateBOM} className="bg-white border border-slate-200/80 rounded-xl p-6 shadow-sm space-y-6">
+            <form onSubmit={handleCreateBOM} className="bg-white border border-slate-200/80 rounded-card p-5 shadow-raised space-y-4">
               <div className="space-y-2">
                 <label className="block text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Finished Good</label>
                 {loadingFG ? (
@@ -571,7 +571,7 @@ export default function BOMManagementPage() {
                     <select
                       value={bomFormData.finished_good_id}
                       onChange={(e) => setBomFormData({ ...bomFormData, finished_good_id: e.target.value })}
-                      className="w-full h-12 border rounded-xl px-4 py-2 text-sm transition-all outline-none border-slate-200 focus:ring-4 focus:ring-indigo-50 focus:border-indigo-300 bg-white shadow-sm cursor-pointer appearance-none text-slate-700 font-medium"
+                      className="w-full h-12 border rounded-card px-4 py-2 text-sm transition-all outline-none border-slate-200 focus:ring-4 focus:ring-indigo-50 focus:border-indigo-300 bg-white shadow-raised cursor-pointer appearance-none text-slate-700 font-medium"
                       required
                     >
                       <option value="">-- SELECT FINISHED GOOD --</option>
@@ -621,7 +621,7 @@ export default function BOMManagementPage() {
                   value={bomFormData.bom_name}
                   onChange={(e) => setBomFormData({ ...bomFormData, bom_name: e.target.value })}
                   placeholder={selectedFinishedGood ? `${selectedFinishedGood.code} STANDARD` : 'e.g. FG-WOVEN-BAG STANDARD'}
-                  className="w-full h-12 border rounded-xl px-4 py-2 text-sm transition-all outline-none border-slate-200 focus:ring-4 focus:ring-indigo-50 focus:border-indigo-300 bg-white shadow-sm text-slate-700 font-medium"
+                  className="w-full h-12 border rounded-card px-4 py-2 text-sm transition-all outline-none border-slate-200 focus:ring-4 focus:ring-indigo-50 focus:border-indigo-300 bg-white shadow-raised text-slate-700 font-medium"
                 />
                 <p className="text-[10px] text-slate-400 ml-1">If left empty, the system will generate a default BOM name.</p>
               </div>
@@ -631,7 +631,7 @@ export default function BOMManagementPage() {
                 <button
                   type="submit"
                   disabled={!bomFormData.finished_good_id || loading}
-                  className="px-8 h-12 bg-indigo-600 disabled:bg-slate-300 disabled:cursor-not-allowed text-white rounded-xl text-[10px] font-black uppercase tracking-[0.2em] shadow-lg shadow-indigo-100 hover:bg-indigo-700 active:scale-95 transition-all"
+                  className="px-8 h-12 bg-brand disabled:bg-sunken disabled:cursor-not-allowed text-on-brand rounded-xl text-[10px] font-black uppercase tracking-[0.2em] shadow-lg shadow-indigo-100 hover:bg-brand-hover active:scale-95 transition-all"
                 >
                   {loading ? 'Creating...' : 'Create BOM'}
                 </button>
@@ -776,7 +776,7 @@ export default function BOMManagementPage() {
 
                 <div className="flex gap-4 pt-4">
                   <button type="button" onClick={() => setShowEditItemModal(false)} className="flex-1 h-12 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:text-slate-900 hover:bg-slate-50 transition-all">Dismiss</button>
-                  <button type="submit" className="flex-1 h-12 bg-indigo-600 text-white rounded-xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-indigo-700 active:scale-95 transition-all shadow-lg shadow-indigo-100">
+                  <button type="submit" className="flex-1 h-12 bg-brand text-on-brand rounded-control text-[10px] font-black uppercase tracking-[0.2em] hover:bg-brand-hover active:scale-95 transition-all shadow-lg shadow-indigo-100">
                     Sync Changes
                   </button>
                 </div>

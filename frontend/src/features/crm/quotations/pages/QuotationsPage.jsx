@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useState, useMemo, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import api from "@/shared/api/httpClient.js";
-import { getWorkspaceLabel } from "@/shared/lib/workspacePreferences.js";
 import { formatCurrency, formatDate } from "@/shared/lib/formatters.js";
 import { confirmAction, showError, showMessage } from "@/shared/lib/errors.js";
 import { downloadElementAsPdf } from "@/shared/lib/downloads.js";
 import { GridTableContainer, GridTableHeader, GridTableTh, GridTableTbody, GridTableTr, GridTableTd } from "@/shared/design/EnterpriseGrid.jsx";
-import { Pagination, EmptyTableRow, inputCls, selectCls } from "@/shared/ui/layout/PageShell.jsx";
+import { PageRoot, PageHeader, KpiStrip, FilterBar, TableShell, PrimaryButton, Pagination, EmptyTableRow, inputCls, selectCls } from "@/shared/ui/layout/PageShell.jsx";
 import SimpleStatCard from "@/shared/ui/cards/SimpleStatCard.jsx";
 import {
   Plus, X, Pencil, Eye, Trash2, Download,
@@ -20,6 +19,7 @@ import Modal from "@/shared/ui/overlay/Modal.jsx";
 import CustomFieldsEditor from "@/shared/ui/forms/CustomFieldsEditor.jsx";
 import RecordActivityTimeline from "@/shared/ui/forms/RecordActivityTimeline.jsx";
 import SavedViewsControl from "@/shared/ui/layout/SavedViewsControl.jsx";
+import FilterReset from "@/shared/ui/layout/FilterReset.jsx";
 import CsvExportButton from "@/shared/ui/layout/CsvExportButton.jsx";
 
 const API = "/api";
@@ -343,39 +343,20 @@ export default function QuotationsPage() {
 
   /* ─── RENDER ─────────────────────────────────────────────── */
   return (
-    <div className="h-full bg-slate-50 flex flex-col">
-      {/* ── TOP BAR ────────────────────────────────────── */}
-      <div className="shrink-0 bg-slate-50 px-6 pt-6 pb-5 border-b border-slate-200">
-        <div className="max-w-[1600px] mx-auto">
-          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-5">
-            <div>
-              <p className="text-[11px] font-semibold text-indigo-600 uppercase tracking-widest mb-1">Commerce</p>
-              <h1 className="text-xl font-semibold text-slate-900 tracking-tight">{getWorkspaceLabel("quotations", "Quotation Registry")}</h1>
-              <p className="text-xs text-slate-400 mt-0.5 font-medium">Commercial proposals, configuration status, and conversion pipeline.</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setModal(true)}
-                className="h-9 px-4 bg-indigo-600 text-white hover:bg-indigo-700 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer"
-              >
-                <Plus size={13} strokeWidth={2.5} /> Create Quotation
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+    <PageRoot>
+      <PageHeader section="Commerce" title="Quotation Registry" termKey="quotations"
+        subtitle="Commercial proposals and conversion pipeline"
+        actions={<PrimaryButton onClick={() => setModal(true)}><Plus size={13} /> Create Quotation</PrimaryButton>} />
+      <KpiStrip>
             <SimpleStatCard icon={<Receipt />} label="Total Registry" value={analytics.total.toLocaleString()} subValue={fmt(analytics.totalValue)} color="indigo" />
             <SimpleStatCard icon={<CheckCircle2 />} label="Accepted (PO)" value={analytics.accepted.toLocaleString()} subValue={fmt(analytics.acceptedValue)} color="emerald" />
             <SimpleStatCard icon={<Clock />} label="Pending Review" value={analytics.pending.toLocaleString()} subValue={`${analytics.conversionRate.toFixed(1)}% Conv.`} color="amber" />
             <SimpleStatCard icon={<TrendingUp />} label="Avg Valuation" value={fmt(analytics.avgValue)} subValue="Per Quote" color="slate" />
-          </div>
-        </div>
-      </div>
-
-      <div className="max-w-[1600px] w-full mx-auto px-6 pt-4 pb-4 flex-1 flex flex-col min-h-0 gap-4">
+      </KpiStrip>
         {/* ── FILTERS ──────────────────────────────────── */}
-        <div className="shrink-0 bg-white border border-slate-200 rounded-lg px-4 py-3">
-          <div className="flex flex-wrap items-center gap-3">
+        <FilterBar>
+            <FilterReset count={[Boolean(searchTerm), statusFilter !== "All", leadFilter !== "All"].filter(Boolean).length}
+              onReset={() => { setSearchTerm(""); setStatusFilter("All"); setLeadFilter("All"); setCurrentPage(1); }} />
             <input
               type="text" placeholder="Filter by quote # or lead…"
               value={searchTerm} onChange={e => setSearchTerm(e.target.value)}
@@ -409,12 +390,11 @@ export default function QuotationsPage() {
               { key: "status", label: "Status" }, { key: "subtotal", label: "Subtotal" },
               { key: "tax", label: "Tax" }, { key: "total", label: "Total" }, { key: "createdAt", label: "Created at" },
             ]} />
-          </div>
-        </div>
+        </FilterBar>
 
         {selectedQuotes.length > 0 && (
-          <div className="shrink-0 flex flex-wrap items-center gap-3 p-3 bg-indigo-50 rounded-lg border border-indigo-100">
-            <span className="text-sm font-semibold text-indigo-900">{selectedQuotes.length} selected</span>
+          <div className="shrink-0 flex flex-wrap items-center gap-3 p-3 bg-sunken rounded-card border border-line">
+            <span className="text-body font-semibold text-ink">{selectedQuotes.length} selected</span>
             <button onClick={() => bulkUpdateStatus("Sent")} className="text-sm px-3 py-1.5 bg-white border border-indigo-200 rounded-lg hover:bg-indigo-50 transition-colors font-medium">Mark as Sent</button>
             <button onClick={() => bulkUpdateStatus("Accepted")} className="text-sm px-3 py-1.5 bg-white border border-emerald-200 text-emerald-700 rounded-lg hover:bg-emerald-50 transition-colors font-medium">Mark as Accepted</button>
             <button onClick={bulkDelete} className="text-sm px-3 py-1.5 bg-white border border-red-200 text-red-600 rounded-lg hover:bg-red-50 transition-colors font-medium">Delete</button>
@@ -422,10 +402,7 @@ export default function QuotationsPage() {
           </div>
         )}
 
-        <div
-          className="flex-1 min-h-0 overflow-y-auto bg-white rounded-lg border border-slate-200"
-          style={{ scrollbarWidth: 'thin', scrollbarColor: '#e2e8f0 transparent' }}
-        >
+        <TableShell>
           <GridTableContainer className="border-0 rounded-none">
           <GridTableHeader>
             <GridTableTh className="w-10 sticky left-0 z-(--z-sticky) bg-sunken">
@@ -552,8 +529,7 @@ export default function QuotationsPage() {
           </GridTableTbody>
           </GridTableContainer>
           <Pagination currentPage={currentPage} totalPages={totalPages} totalItems={filteredQuotes.length} pageSize={ITEMS_PER_PAGE} onPageChange={setCurrentPage} />
-        </div>
-      </div>
+        </TableShell>
 
       {/* ── CREATE MODAL ──────────────────────────────────────── */}
       {modal && (
@@ -582,7 +558,7 @@ export default function QuotationsPage() {
           fetchQuotes={fetchQuotes}
         />
       )}
-    </div>
+    </PageRoot>
   );
 }
 
@@ -1119,7 +1095,7 @@ function DetailModal({
           {!editing && quote.status === "Accepted" && (
             <button
               onClick={() => onConvert(quote.id)}
-              className="h-12 px-6 bg-indigo-600 text-white rounded-lg text-[10px] font-black uppercase tracking-[0.2em] shadow-md shadow-indigo-200 hover:bg-indigo-700 transition-all flex items-center gap-2"
+              className="h-12 px-6 bg-brand text-on-brand rounded-control text-body font-semibold shadow-primary hover:bg-brand-hover transition-all flex items-center gap-2"
             >
               <ShoppingCart size={14} /> Convert
             </button>
@@ -1995,7 +1971,7 @@ function DetailModal({
               <button onClick={() => setEditing(false)} className="flex-1 px-6 py-4 border border-slate-200 text-slate-400 rounded-[1.25rem] text-[10px] font-black uppercase tracking-[0.2em] hover:bg-slate-50 transition-all">
                 Discard Changes
               </button>
-              <button onClick={handleSave} className="flex-[2] px-10 py-4 bg-indigo-600 text-white rounded-[1.25rem] text-[10px] font-black uppercase tracking-[0.2em] shadow-lg shadow-indigo-100 hover:bg-indigo-700 transition-all">
+              <button onClick={handleSave} className="flex-[2] px-10 py-4 bg-brand text-on-brand rounded-control text-body font-semibold shadow-primary hover:bg-brand-hover transition-all">
                 Save Changes
               </button>
             </div>

@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "start": "concurrently \"npm run dev --prefix frontend\" \"wait-on http://localhost:5173 && npm run electron\"",
+    "start": "concurrently --kill-others --names backend,frontend,desktop \"npm run backend:dev\" \"npm run dev --prefix frontend\" \"wait-on http://localhost:5173 http-get://127.0.0.1:8000/health/ready && npm run electron:dev\"",
+    "backend:dev": "node scripts/start-backend.cjs",
+    "electron:dev": "cross-env CRM_BACKEND_MANAGED=1 npm run electron",
     "electron": "cross-env NODE_ENV=development electron electron",
     "ci:frontend": "npm run lint --prefix frontend && npm run build --prefix frontend",
     "ci:backend": "python -m compileall backend/app"

@@ -271,7 +271,7 @@ export default function BOMEditor({ bomId, bom, variantId, onComponentsChanged, 
             disabled={!variantId}
             className={`px-4 py-2 rounded-xl font-semibold shadow-lg transition-all flex items-center gap-2 ${
               variantId
-                ? 'bg-indigo-600 text-white hover:shadow-md'
+                ? 'bg-highlight text-white hover:shadow-md'
                 : 'bg-slate-300 text-slate-500 cursor-not-allowed'
             }`}
           >
@@ -281,7 +281,7 @@ export default function BOMEditor({ bomId, bom, variantId, onComponentsChanged, 
       </div>
 
       {/* Components Table */}
-      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+      <div className="bg-white rounded-card border border-slate-200 overflow-hidden">
         {components.length === 0 ? (
           <div className="p-8 text-center text-slate-500">
             {variantId ? (
@@ -294,7 +294,7 @@ export default function BOMEditor({ bomId, bom, variantId, onComponentsChanged, 
                       loadMaterials();
                       setShowAddModal(true);
                     }}
-                    className="px-4 py-2 bg-indigo-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-md transition-all flex items-center gap-2 mx-auto"
+                    className="px-4 py-2 bg-brand text-on-brand rounded-control font-semibold shadow-lg hover:shadow-md transition-all flex items-center gap-2 mx-auto"
                   >
                     <Plus size={16} /> Add First Component
                   </button>
@@ -307,7 +307,7 @@ export default function BOMEditor({ bomId, bom, variantId, onComponentsChanged, 
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gradient-to-r from-slate-50 to-slate-100 border-b border-slate-200">
+              <thead className="bg-sunken border-b border-slate-200">
                 <tr>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-slate-900">Seq</th>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-slate-900">Component</th>
@@ -418,14 +418,14 @@ export default function BOMEditor({ bomId, bom, variantId, onComponentsChanged, 
 
       {/* BOM Summary */}
       {variantId && (
-        <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border-2 border-emerald-200 rounded-lg p-6">
+        <div className="bg-success-soft border-2 border-line rounded-card p-6">
           <p className="text-xs font-semibold text-emerald-700 uppercase tracking-wider mb-4">Variant {variantId} Component Summary</p>
           <div className="grid grid-cols-3 gap-4">
-            <div className="bg-white rounded-xl p-4 border border-emerald-200">
+            <div className="bg-white rounded-card p-4 border border-emerald-200">
               <p className="text-sm text-slate-700 font-medium">Components in This Type</p>
               <p className="text-2xl font-bold text-emerald-900 mt-1">{components.length}</p>
             </div>
-            <div className="bg-white rounded-xl p-4 border border-emerald-200">
+            <div className="bg-white rounded-card p-4 border border-emerald-200">
               <p className="text-sm text-slate-700 font-medium">Avg Scrap %</p>
               <p className="text-2xl font-bold text-amber-900 mt-1">
                 {components.length > 0
@@ -433,7 +433,7 @@ export default function BOMEditor({ bomId, bom, variantId, onComponentsChanged, 
                   : '0'}%
               </p>
             </div>
-            <div className="bg-white rounded-xl p-4 border border-emerald-200">
+            <div className="bg-white rounded-card p-4 border border-emerald-200">
               <p className="text-sm text-slate-700 font-medium">Total Material Cost</p>
               <p className="text-2xl font-bold text-indigo-900 mt-1">
                 {formatCurrency(
@@ -451,7 +451,7 @@ export default function BOMEditor({ bomId, bom, variantId, onComponentsChanged, 
 // Component Details Panel
 function ComponentDetails({ component, onEdit, onClose }) {
   return (
-    <div className="bg-gradient-to-r from-indigo-50 to-blue-50 rounded-lg border-2 border-indigo-200 p-6">
+    <div className="bg-highlight-soft rounded-lg border border-line p-6">
       <div className="flex items-start justify-between mb-4">
         <div>
           <h3 className="text-lg font-bold text-slate-900">{component.component_name}</h3>
@@ -488,7 +488,7 @@ function ComponentDetails({ component, onEdit, onClose }) {
       </div>
 
       {component.notes && (
-        <div className="mt-4 p-4 bg-white rounded-lg border border-slate-200">
+        <div className="mt-4 p-4 bg-white rounded-card border border-slate-200">
           <p className="text-xs text-slate-600 font-semibold uppercase mb-2">Notes</p>
           <p className="text-slate-700">{component.notes}</p>
         </div>
@@ -553,7 +553,7 @@ function AddComponentModal({ onClose, onAdd }) {
 
   return (
     <Modal isOpen={true} onClose={onClose}>
-      <div className="bg-white rounded-lg p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+      <div className="bg-white rounded-overlay p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         <h2 className="text-2xl font-bold text-slate-900 mb-2">Add Component to BOM</h2>
         <p className="text-sm text-slate-600 mb-6">Select a finished good to add as a component</p>
 
@@ -685,7 +685,7 @@ function AddComponentModal({ onClose, onAdd }) {
             <button
               type="submit"
               disabled={loadingMaterials || materials.length === 0}
-              className="flex-1 px-4 py-3 bg-indigo-600 text-white rounded-lg font-semibold hover:shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 px-4 py-3 bg-brand text-on-brand rounded-control font-semibold hover:shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Plus size={18} /> Add Component
             </button>
@@ -707,7 +707,7 @@ function EditComponentModal({ component, onClose, onSave }) {
 
   return (
     <Modal isOpen={true} onClose={onClose}>
-      <div className="bg-white rounded-lg p-8 max-w-lg w-full">
+      <div className="bg-white rounded-card p-5 max-w-lg w-full">
         <h2 className="text-2xl font-bold text-slate-900 mb-6">Edit Component</h2>
 
         <form onSubmit={handleSubmit} className="space-y-4">

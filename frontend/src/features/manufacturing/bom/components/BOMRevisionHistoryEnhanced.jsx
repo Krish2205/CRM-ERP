@@ -125,7 +125,7 @@ export default function BOMRevisionHistoryEnhanced({ bomId, currentRevision, ref
             return (
               <div 
                 key={revision.id || idx} 
-                className="bg-white rounded-xl border border-slate-200 overflow-hidden hover:border-slate-300 transition-colors"
+                className="bg-white rounded-card border border-slate-200 overflow-hidden hover:border-slate-300 transition-colors"
               >
                 {/* Revision Header */}
                 <button
@@ -196,7 +196,7 @@ export default function BOMRevisionHistoryEnhanced({ bomId, currentRevision, ref
                   <div className="border-t border-slate-200 bg-slate-50 p-6 space-y-6">
                     {/* Delta View - Show changes prominently */}
                     {revisionDeltas[revision.revision] && (
-                      <div className="bg-white border border-slate-200 rounded-xl p-6">
+                      <div className="bg-white border border-slate-200 rounded-card p-5">
                         <h4 className="font-bold text-slate-900 mb-4 flex items-center gap-2">
                           <GitCompare size={18} className="text-indigo-600" />
                           What Changed in This Version
@@ -207,19 +207,19 @@ export default function BOMRevisionHistoryEnhanced({ bomId, currentRevision, ref
 
                     {/* Change Summary Statistics */}
                     <div className="grid grid-cols-3 gap-4">
-                      <div className="bg-white rounded-lg p-4 border border-slate-200">
+                      <div className="bg-white rounded-card p-4 border border-slate-200">
                         <p className="text-xs text-slate-600 font-semibold uppercase">Components</p>
                         <p className="text-2xl font-bold text-slate-900">
                           {revision.component_count || 0}
                         </p>
                       </div>
-                      <div className="bg-white rounded-lg p-4 border border-slate-200">
+                      <div className="bg-white rounded-card p-4 border border-slate-200">
                         <p className="text-xs text-slate-600 font-semibold uppercase">Total Cost</p>
                         <p className="text-2xl font-bold text-slate-900">
                           {formatCurrency(revision.total_cost || 0)}
                         </p>
                       </div>
-                      <div className="bg-white rounded-lg p-4 border border-slate-200">
+                      <div className="bg-white rounded-card p-4 border border-slate-200">
                         <p className="text-xs text-slate-600 font-semibold uppercase">Avg Scrap %</p>
                         <p className="text-2xl font-bold text-slate-900">
                           {(revision.avg_scrap_percent || 0).toFixed(1)}%
@@ -229,7 +229,7 @@ export default function BOMRevisionHistoryEnhanced({ bomId, currentRevision, ref
 
                     {/* Change Notes */}
                     {revision.change_description && (
-                      <div className="bg-white rounded-lg p-4 border border-slate-200">
+                      <div className="bg-white rounded-card p-4 border border-slate-200">
                         <div className="flex items-start gap-3">
                           <MessageCircle size={18} className="text-indigo-600 flex-shrink-0 mt-1" />
                           <div>

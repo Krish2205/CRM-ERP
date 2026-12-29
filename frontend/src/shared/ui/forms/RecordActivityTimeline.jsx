@@ -116,7 +116,7 @@ export default function RecordActivityTimeline({ entityType, recordId, title = '
           <input type="datetime-local" value={dueAt} onChange={(event) => setDueAt(event.target.value)} className="mt-1 block h-10 w-full rounded-control border border-control bg-surface px-3 text-body text-ink" />
         </label>
         <div className="flex items-end justify-end">
-          <button type="submit" disabled={saving || loading || !types.length} className="h-10 rounded-control bg-accent-strong px-4 text-label font-semibold text-white disabled:opacity-50">{saving ? 'Saving…' : 'Log activity'}</button>
+          <button type="submit" disabled={saving || loading || !types.length} className="h-10 rounded-control bg-brand px-4 text-label font-semibold text-on-brand hover:bg-brand-hover disabled:opacity-50">{saving ? 'Saving…' : 'Log activity'}</button>
         </div>
       </form>
 

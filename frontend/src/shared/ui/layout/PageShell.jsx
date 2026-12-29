@@ -10,8 +10,8 @@ import { getWorkspaceLabel } from '@/shared/lib/workspacePreferences.js';
 /* ── Page Root ─────────────────────────────────────────────────── */
 export function PageRoot({ children }) {
   return (
-    <div className="h-full bg-canvas flex flex-col overflow-hidden">
-      <div className="max-w-[1600px] mx-auto w-full px-4 md:px-6 pt-4 md:pt-6 pb-16 md:pb-4 flex flex-col h-full min-h-0 gap-4">
+    <div className="workspace-canvas h-full flex flex-col overflow-y-auto">
+      <div className="ui-page-width ui-page-spacing flex flex-col flex-1 min-h-0">
         {children}
       </div>
     </div>
@@ -22,14 +22,14 @@ export function PageRoot({ children }) {
 export function PageHeader({ section, title, subtitle, actions, termKey }) {
   const displayTitle = getWorkspaceLabel(termKey, title);
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between shrink-0">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between shrink-0 border-b border-line pb-4">
       <div>
         {section && (
-          <p className="text-micro font-medium text-ink-muted uppercase tracking-wider mb-0.5">
+          <p className="text-micro font-semibold text-highlight uppercase tracking-wider mb-1">
             {section}
           </p>
         )}
-        <h1 className="text-title font-semibold text-ink tracking-tight">{displayTitle}</h1>
+        <h1 className="text-[24px] leading-[30px] font-extrabold text-ink tracking-tight md:text-display">{displayTitle}</h1>
         {subtitle && (
           <p className="text-body text-ink-muted mt-0.5">{subtitle}</p>
         )}
@@ -44,7 +44,7 @@ export function PageHeader({ section, title, subtitle, actions, termKey }) {
 /* ── KPI Strip ─────────────────────────────────────────────────── */
 export function KpiStrip({ children }) {
   return (
-    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4 shrink-0">
+    <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-4 shrink-0">
       {children}
     </div>
   );
@@ -53,7 +53,7 @@ export function KpiStrip({ children }) {
 /* ── Filter Toolbar ────────────────────────────────────────────── */
 export function FilterBar({ children }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface p-2 shrink-0">
+    <div className="ui-panel flex flex-wrap items-center gap-2 p-4 shrink-0">
       {children}
     </div>
   );
@@ -61,17 +61,17 @@ export function FilterBar({ children }) {
 
 /* ── Shared filter input styles (apply as className) ───────────── */
 export const inputCls =
-  'h-9 pointer-coarse:h-11 px-3 bg-surface border border-control rounded-control text-body text-ink placeholder:text-ink-muted focus:border-accent-strong focus:outline-2 focus:outline-accent transition-colors';
+  'ui-control h-10 pointer-coarse:h-11 bg-surface border border-control text-body text-ink placeholder:text-ink-muted focus:border-highlight transition-colors';
 
 export const selectCls =
-  'h-9 pointer-coarse:h-11 px-3 bg-surface border border-control rounded-control text-body text-ink focus:border-accent-strong focus:outline-2 focus:outline-accent transition-colors appearance-none cursor-pointer';
+  'ui-control h-10 pointer-coarse:h-11 bg-surface border border-control text-body text-ink focus:border-highlight transition-colors appearance-none cursor-pointer';
 
 /* ── Primary Button ────────────────────────────────────────────── */
 export function PrimaryButton({ children, onClick, className = '', ...props }) {
   return (
     <button
       onClick={onClick}
-      className={`inline-flex h-9 pointer-coarse:h-11 items-center justify-center gap-2 rounded-full px-4 text-body font-medium active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none bg-ink text-white hover:bg-slate-700 cursor-pointer ${className}`}
+      className={`ui-control inline-flex h-10 pointer-coarse:h-11 items-center justify-center gap-2 text-body font-semibold shadow-primary active:translate-y-px disabled:bg-sunken disabled:text-ink-muted disabled:shadow-none disabled:pointer-events-none bg-brand text-on-brand hover:bg-brand-hover cursor-pointer ${className}`}
       {...props}
     >
       {children}
@@ -84,7 +84,7 @@ export function SecondaryButton({ children, onClick, className = '', ...props })
   return (
     <button
       onClick={onClick}
-      className={`inline-flex h-9 pointer-coarse:h-11 items-center justify-center gap-2 rounded-full px-4 text-body font-medium active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none border border-line bg-surface text-ink-secondary hover:bg-sunken cursor-pointer ${className}`}
+      className={`ui-control inline-flex h-10 pointer-coarse:h-11 items-center justify-center gap-2 text-body font-medium disabled:text-ink-muted disabled:pointer-events-none bg-sunken text-highlight-strong hover:bg-ice cursor-pointer ${className}`}
       {...props}
     >
       {children}
@@ -96,8 +96,8 @@ export function SecondaryButton({ children, onClick, className = '', ...props })
 export function TableShell({ children }) {
   return (
     <div
-      className="flex-1 min-h-0 overflow-y-auto rounded-card border border-line bg-surface"
-      style={{ scrollbarWidth: 'thin', scrollbarColor: '#e2e2e0 transparent' }}
+      className="flex-1 min-h-48 overflow-y-auto rounded-card border border-line bg-surface"
+      style={{ scrollbarWidth: 'thin', scrollbarColor: 'var(--color-line) transparent' }}
     >
       {children}
     </div>
@@ -164,7 +164,7 @@ function PageBtn({ children, onClick, disabled, active, ...props }) {
       disabled={disabled}
       className={`size-8 pointer-coarse:size-11 inline-flex items-center justify-center rounded-control text-label font-medium tabular-nums transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed ${
         active
-          ? 'bg-ink text-white'
+          ? 'bg-highlight text-white'
           : 'bg-surface border border-line text-ink-secondary hover:bg-sunken'
       }`}
       {...props}

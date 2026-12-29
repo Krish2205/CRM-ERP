@@ -7,6 +7,7 @@ import api from "@/shared/api/httpClient.js";
 import CustomFieldsEditor from "@/shared/ui/forms/CustomFieldsEditor.jsx";
 import RecordActivityTimeline from "@/shared/ui/forms/RecordActivityTimeline.jsx";
 import SavedViewsControl from "@/shared/ui/layout/SavedViewsControl.jsx";
+import FilterReset from "@/shared/ui/layout/FilterReset.jsx";
 import CsvExportButton from "@/shared/ui/layout/CsvExportButton.jsx";
 import CsvImportModal from "@/shared/ui/overlay/CsvImportModal.jsx";
 import { confirmAction, showError } from "@/shared/lib/errors.js";
@@ -400,6 +401,8 @@ export default function LeadsPage() {
 
       {/* Filter Bar */}
       <FilterBar>
+        <FilterReset count={[Boolean(search), statusFilter !== "All", sourceFilter !== "All", assignedFilter !== "All"].filter(Boolean).length}
+          onReset={() => { setSearch(""); setStatusFilter("All"); setSourceFilter("All"); setAssignedFilter("All"); setCurrentPage(1); }} />
         <input
           type="text"
           placeholder="Search name, email, company…"

@@ -159,7 +159,7 @@ export default function BOMDetailsPage() {
           <p className="text-slate-500 mb-4">{error || 'BOM not found'}</p>
           <button
             onClick={() => navigate('/bom')}
-            className="px-4 py-2 bg-indigo-600 text-white rounded-xl font-semibold"
+            className="px-4 py-2 bg-brand text-on-brand rounded-control font-semibold"
           >
             Back to BOM List
           </button>
@@ -169,15 +169,15 @@ export default function BOMDetailsPage() {
   }
 
   return (
-    <div className="page-shell text-slate-900 font-sans antialiased p-6">
-      <div className="max-w-[1680px] mx-auto">
+    <div className="text-slate-900 font-sans antialiased">
+      <div className="w-full">
         
         {/* Header with Back Button */}
         <div className="flex items-center justify-between mb-8 border-b border-slate-100 pb-6">
           <div className="flex items-center gap-4">
             <button
               onClick={() => navigate('/bom')}
-              className="w-10 h-10 flex items-center justify-center bg-white border border-slate-200 rounded-xl hover:bg-slate-900 hover:text-white transition-all shadow-sm group"
+              className="w-10 h-10 flex items-center justify-center bg-white border border-slate-200 rounded-card hover:bg-slate-900 hover:text-white transition-all shadow-raised group"
             >
               <ArrowLeft size={18} className="transition-transform group-hover:-translate-x-1" />
             </button>
@@ -191,7 +191,7 @@ export default function BOMDetailsPage() {
         {/* ============================================ */}
         {/* LEVEL 1: FINISHED GOOD - Full Width */}
         {/* ============================================ */}
-        <div className="bg-white rounded-lg border border-slate-200 p-8 shadow-[0_4px_20px_rgba(0,0,0,0.02)] mb-8">
+        <div className="bg-white rounded-card border border-slate-200 p-5 shadow-raised mb-8">
           <div className="flex items-center gap-6">
             <div className="w-16 h-16 rounded-lg bg-slate-900 flex items-center justify-center shadow-lg shadow-slate-200 flex-shrink-0">
               <Factory size={32} className="text-white" />
@@ -218,7 +218,7 @@ export default function BOMDetailsPage() {
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           {/* LEVEL 2: BOM TYPES - LEFT SIDEBAR */}
           <div className="lg:col-span-1">
-            <div className="bg-white rounded-lg border border-slate-200 p-6 shadow-sm h-fit">
+            <div className="bg-white rounded-card border border-slate-200 p-5 shadow-raised h-fit">
               <div className="flex items-center justify-between mb-6">
                 <p className="text-[10px] font-black text-amber-600 uppercase tracking-[0.2em]">Level 2: Variants</p>
                 <button className="w-8 h-8 flex items-center justify-center bg-amber-50 text-amber-600 hover:bg-amber-600 hover:text-white rounded-lg transition-all shadow-sm">
@@ -241,18 +241,18 @@ export default function BOMDetailsPage() {
           {/* LEVEL 3: COMPONENTS EDITOR - MAIN CONTENT AREA */}
           <div className="lg:col-span-3">
             {loadingVariant ? (
-              <div className="bg-white rounded-lg border border-slate-200 p-24 text-center">
+              <div className="bg-white rounded-card border border-slate-200 p-24 text-center">
                 <div className="w-8 h-8 border-[3px] border-slate-100 border-t-indigo-500 rounded-full animate-spin mx-auto mb-4" />
                 <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.4em]">Fetching Variant Specs...</p>
               </div>
             ) : selectedVariantId && currentVariantData ? (
-          <div id="level-3-section" className="bg-white rounded-lg border border-slate-200 p-8 shadow-[0_4px_20px_rgba(0,0,0,0.02)] space-y-8">
+          <div id="level-3-section" className="bg-white rounded-card border border-slate-200 p-5 shadow-raised space-y-8">
             <div className="flex items-center justify-between border-b border-slate-100 pb-6">
               <div>
                 <p className="text-[10px] font-black text-emerald-600 uppercase tracking-[0.2em]">Level 3: Component Engineering</p>
                 <div className="flex items-center gap-3 mt-2">
                    <h2 className="text-lg font-black text-slate-900 uppercase">Variant-Iso Matrix</h2>
-                   <span className="px-2 py-0.5 bg-slate-900 text-white rounded text-[9px] font-black uppercase tracking-widest">{selectedVariantId}</span>
+                   <span className="px-2 py-0.5 bg-highlight text-white rounded text-[9px] font-black uppercase tracking-widest">{selectedVariantId}</span>
                 </div>
               </div>
               <button
@@ -265,7 +265,7 @@ export default function BOMDetailsPage() {
 
             {/* Selected Variant Info Badge */}
             <div className="bg-indigo-50/50 border border-indigo-100 rounded-lg p-6 flex items-start gap-4">
-              <div className="w-10 h-10 rounded-xl bg-white border border-indigo-100 text-indigo-600 flex items-center justify-center flex-shrink-0 shadow-sm">
+              <div className="w-10 h-10 rounded-card bg-white border border-indigo-100 text-indigo-600 flex items-center justify-center flex-shrink-0 shadow-raised">
                 <Package size={20} strokeWidth={2.5} />
               </div>
               <div className="flex-1">
@@ -290,7 +290,7 @@ export default function BOMDetailsPage() {
                     onClick={() => setActiveTab(tab.id)}
                     className={`h-10 px-6 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all flex items-center gap-2 border ${
                       activeTab === tab.id
-                        ? 'bg-slate-900 text-white border-slate-900 shadow-lg shadow-slate-200'
+                        ? 'bg-highlight text-white border-slate-900 shadow-lg shadow-slate-200'
                         : 'bg-white text-slate-400 border-slate-200 hover:border-slate-400 hover:text-slate-600 shadow-sm'
                     }`}
                   >
@@ -410,7 +410,7 @@ export default function BOMDetailsPage() {
             </div>
           </div>
             ) : (
-              <div className="bg-white rounded-xl border-2 border-dashed border-slate-100 p-32 text-center">
+              <div className="bg-white rounded-card border-2 border-dashed border-slate-100 p-32 text-center">
                 <div className="w-16 h-16 bg-slate-50 rounded-lg flex items-center justify-center mx-auto mb-6 shadow-sm border border-slate-100">
                    <Package size={32} className="text-slate-300" />
                 </div>
@@ -441,10 +441,10 @@ function BOMNode({ node, level }) {
   const hasChildren = node.components && node.components.length > 0;
 
   const levelColors = {
-    0: { bg: 'bg-gradient-to-r from-slate-800 to-slate-700', text: 'text-white', border: 'border-slate-700' },
+    0: { bg: 'bg-ink', text: 'text-white', border: 'border-slate-700' },
     1: { bg: 'bg-indigo-600', text: 'text-white', border: 'border-indigo-600' },
-    2: { bg: 'bg-gradient-to-r from-violet-600 to-purple-600', text: 'text-white', border: 'border-violet-600' },
-    3: { bg: 'bg-gradient-to-r from-amber-600 to-orange-600', text: 'text-white', border: 'border-amber-600' },
+    2: { bg: 'bg-highlight', text: 'text-white', border: 'border-violet-600' },
+    3: { bg: 'bg-brand-soft', text: 'text-accent-strong', border: 'border-line' },
   };
 
   const colors = levelColors[Math.min(level, 3)];
@@ -460,7 +460,7 @@ function BOMNode({ node, level }) {
         <div className="px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3 flex-1">
             {/* Expand/Collapse Icon */}
-            <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-card bg-white/20 flex items-center justify-center">
               {hasChildren ? (
                 expanded ? <ChevronDown size={18} className={colors.text} /> : <ChevronRight size={18} className={colors.text} />
               ) : (
@@ -492,7 +492,7 @@ function BOMNode({ node, level }) {
 
       {/* Expanded Content - Components Table */}
       {expanded && hasChildren && (
-        <div className="bg-white rounded-xl border-2 border-slate-200 overflow-hidden ml-12 shadow-sm">
+        <div className="bg-white rounded-card border-2 border-slate-200 overflow-hidden ml-12 shadow-raised">
           <div className="bg-slate-50 px-6 py-3 border-b border-slate-200">
             <h4 className="text-sm font-bold text-slate-700 uppercase tracking-wider">
               Components Required
@@ -563,14 +563,14 @@ function BOMNode({ node, level }) {
 function ComponentsTable({ components }) {
   if (!components || components.length === 0) {
     return (
-      <div className="bg-white rounded-lg border border-slate-200 p-16 text-center">
+      <div className="bg-white rounded-card border border-slate-200 p-16 text-center">
         <p className="text-slate-500">No components configured</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-sm">
+    <div className="bg-white rounded-card border border-slate-200 overflow-hidden shadow-raised">
       <table className="w-full">
         <thead className="bg-slate-50 border-b border-slate-200">
           <tr className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">

@@ -154,7 +154,7 @@ export function AddAssemblyModal({ isOpen, onClose, onAdd, parentName = null }) 
 
         <div className="flex gap-4 pt-4">
           <button type="button" onClick={onClose} className="flex-1 h-12 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:text-slate-900 hover:bg-slate-50 transition-all">Dismiss</button>
-          <button type="submit" disabled={loading} className="flex-1 h-12 bg-indigo-600 text-white rounded-xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-indigo-700 active:scale-95 transition-all shadow-lg shadow-indigo-100 flex items-center justify-center gap-2">
+          <button type="submit" disabled={loading} className="flex-1 h-12 bg-brand text-on-brand rounded-control text-[10px] font-black uppercase tracking-[0.2em] hover:bg-brand-hover active:scale-95 transition-all shadow-lg shadow-indigo-100 flex items-center justify-center gap-2">
             {loading ? <Loader size={16} className="animate-spin" /> : <Plus size={16} strokeWidth={3} />}
             Add Assembly
           </button>
@@ -330,7 +330,7 @@ export function AddComponentModal({ isOpen, onClose, onAdd, parentName = null })
 
         <div className="flex gap-4 pt-4">
           <button type="button" onClick={onClose} className="flex-1 h-12 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:text-slate-900 hover:bg-slate-50 transition-all">Dismiss</button>
-          <button type="submit" disabled={loading || loadingMaterials} className="flex-1 h-12 bg-indigo-600 text-white rounded-xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-indigo-700 active:scale-95 transition-all shadow-lg shadow-indigo-100 flex items-center justify-center gap-2">
+          <button type="submit" disabled={loading || loadingMaterials} className="flex-1 h-12 bg-brand text-on-brand rounded-control text-[10px] font-black uppercase tracking-[0.2em] hover:bg-brand-hover active:scale-95 transition-all shadow-lg shadow-indigo-100 flex items-center justify-center gap-2">
             {loading ? <Loader size={16} className="animate-spin" /> : <Plus size={16} strokeWidth={3} />}
             Add Component
           </button>

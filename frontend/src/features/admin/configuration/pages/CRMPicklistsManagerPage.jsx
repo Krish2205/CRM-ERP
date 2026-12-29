@@ -332,13 +332,13 @@ export default function CRMPicklistsManagerPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div>
         <h2 className="text-2xl font-bold text-slate-900">CRM Fields</h2>
         <p className="text-sm text-slate-500 mt-1">Manage workspace dropdown values used across CRM records.</p>
       </div>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5">
+      <section className="ui-panel ui-panel-padding ">
         <h3 className="font-semibold text-slate-900">Starter configurations</h3>
         <p className="mt-1 text-sm text-slate-500">Add a set of suggested options. Existing values stay in place, and each option remains editable below.</p>
         <div className="mt-4 grid gap-3 md:grid-cols-3">
@@ -346,17 +346,17 @@ export default function CRMPicklistsManagerPage() {
             <article key={template.id} className="rounded-lg border border-slate-200 bg-slate-50 p-4">
               <h4 className="text-sm font-semibold text-slate-800">{template.name}</h4>
               <p className="mt-1 min-h-10 text-xs leading-relaxed text-slate-500">{template.description}</p>
-              <button type="button" onClick={() => applyTemplate(template)} disabled={loading} className="mt-3 rounded-md bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">Add suggested values</button>
+              <button type="button" onClick={() => applyTemplate(template)} disabled={loading} className="mt-3 rounded-md bg-brand px-3 py-2 text-xs font-semibold text-on-brand hover:bg-brand-hover disabled:opacity-50">Add suggested values</button>
             </article>
           ))}
         </div>
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-5">
+      <section className="ui-panel ui-panel-padding space-y-4">
         <div className="flex flex-wrap items-end gap-3">
           <label className="min-w-52 flex-1 text-xs font-semibold text-slate-600">
             Lead pipeline
-            <select value={activePipelineId} onChange={(event) => selectPipeline(event.target.value)} className="mt-1 block h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800">
+            <select value={activePipelineId} onChange={(event) => selectPipeline(event.target.value)} className="mt-1 block h-10 w-full rounded-card border border-slate-200 bg-white px-3 text-sm text-slate-800">
               {pipelines.map((pipeline) => <option key={pipeline.id} value={pipeline.id}>{pipeline.name}{pipeline.is_default ? ' (default)' : ''}</option>)}
               {!activePipelineId && <option value="">New pipeline</option>}
             </select>
@@ -370,7 +370,7 @@ export default function CRMPicklistsManagerPage() {
             <input type="checkbox" checked={pipelineIsDefault} onChange={(event) => setPipelineIsDefault(event.target.checked)} />
             Default pipeline
           </label>
-          <button type="button" onClick={savePipeline} className="h-10 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700">Save pipeline</button>
+          <button type="button" onClick={savePipeline} className="h-10 rounded-lg bg-brand px-4 text-sm font-semibold text-on-brand hover:bg-brand-hover">Save pipeline</button>
         </div>
 
         <div className="space-y-3">
@@ -437,7 +437,7 @@ export default function CRMPicklistsManagerPage() {
           const values = picklists[list.key] || [];
 
           return (
-            <section key={list.field} className="bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden">
+            <section key={list.field} className="bg-white border border-slate-200 rounded-card shadow-raised overflow-hidden">
               <div className="px-6 py-5 border-b border-slate-100 flex items-start gap-3">
                 <div className="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
                   <Icon size={20} />
@@ -458,7 +458,7 @@ export default function CRMPicklistsManagerPage() {
                   />
                   <button
                     onClick={() => saveValue(list.field)}
-                    className="px-4 py-2.5 bg-indigo-600 text-white rounded-lg text-sm font-semibold hover:bg-indigo-700 transition-colors flex items-center gap-2"
+                    className="px-4 py-2.5 bg-brand text-on-brand rounded-control text-sm font-semibold hover:bg-brand-hover transition-colors flex items-center gap-2"
                   >
                     {editingId ? <Save size={16} /> : <Plus size={16} />}
                     {editingId ? 'Save' : 'Add'}

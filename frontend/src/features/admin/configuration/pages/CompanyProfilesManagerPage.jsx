@@ -104,7 +104,7 @@ export default function CompanyProfilesManagerPage() {
   };
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-5">
+    <div className="ui-panel ui-panel-padding space-y-4">
       <div className="flex items-center gap-3">
         <div className="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
           <Building2 size={20} />
@@ -167,7 +167,7 @@ export default function CompanyProfilesManagerPage() {
         <button
           onClick={handleSave}
           disabled={saving}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-brand text-on-brand text-sm font-semibold hover:bg-brand-hover disabled:opacity-50"
         >
           <Save size={15} />
           Save Company Profile

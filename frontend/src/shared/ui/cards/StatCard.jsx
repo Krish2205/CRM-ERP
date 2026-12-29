@@ -70,7 +70,7 @@ export default function StatCard({
     <Tag
       type={clickable ? 'button' : undefined}
       onClick={onClick}
-      className={`min-w-0 rounded-card border border-line bg-surface p-4 text-left ${
+      className={`min-w-0 rounded-card border border-line bg-surface ui-panel-padding text-left shadow-raised ${
         clickable
           ? 'cursor-pointer hover:bg-slate-50 active:scale-[0.99] transition-colors'
           : ''
@@ -80,7 +80,7 @@ export default function StatCard({
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2 text-label font-medium text-ink-muted">
           {icon && (
-            <span className="grid size-8 shrink-0 place-items-center rounded-control bg-sunken">
+            <span className="grid size-10 shrink-0 place-items-center rounded-control bg-sunken">
               {renderIcon()}
             </span>
           )}
@@ -90,7 +90,7 @@ export default function StatCard({
       </div>
 
       <p
-        className={`mt-2 truncate font-semibold tabular-nums text-ink ${
+        className={`mt-3 truncate font-extrabold tabular-nums text-ink ${
           isText ? 'text-section' : 'text-kpi'
         }`}
         title={displayValue !== null && displayValue !== undefined ? String(displayValue) : ''}

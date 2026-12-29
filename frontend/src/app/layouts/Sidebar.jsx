@@ -2,7 +2,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Users, Megaphone, FileText, Receipt,
   Package, Layers,
-  LogOut, ChevronLeft, ChevronRight, Sliders, Shield, ShoppingCart,
+  LogOut, ChevronLeft, ChevronRight, Sliders, Shield, ShoppingCart, Rows3, Boxes,
 } from 'lucide-react';
 import { useState } from 'react';
 import { preloadRoute } from '@/app/router/routePreloaders.js';
@@ -10,6 +10,7 @@ import { useAuth } from '@/features/auth/state/AuthProvider.jsx';
 
 const SIDEBAR_NAV_ITEMS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, permission: "dashboard:read" },
+  { separator: true, label: "CRM workspace" },
   { to: "/campaigns", label: "Campaigns", icon: Megaphone, permission: "campaigns:read" },
   { to: "/leads", label: "Leads", icon: Users, permission: "leads:read" },
   { to: "/quotations", label: "Quotations", icon: FileText, permission: "quotations:read" },
@@ -28,7 +29,7 @@ const SIDEBAR_NAV_ITEMS = [
   { to: "/security", label: "Security", icon: Shield, permission: "dashboard:read" },
 ];
 
-export function SidebarNavContent({ collapsed = false, onNavigate }) {
+export function SidebarNavContent({ collapsed = false, onNavigate, density, onDensityChange }) {
   const navigate = useNavigate();
   const { hasPermission, logout } = useAuth();
 
@@ -62,7 +63,7 @@ export function SidebarNavContent({ collapsed = false, onNavigate }) {
                 className={collapsed ? 'mt-3 border-t border-line pt-3' : ''}
               >
                 {!collapsed && (
-                  <p className="px-3 pt-5 pb-1 text-label font-medium text-ink-muted">
+                  <p className="px-3 pt-5 pb-1 text-micro font-semibold uppercase tracking-wider text-nav-muted">
                     {item.label}
                   </p>
                 )}
@@ -80,12 +81,12 @@ export function SidebarNavContent({ collapsed = false, onNavigate }) {
               onFocus={() => preloadRoute(item.to)}
               onTouchStart={() => preloadRoute(item.to)}
               className={({ isActive }) =>
-                `flex h-10 items-center rounded-full text-body font-medium transition-colors ${
+                `flex h-10 items-center rounded-control text-body font-medium transition-colors ${
                   collapsed ? 'mx-auto size-10 justify-center px-0' : 'gap-3 px-3'
                 } ${
                   isActive
-                    ? 'bg-ink text-white hover:bg-ink'
-                    : 'text-ink-secondary hover:bg-sunken'
+                    ? 'bg-nav-active text-on-nav-active'
+                    : 'text-nav-muted hover:bg-sunken hover:text-ink'
                 }`
               }
               title={collapsed ? item.label : undefined}
@@ -95,7 +96,7 @@ export function SidebarNavContent({ collapsed = false, onNavigate }) {
                 <>
                   <Icon
                     size={18}
-                    className={`shrink-0 ${isActive ? 'text-accent' : ''}`}
+                    className="shrink-0"
                   />
                   {!collapsed && (
                     <span className="truncate transition-opacity duration-150 opacity-100">
@@ -111,12 +112,29 @@ export function SidebarNavContent({ collapsed = false, onNavigate }) {
 
       {/* Footer */}
       <div className="shrink-0 border-t border-line p-3">
+        {onDensityChange && (collapsed ? (
+          <button type="button" title="Toggle table density" aria-label="Toggle table density"
+            onClick={() => onDensityChange(density === 'compact' ? 'comfortable' : 'compact')}
+            className="mx-auto mb-1 grid size-10 place-items-center rounded-control text-nav-muted hover:bg-sunken hover:text-ink">
+            <Rows3 size={18} />
+          </button>
+        ) : (
+          <label className="mb-2 flex items-center gap-2 px-3 text-label font-medium text-nav-muted">
+            <Rows3 size={16} />
+            <span className="flex-1">Table density</span>
+            <select value={density} onChange={(event) => onDensityChange(event.target.value)}
+              className="rounded-control border border-line bg-sunken px-2 py-1.5 text-label text-ink">
+              <option value="comfortable">Comfortable</option>
+              <option value="compact">Compact</option>
+            </select>
+          </label>
+        ))}
         <button
           type="button"
           onClick={handleLogout}
           title={collapsed ? 'Logout' : undefined}
           aria-label={collapsed ? 'Logout' : undefined}
-          className={`flex h-10 w-full items-center rounded-full text-body font-medium text-danger hover:bg-danger-soft cursor-pointer ${
+          className={`flex h-10 w-full items-center rounded-control text-body font-medium text-nav-muted hover:bg-sunken hover:text-ink cursor-pointer ${
             collapsed ? 'mx-auto size-10 justify-center px-0' : 'gap-3 px-3'
           }`}
         >
@@ -132,28 +150,31 @@ export function SidebarNavContent({ collapsed = false, onNavigate }) {
   );
 }
 
-export default function Sidebar() {
+export default function Sidebar({ density, onDensityChange }) {
   const [collapsed, setCollapsed] = useState(false);
 
   return (
     <aside
-      className={`hidden md:flex h-full shrink-0 flex-col border-r border-line bg-surface text-ink-secondary ${
-        collapsed ? 'w-20' : 'w-64'
+      className={`workspace-nav hidden md:flex h-full shrink-0 flex-col border-r border-line text-ink ${
+        collapsed ? 'w-[68px]' : 'w-[248px]'
       }`}
     >
       {/* Header */}
-      <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-4">
+      <div className="flex h-16 shrink-0 items-center justify-between border-b border-line px-4">
         {!collapsed && (
-          <div className="min-w-0 transition-opacity duration-150 opacity-100">
-            <h1 className="truncate text-section font-semibold text-ink">BOPP ERP</h1>
-            <p className="truncate text-micro text-ink-muted">Manufacturing CRM</p>
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-control bg-highlight text-white"><Boxes size={20} /></span>
+            <div>
+              <h1 className="truncate text-section font-bold text-ink">BOPP ERP</h1>
+              <p className="truncate text-micro text-nav-muted">Manufacturing CRM</p>
+            </div>
           </div>
         )}
         <button
           type="button"
           onClick={() => setCollapsed(!collapsed)}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className={`inline-flex size-9 items-center justify-center rounded-full text-ink-muted hover:bg-sunken hover:text-ink cursor-pointer ${
+          className={`inline-flex size-9 items-center justify-center rounded-full text-nav-muted hover:bg-sunken hover:text-ink cursor-pointer ${
             collapsed ? 'mx-auto' : ''
           }`}
         >
@@ -161,7 +182,7 @@ export default function Sidebar() {
         </button>
       </div>
 
-      <SidebarNavContent collapsed={collapsed} />
+      <SidebarNavContent collapsed={collapsed} density={density} onDensityChange={onDensityChange} />
     </aside>
   );
 }

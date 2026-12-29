@@ -8,6 +8,7 @@ import Modal from "@/shared/ui/overlay/Modal.jsx";
 import CustomFieldsRecordPanel from "@/shared/ui/forms/CustomFieldsRecordPanel.jsx";
 import RecordActivityTimeline from "@/shared/ui/forms/RecordActivityTimeline.jsx";
 import SavedViewsControl from "@/shared/ui/layout/SavedViewsControl.jsx";
+import FilterReset from "@/shared/ui/layout/FilterReset.jsx";
 import CsvExportButton from "@/shared/ui/layout/CsvExportButton.jsx";
 import { PageRoot, PageHeader, KpiStrip, FilterBar, TableShell, Pagination, EmptyTableRow, inputCls, selectCls } from "@/shared/ui/layout/PageShell.jsx";
 import SimpleStatCard from "@/shared/ui/cards/SimpleStatCard.jsx";
@@ -213,6 +214,8 @@ export default function InvoicesPage() {
       </KpiStrip>
 
       <FilterBar>
+        <FilterReset count={[Boolean(searchTerm), statusFilter !== "All"].filter(Boolean).length}
+          onReset={() => { setSearchTerm(""); setStatusFilter("All"); setCurrentPage(1); }} />
         <input type="text" placeholder="Search invoice #, lead, quote…" value={searchTerm}
           onChange={e => { setSearchTerm(e.target.value); setCurrentPage(1); }}
           className={`${inputCls} flex-1 min-w-48`} />
