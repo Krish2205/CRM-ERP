@@ -206,7 +206,7 @@ const CharacteristicsManager = () => {
               setShowForm(!showForm);
               if (showForm) handleCancelForm();
             }}
-            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg transition-all shadow-lg hover:shadow-md font-semibold"
+            className="ui-button ui-button-primary"
           >
             <Plus size={20} />
             New Characteristic
@@ -359,7 +359,7 @@ const CharacteristicsManager = () => {
               <div className="flex gap-3 pt-6 border-t border-slate-200">
                 <button
                   type="submit"
-                  className="px-6 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg transition-all font-semibold shadow-md hover:shadow-lg"
+                  className="ui-button ui-button-primary"
                 >
                   {editingId ? 'Update' : 'Create'}
                 </button>
@@ -403,9 +403,12 @@ const CharacteristicsManager = () => {
                   className="bg-white rounded-card shadow-raised border border-slate-200 hover:shadow-lg transition-shadow overflow-hidden"
                 >
                   {/* Header */}
-                  <button
-                    onClick={() => setExpandedId(expandedId === char.id ? null : char.id)}
-                    className="w-full p-6 flex justify-between items-start hover:bg-slate-50 transition-colors"
+                  <div className="flex items-start gap-3 p-4">
+                    <button
+                      type="button"
+                      aria-expanded={expandedId === char.id}
+                      onClick={() => setExpandedId(expandedId === char.id ? null : char.id)}
+                    className="min-w-0 flex-1 rounded-control p-2 text-left transition-colors hover:bg-sunken"
                   >
                     <div className="flex-1 text-left">
                       <div className="flex items-center gap-3 mb-2">
@@ -431,6 +434,7 @@ const CharacteristicsManager = () => {
                       </p>
                     </div>
 
+                    </button>
                     <div className="flex gap-2 flex-shrink-0">
                       <button
                         onClick={(e) => {
@@ -453,7 +457,7 @@ const CharacteristicsManager = () => {
                         <Trash2 size={18} />
                       </button>
                     </div>
-                  </button>
+                  </div>
 
                   {/* Expanded Content */}
                   {expandedId === char.id && (

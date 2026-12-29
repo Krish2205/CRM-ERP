@@ -439,7 +439,7 @@ export default function QuotationsPage() {
                   selected={selectedQuotes.includes(q.id)}
                   onClick={() => q.is_active && openDetail(q.id)}
                 >
-                  <GridTableTd className="sticky left-0 bg-surface group-hover:bg-accent-soft/60" onClick={e => e.stopPropagation()}>
+                  <GridTableTd className="sticky left-0 bg-surface group-hover:bg-ice" onClick={e => e.stopPropagation()}>
                     <input type="checkbox" aria-label={`Select quotation ${q.quoteNumber}`} checked={selectedQuotes.includes(q.id)}
                       onChange={() => toggleSelectQuote(q.id)}
                       className="rounded border-control text-ink focus:ring-accent cursor-pointer"
@@ -1438,7 +1438,7 @@ function DetailModal({
                   <div className="w-full min-h-full flex items-start justify-center">
                     <div
                       ref={previewPageRef}
-                    className="relative bg-white shadow-[0_30px_70px_rgba(0,0,0,0.08)] flex flex-col origin-top ring-1 ring-slate-200/50 overflow-hidden"
+                    className="print-document relative bg-white shadow-[0_30px_70px_rgba(0,0,0,0.08)] flex flex-col origin-top ring-1 ring-slate-200/50 overflow-hidden"
                     style={{
                       width: `${PREVIEW_PAGE_WIDTH}px`,
                       minHeight: `${PREVIEW_MIN_PAGE_HEIGHT}px`,

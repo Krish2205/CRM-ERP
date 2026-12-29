@@ -504,3 +504,138 @@ table.manufacturing-grid tbody tr:hover { background-color: var(--color-ice); }
   input, select, textarea { font-size: 16px; }
   .ui-button, .ui-input, .ui-select { min-height: 44px; }
 }
+
+/* Legacy screens and dialogs use explicit white surfaces. Keep paper previews white. */
+:root[data-theme="dark"] .bg-white:not(:where(.print-document, .print-document *)) {
+  background-color: var(--color-surface);
+}
+:root[data-theme="dark"] [class~="hover:bg-white"]:hover:not(:where(.print-document, .print-document *)) {
+  background-color: var(--color-sunken);
+}
+:root[data-theme="dark"] .theme-control select,
+:root[data-theme="dark"] .theme-control option {
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+}
+.theme-control { min-height: var(--control-height); }
+.theme-control select { border-radius: var(--radius-control); }
+
+/* Keep legacy status chips readable on dark surfaces. */
+:root[data-theme="dark"] {
+  --color-blue-50: color-mix(in srgb, #8ab4ff 12%, var(--color-surface));
+  --color-blue-100: color-mix(in srgb, #8ab4ff 18%, var(--color-surface));
+  --color-blue-200: color-mix(in srgb, #8ab4ff 30%, var(--color-surface));
+  --color-blue-700: #8ab4ff;
+  --color-blue-800: #8ab4ff;
+  --color-blue-900: #8ab4ff;
+  --color-indigo-50: color-mix(in srgb, #a5b4ff 12%, var(--color-surface));
+  --color-indigo-100: color-mix(in srgb, #a5b4ff 18%, var(--color-surface));
+  --color-indigo-200: color-mix(in srgb, #a5b4ff 30%, var(--color-surface));
+  --color-indigo-700: #a5b4ff;
+  --color-indigo-800: #a5b4ff;
+  --color-indigo-900: #a5b4ff;
+  --color-purple-50: color-mix(in srgb, #d0a5ff 12%, var(--color-surface));
+  --color-purple-100: color-mix(in srgb, #d0a5ff 18%, var(--color-surface));
+  --color-purple-200: color-mix(in srgb, #d0a5ff 30%, var(--color-surface));
+  --color-purple-700: #d0a5ff;
+  --color-purple-800: #d0a5ff;
+  --color-purple-900: #d0a5ff;
+  --color-green-50: color-mix(in srgb, #86dfaa 12%, var(--color-surface));
+  --color-green-100: color-mix(in srgb, #86dfaa 18%, var(--color-surface));
+  --color-green-200: color-mix(in srgb, #86dfaa 30%, var(--color-surface));
+  --color-green-700: #86dfaa;
+  --color-green-800: #86dfaa;
+  --color-green-900: #86dfaa;
+  --color-emerald-50: color-mix(in srgb, #79dfbd 12%, var(--color-surface));
+  --color-emerald-100: color-mix(in srgb, #79dfbd 18%, var(--color-surface));
+  --color-emerald-200: color-mix(in srgb, #79dfbd 30%, var(--color-surface));
+  --color-emerald-700: #79dfbd;
+  --color-emerald-800: #79dfbd;
+  --color-emerald-900: #79dfbd;
+  --color-red-50: color-mix(in srgb, #ffabb4 12%, var(--color-surface));
+  --color-red-100: color-mix(in srgb, #ffabb4 18%, var(--color-surface));
+  --color-red-200: color-mix(in srgb, #ffabb4 30%, var(--color-surface));
+  --color-red-700: #ffabb4;
+  --color-red-800: #ffabb4;
+  --color-red-900: #ffabb4;
+  --color-amber-50: color-mix(in srgb, #ffd28a 12%, var(--color-surface));
+  --color-amber-100: color-mix(in srgb, #ffd28a 18%, var(--color-surface));
+  --color-amber-200: color-mix(in srgb, #ffd28a 30%, var(--color-surface));
+  --color-amber-700: #ffd28a;
+  --color-amber-800: #ffd28a;
+  --color-amber-900: #ffd28a;
+  --color-orange-50: color-mix(in srgb, #ffb17b 12%, var(--color-surface));
+  --color-orange-100: color-mix(in srgb, #ffb17b 18%, var(--color-surface));
+  --color-orange-200: color-mix(in srgb, #ffb17b 30%, var(--color-surface));
+  --color-orange-700: #ffb17b;
+  --color-orange-800: #ffb17b;
+  --color-orange-900: #ffb17b;
+  --color-pink-50: color-mix(in srgb, #ffabd3 12%, var(--color-surface));
+  --color-pink-100: color-mix(in srgb, #ffabd3 18%, var(--color-surface));
+  --color-pink-200: color-mix(in srgb, #ffabd3 30%, var(--color-surface));
+  --color-pink-700: #ffabd3;
+  --color-pink-800: #ffabd3;
+  --color-pink-900: #ffabd3;
+  --color-gray-50: color-mix(in srgb, #b6c7de 12%, var(--color-surface));
+  --color-gray-100: color-mix(in srgb, #b6c7de 18%, var(--color-surface));
+  --color-gray-200: color-mix(in srgb, #b6c7de 30%, var(--color-surface));
+  --color-gray-700: #b6c7de;
+  --color-gray-800: #b6c7de;
+  --color-gray-900: #b6c7de;
+
+}
+.print-document {
+  color-scheme: light;
+  color: #172033;
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+}
+
+/* Separate columns and apply the same hover to sticky and regular cells. */
+.grid-table .ui-table th + th,
+.grid-table .ui-table td + td {
+  border-inline-start: 1px solid var(--color-line);
+}
+.grid-table .ui-table tbody tr:not([data-selected="true"]):not(.pointer-events-none):hover > td {
+  background-color: var(--color-ice);
+}
+.grid-table .ui-table tbody tr[data-selected="true"] > td {
+  background-color: var(--color-highlight-soft);
+}
+
+/* Preserve sufficient contrast for legacy solid buttons on hover. */
+:root[data-theme="dark"] [class~="hover:bg-blue-700"]:hover:not(:where(.print-document *)) { background-color: color-mix(in srgb, var(--color-blue-700) 35%, #102445); }
+:root[data-theme="dark"] [class~="hover:bg-indigo-700"]:hover:not(:where(.print-document *)) { background-color: color-mix(in srgb, var(--color-indigo-700) 35%, #102445); }
+:root[data-theme="dark"] [class~="hover:bg-purple-700"]:hover:not(:where(.print-document *)) { background-color: color-mix(in srgb, var(--color-purple-700) 35%, #102445); }
+:root[data-theme="dark"] [class~="hover:bg-green-700"]:hover:not(:where(.print-document *)) { background-color: color-mix(in srgb, var(--color-green-700) 35%, #102445); }
+:root[data-theme="dark"] [class~="hover:bg-emerald-700"]:hover:not(:where(.print-document *)) { background-color: color-mix(in srgb, var(--color-emerald-700) 35%, #102445); }
+:root[data-theme="dark"] [class~="hover:bg-red-700"]:hover:not(:where(.print-document *)) { background-color: color-mix(in srgb, var(--color-red-700) 35%, #102445); }
+:root[data-theme="dark"] [class~="hover:bg-amber-700"]:hover:not(:where(.print-document *)) { background-color: color-mix(in srgb, var(--color-amber-700) 35%, #102445); }
+:root[data-theme="dark"] [class~="hover:bg-orange-700"]:hover:not(:where(.print-document *)) { background-color: color-mix(in srgb, var(--color-orange-700) 35%, #102445); }
+:root[data-theme="dark"] [class~="hover:bg-pink-700"]:hover:not(:where(.print-document *)) { background-color: color-mix(in srgb, var(--color-pink-700) 35%, #102445); }
+:root[data-theme="dark"] [class~="hover:bg-gray-700"]:hover:not(:where(.print-document *)) { background-color: color-mix(in srgb, var(--color-gray-700) 35%, #102445); }
+
+.print-document {
+  --color-emerald-700: #047857;
+  --color-emerald-800: #065f46;
+  --color-emerald-100: #d1fae5;
+}
+
+/* Accent text remains legible on dark cards and controls. */
+:root[data-theme="dark"] .text-blue-600:not(:where(.print-document, .print-document *)) { color: var(--color-blue-800); }
+:root[data-theme="dark"] .text-indigo-600:not(:where(.print-document, .print-document *)) { color: var(--color-indigo-800); }
+:root[data-theme="dark"] .text-purple-600:not(:where(.print-document, .print-document *)) { color: var(--color-purple-800); }
+:root[data-theme="dark"] .text-green-600:not(:where(.print-document, .print-document *)) { color: var(--color-green-800); }
+:root[data-theme="dark"] .text-emerald-600:not(:where(.print-document, .print-document *)) { color: var(--color-emerald-800); }
+:root[data-theme="dark"] .text-red-600:not(:where(.print-document, .print-document *)) { color: var(--color-red-800); }
+:root[data-theme="dark"] .text-amber-600:not(:where(.print-document, .print-document *)) { color: var(--color-amber-800); }
+:root[data-theme="dark"] .text-orange-600:not(:where(.print-document, .print-document *)) { color: var(--color-orange-800); }
+:root[data-theme="dark"] .text-pink-600:not(:where(.print-document, .print-document *)) { color: var(--color-pink-800); }

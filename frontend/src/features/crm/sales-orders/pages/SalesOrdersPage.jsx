@@ -236,7 +236,7 @@ export default function SalesOrdersPage() {
               const lead = leads.find(l => l.id === so.leadId || l.name === so.leadName);
               return (
                 <GridTableTr key={so.id} onClick={() => openDetail(so)}>
-                  <GridTableTd className="sticky left-0 bg-surface group-hover:bg-accent-soft/60">
+                  <GridTableTd className="sticky left-0 bg-surface group-hover:bg-ice">
                     <button type="button" onClick={() => openDetail(so)} className="font-semibold text-ink hover:text-accent-strong text-body font-mono tabular-nums cursor-pointer">
                       {so.salesOrderNumber}
                     </button>
@@ -778,7 +778,7 @@ function SalesOrderModal({ order, companyProfile, onClose, onUpdateStatus, onCon
               </div>
             ) : (
               /* SAP Preview Tab */
-              <div className="max-w-4xl mx-auto bg-white border border-slate-300 shadow-xl p-10 font-sans text-slate-800">
+              <div className="print-document max-w-4xl mx-auto bg-white border border-slate-300 shadow-xl p-10 font-sans text-slate-800">
                 <div className="flex justify-between items-start border-b-2 border-slate-900 pb-5 mb-6">
                   <div>
                     <h2 className="text-2xl font-black text-slate-900 tracking-tight">SALES DOCUMENT</h2>

@@ -177,7 +177,7 @@ export default function BOMDetailsPage() {
           breadcrumbs={[{ label: 'Bill of Materials', to: '/bom' }]}
           leading={<button
               onClick={() => navigate('/bom')}
-              className="w-10 h-10 flex items-center justify-center bg-white border border-slate-200 rounded-card hover:bg-slate-900 hover:text-white transition-all shadow-raised group"
+              className="w-10 h-10 flex items-center justify-center bg-white border border-slate-200 rounded-card hover:bg-nav-active hover:text-on-nav-active transition-all shadow-raised group"
             >
               <ArrowLeft size={18} className="transition-transform group-hover:-translate-x-1" />
             </button>}

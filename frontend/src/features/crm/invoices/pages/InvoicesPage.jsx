@@ -266,7 +266,7 @@ export default function InvoicesPage() {
               const lead = leads.find(l => l.id === inv.leadId || l.name === inv.leadName);
               return (
                 <GridTableTr key={inv.id} onClick={() => openDetail(inv)}>
-                  <GridTableTd className="sticky left-0 bg-surface group-hover:bg-accent-soft/60">
+                  <GridTableTd className="sticky left-0 bg-surface group-hover:bg-ice">
                     <button type="button" onClick={() => openDetail(inv)} className="font-semibold text-ink hover:text-accent-strong text-body font-mono tabular-nums cursor-pointer">
                       {inv.invoiceNumber}
                     </button>
@@ -589,7 +589,7 @@ function InvoiceModal({ invoice, companyProfile, onClose, onMarkPaid, onMarkOver
               /* Preview tab */
               <div className="bg-slate-100/70 h-[calc(100vh-260px)] min-h-[520px] max-h-[calc(92vh-190px)] rounded-xl border border-slate-200 overflow-y-scroll overflow-x-auto p-3">
                 <div className="w-full flex items-start justify-center">
-                  <div ref={previewPageRef} className="relative bg-white w-[794px] min-h-[1123px] shadow-[0_24px_56px_rgba(0,0,0,0.08)] ring-1 ring-slate-200/60 overflow-hidden">
+                  <div ref={previewPageRef} className="print-document relative bg-white w-[794px] min-h-[1123px] shadow-[0_24px_56px_rgba(0,0,0,0.08)] ring-1 ring-slate-200/60 overflow-hidden">
                     <div className="absolute top-0 left-0 h-[110px] w-[74%] bg-emerald-700 rounded-br-[72px]" />
                     <div className="absolute top-[110px] left-0 h-[8px] w-[calc(74%-72px)] bg-orange-500 rounded-r-full" />
                     <div className="absolute bottom-[46px] left-0 h-[7px] w-full bg-orange-500" />

@@ -355,7 +355,7 @@ export default function BOMManagementPage() {
               </div>
               <button
                 onClick={() => setShowFullScreen(false)}
-                className="w-10 h-10 flex items-center justify-center bg-slate-50 hover:bg-slate-900 hover:text-white rounded-xl transition-all group"
+                className="w-10 h-10 flex items-center justify-center bg-slate-50 hover:bg-nav-active hover:text-on-nav-active rounded-xl transition-all group"
               >
                 <X size={20} className="transition-transform group-hover:rotate-90" />
               </button>

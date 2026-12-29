@@ -449,7 +449,7 @@ export default function CampaignsPage() {
                       openModal(campaign);
                     }}
                   >
-                    <GridTableTd className="sticky left-0 bg-surface group-hover:bg-accent-soft/60">
+                    <GridTableTd className="sticky left-0 bg-surface group-hover:bg-ice">
                       <div className="flex items-center gap-1.5 truncate">
                         <span className="font-medium text-ink truncate" title={campaign.name}>
                           {campaign.name}

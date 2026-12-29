@@ -242,7 +242,7 @@ export default function MaterialMasterPage() {
                         {material.is_active ? (
                           <button 
                             onClick={() => handleDelete(material.id, false)} 
-                            className="w-8 h-8 flex items-center justify-center bg-slate-50 text-slate-500 hover:bg-slate-900 hover:text-white rounded-lg transition-all duration-300 shadow-sm group/arc" 
+                            className="w-8 h-8 flex items-center justify-center bg-slate-50 text-slate-500 hover:bg-nav-active hover:text-on-nav-active rounded-lg transition-all duration-300 shadow-sm group/arc"
                             title="Archive Material"
                           >
                             <Archive size={12} strokeWidth={2.5} className="transition-transform group-hover/arc:scale-110" />

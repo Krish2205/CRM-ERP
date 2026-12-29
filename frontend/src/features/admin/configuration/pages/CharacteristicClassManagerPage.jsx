@@ -560,9 +560,12 @@ const CharacteristicClassManager = () => {
                   className="bg-white rounded-card shadow-raised border border-slate-200 hover:shadow-lg transition-shadow overflow-hidden"
                 >
                   {/* Class Header (Clickable) */}
-                  <button
-                    onClick={() => handleExpandClass(classItem.id)}
-                    className="w-full p-6 flex justify-between items-start hover:bg-slate-50 transition-colors"
+                  <div className="flex items-start gap-3 p-4">
+                    <button
+                      type="button"
+                      aria-expanded={expandedClass === classItem.id}
+                      onClick={() => handleExpandClass(classItem.id)}
+                    className="min-w-0 flex-1 rounded-control p-2 text-left transition-colors hover:bg-sunken"
                   >
                     <div className="flex-1 text-left">
                       <div className="flex items-center gap-3 mb-2">
@@ -584,6 +587,7 @@ const CharacteristicClassManager = () => {
                       </p>
                     </div>
 
+                    </button>
                     <div className="flex gap-2 flex-shrink-0">
                       <button
                         onClick={(e) => {
@@ -606,7 +610,7 @@ const CharacteristicClassManager = () => {
                         <Trash2 size={18} />
                       </button>
                     </div>
-                  </button>
+                  </div>
 
                   {/* Expanded Content */}
                   {expandedClass === classItem.id && (
