@@ -1,98 +1,127 @@
-# BOPP ERP · CRM & Manufacturing Workspace
+<div align="center">
 
-**Manage customer opportunities, sales documents and manufacturing structures in one workspace.**
+# BOPP ERP
 
-BOPP ERP brings customer relationship management and manufacturing planning together. Sales teams can track enquiries and prepare quotations. Operations teams can organize materials and bills of materials (BOMs). Finance teams can follow orders and invoices.
+### Customer Relationship & Manufacturing Workspace
 
-This guide introduces the workspace and walks through a typical day. The dashboard and quotation illustrations use example data.
+A practical guide to managing sales opportunities, product structures and inventory.
 
-![Illustration of the workspace dashboard with navigation, summary cards and recent quotations](docs/images/dashboard.svg)
+[Overview](#overview) · [Workspace guide](#workspace-guide) · [Sales walkthrough](#sales-walkthrough) · [BOM walkthrough](#bom-walkthrough) · [Demonstration guide](#demonstration-guide)
 
-## What you can do
+</div>
 
-| Area | What it helps you do |
+---
+
+## Overview
+
+BOPP ERP brings sales and manufacturing information into one workspace. Sales teams can follow enquiries from initial contact through quotation, order and invoice. Manufacturing teams can maintain bills of materials and review material availability.
+
+![Illustration of the dashboard with workspace navigation, summary cards and recent quotations](docs/images/dashboard.svg)
+
+*Illustrative dashboard with example data.*
+
+### Who uses it?
+
+| Team | Typical work |
 | --- | --- |
-| Dashboard | See a summary of activity and recent work. |
-| Campaigns | Organize marketing activities and their budgets. |
-| Leads | Track potential customers, ownership and progress. |
-| Quotations | Prepare and review proposed prices and items. |
-| Sales orders | Follow accepted quotations as sales orders. |
-| Invoices | Create and track invoices from sales orders. |
-| Materials & inventory | Browse material records and stock information. |
-| Bill of Materials | Organize assemblies and the components they contain. |
+| Sales | Track leads, prepare quotations and follow sales orders. |
+| Marketing | Manage campaigns and review their activity. |
+| Manufacturing | Maintain assemblies, components and material quantities. |
+| Inventory | Review material records and stock levels. |
+| Finance | Create and follow invoices from sales orders. |
 
-## Getting around
+Available areas and actions depend on the permissions assigned to each user.
+
+## Workspace guide
 
 1. Sign in with your workspace account.
-2. Use the left navigation to open an area such as **Leads** or **Materials**.
-3. Use the search and filters on a list to find a record. Select a record to see its details.
-4. Use the actions on the page to create or update records. Save your changes when finished.
-5. Use the theme control in the top bar to choose Light, Dark or System.
+2. Choose an area from the left navigation.
+3. Use the list’s search and filters to find a record.
+4. Select a record to review its details. Use the page actions to create or update information.
+5. Save changes before leaving an edit form.
 
-The areas and actions you see depend on your workspace permissions.
+The theme control in the top bar offers Light, Dark and System preferences.
 
-## Walkthrough 1 · Follow a sales opportunity
+| Workspace area | Purpose |
+| --- | --- |
+| Dashboard | Review activity and recent work. |
+| Campaigns | Organize marketing campaigns and budgets. |
+| Leads | Track enquiries, owners and progress. |
+| Quotations | Prepare and review proposed items and prices. |
+| Sales Orders | Follow accepted quotations as orders. |
+| Invoices | Create and track invoices. |
+| Materials and Inventory | Review material records and stock quantities. |
+| Bill of Materials | Maintain assemblies and their component lists. |
+
+## Sales walkthrough
+
+The following example follows a customer enquiry through the sales process.
 
 ### 1. Record the enquiry
 
-Open **Leads** and add the customer’s details. Record the source and owner so the team knows where the enquiry came from and who is following up.
+Open **Leads** and add the customer’s details. Record the source and owner so the team can identify the enquiry and its follow-up contact.
 
 ### 2. Prepare a quotation
 
-Open **Quotations** and choose **Create Quotation**. Enter the customer and item details, review the quantities and prices, then create the quotation.
+Open **Quotations** and select **Create Quotation**. Enter the customer and item details, then review the quantities and prices before creating the quotation.
 
-![Illustrative quotation form showing customer details and an item](docs/images/quotation.svg)
+![Illustration of a quotation form with customer details and an item](docs/images/quotation.svg)
 
-### 3. Continue the sale
+*Illustrative quotation form using example information.*
 
-When a quotation has been accepted, open it and use **Convert** to create a sales order. Review the order in **Sales Orders**. Use **Create Invoice** when that action is available, then follow the invoice in **Invoices**.
+### 3. Create the order and invoice
 
-## Walkthrough 2 · Review a manufacturing BOM
+When a quotation is accepted, open it and use **Convert** to create a sales order. Review the result in **Sales Orders**. Use **Create Invoice** when available, then review the resulting record in **Invoices**.
 
-A bill of materials lists the assemblies and components needed for a product. A parent assembly can contain other assemblies or components.
+## BOM walkthrough
 
-![BOM structure showing assemblies, expanded components, quantities, requirements and action menus](docs/images/bom-structure.png)
+A bill of materials (BOM) describes the assemblies and components used to make a product. An assembly can contain additional assemblies or individual components.
 
-*Example from the BOM structure view.*
+![BOM structure view showing assemblies, components, quantities, requirements and actions](docs/images/bom-structure.png)
 
-1. Open **Bill of Materials** and select the BOM you want to review.
-2. Expand an assembly using its arrow to see the items underneath it. Use **Expand all** or **Collapse all** to change the whole view.
-3. Search by name or material code to find an item. Matches are highlighted and their branches open automatically.
-4. Review the quantity and whether each item is required or optional. Select the edit icon beside a quantity to change it, then save or cancel.
-5. Open an item’s actions menu to add a child, edit its details or delete the item. Review the confirmation before deleting.
+*Example of the BOM structure view.*
 
-Assembly rows show their direct item count. Review notices flag quantities or characteristic values that may need attention. Units and cost information appear when available.
+1. Open **Bill of Materials** and select the BOM to review.
+2. Expand an assembly to see its components. Use **Expand all** or **Collapse all** to change the full view.
+3. Search by name, material code or characteristic. Matching text is highlighted and matching branches open automatically.
+4. Review quantities and the **Required** or **Optional** designation. Select the edit icon beside a quantity to change it, then save or cancel.
+5. Open an item’s action menu to add a child, edit its details or delete it. Review the confirmation before deleting.
 
-## Walkthrough 3 · Check materials and stock
+Assembly rows show their direct item count. Review notices identify quantities or characteristic values that may need attention. Units and costs appear when available.
+
+## Materials and inventory
 
 1. Open **Materials** to browse the material registry.
-2. Use the material type filters or search to narrow the list.
-3. Open a material to review its details.
+2. Search or filter by material type to narrow the list.
+3. Select a material to review its details.
 4. Open **Inventory** to review stock quantities and identify items needing attention.
 
-## Suggested presentation
+## Demonstration guide
 
-For a short live demonstration, use an example customer and a sample BOM:
+For a short presentation, prepare an example customer and a sample BOM in a demonstration workspace.
 
-1. Start on the dashboard and introduce the main work areas.
-2. Open a lead and explain ownership and status.
-3. Show a quotation and its path to a sales order and invoice.
-4. Open a BOM, expand an assembly, search for a component and show inline quantity editing.
-5. Finish on Materials or Inventory to connect the product structure to stock.
+| Sequence | Show | Talking point |
+| --- | --- | --- |
+| 1 | Dashboard | Introduce the workspace and its main areas. |
+| 2 | Lead details | Explain ownership and progress. |
+| 3 | Quotation and sales order | Show how an accepted quotation becomes an order. |
+| 4 | Invoice | Explain how the order can be followed into invoicing. |
+| 5 | BOM structure | Expand an assembly, search for a component and demonstrate quantity editing. |
+| 6 | Materials and Inventory | Connect the product structure to material and stock records. |
 
-Use a prepared demonstration workspace for edits so you do not change live records during the presentation.
+Use sample records for live edits so the presentation does not change production data.
 
 ## Common questions
 
-**Why can’t I see an action?** Your role may not have access to that area or action. Ask your workspace administrator.
+**Why is an action unavailable?** Your workspace role may not include that action. Contact your workspace administrator for help.
 
-**Why is a list empty?** Clear the filters or search again. If no records exist yet, create one if your role allows it.
+**Why is a list empty?** Clear the search and filters. If the list remains empty, there may be no records to display.
 
-**Why is the dashboard unavailable?** The application service may not be running or may be unavailable. Ask the person managing the installation to check it, then retry.
+**Why is the dashboard unavailable?** The application service may be unavailable. Ask the person managing the installation to check it, then retry.
 
 ## Starting the application
 
-For an installed desktop copy, open the application from the desktop or Start menu. For a developer checkout, the project can start the backend, frontend and desktop window together after dependencies and the database are prepared.
+For an installed desktop copy, open the application from the desktop or Start menu.
 
 <details>
 <summary>Developer setup for a local checkout</summary>
@@ -111,7 +140,7 @@ python -m venv backend/venv
 .\backend\venv\Scripts\python.exe -m pip install -r backend/requirements.txt
 ```
 
-Review the environment examples in `backend/.env.example` and `frontend/.env.example` for your installation. Prepare the database using the project’s migrations. For an existing database, back it up and review the migration instructions in [Operations](docs/operations.md) first.
+Review `backend/.env.example` and `frontend/.env.example` for the installation. Prepare the database using the project migrations. For an existing database, back it up and review [Operations](docs/operations.md) first.
 
 ```powershell
 Set-Location backend
@@ -120,6 +149,8 @@ Set-Location ..
 npm start
 ```
 
-The development frontend is available at `http://localhost:5173` and the backend at `http://127.0.0.1:8000`. On macOS or Linux, use `backend/venv/bin/python` in place of the Windows virtual environment executable.
+The development frontend runs at `http://localhost:5173` and the backend at `http://127.0.0.1:8000`. On macOS or Linux, use `backend/venv/bin/python` in place of the Windows virtual environment executable.
+
+Additional implementation details are in the [technical reference](docs/technical-reference.md).
 
 </details>
