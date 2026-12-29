@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { PageHeader } from '@/shared/ui/layout/PageShell.jsx';
 import { motion as Motion } from 'framer-motion';
 import { spring } from '@/shared/motion/motion.js';
 import CharacteristicsManager from '@/features/admin/configuration/pages/CharacteristicsManagerPage.jsx';
@@ -34,14 +35,11 @@ export default function ConfigurationMaster() {
     <div className="h-full flex flex-col min-h-0 bg-canvas overflow-hidden">
       <div className="bg-surface border-b border-line sticky top-0 z-(--z-sticky) shrink-0">
         <div className="ui-page-width pt-4">
-          <div>
-            <h1 className="text-display font-extrabold text-ink tracking-tight">
-              Dynamic Configuration Center
-            </h1>
-            <p className="text-body text-ink-muted mt-0.5">
-              Configure workspace defaults, custom fields, and product characteristics
-            </p>
-          </div>
+          <PageHeader
+            variant="plain"
+            title="Dynamic Configuration Center"
+            subtitle="Configure workspace defaults, custom fields, and product characteristics"
+          />
 
           <div
             role="tablist"

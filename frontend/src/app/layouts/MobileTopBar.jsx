@@ -2,19 +2,16 @@ import { Menu } from 'lucide-react';
 
 export default function MobileTopBar({ isOpen, onOpen }) {
   return (
-    <header className="md:hidden sticky top-0 z-(--z-topbar) flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
+    <div className="flex shrink-0 items-center lg:hidden">
       <button
         type="button"
         onClick={onOpen}
         aria-label="Open navigation"
         aria-expanded={isOpen}
-        className="inline-flex size-11 items-center justify-center rounded-full text-ink hover:bg-sunken cursor-pointer"
+        className="inline-flex size-10 pointer-coarse:size-11 items-center justify-center rounded-control text-ink hover:bg-sunken cursor-pointer"
       >
         <Menu size={20} />
       </button>
-      <div className="min-w-0">
-        <span className="truncate text-section font-semibold text-ink">BOPP ERP</span>
-      </div>
-    </header>
+    </div>
   );
 }

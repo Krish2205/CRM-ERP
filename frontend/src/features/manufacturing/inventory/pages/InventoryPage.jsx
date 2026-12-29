@@ -1,3 +1,4 @@
+import { PageHeader } from "@/shared/ui/layout/PageShell.jsx";
 import React, { useEffect, useState, useMemo } from "react";
 import { motion as Motion } from "framer-motion";
 import { spring } from "@/shared/motion/motion.js";
@@ -169,18 +170,11 @@ export default function InventoryPage() {
 
   return (
     <div className="w-full space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <p className="text-micro font-semibold uppercase tracking-wider text-highlight">Manufacturing ERP</p>
-          <h1 className="text-display font-extrabold tracking-tight text-ink">
-            Inventory & Stock
-          </h1>
-          <p className="text-body text-ink-muted">
-            Track live material stock, reservations, and inward/outward movements
-          </p>
-        </div>
-
-        <div
+      <PageHeader
+        section="Manufacturing ERP"
+        title="Inventory & Stock"
+        subtitle="Track live material stock, reservations, and inward/outward movements"
+        actions={<div
           role="tablist"
           aria-label="Inventory sections"
           onKeyDown={(e) => {
@@ -227,8 +221,8 @@ export default function InventoryPage() {
               </button>
             );
           })}
-        </div>
-      </div>
+        </div>}
+      />
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 xl:grid-cols-3 gap-3 max-xl:[&>*:last-child]:col-span-2">

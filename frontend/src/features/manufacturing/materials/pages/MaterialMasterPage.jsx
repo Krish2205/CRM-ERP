@@ -1,3 +1,4 @@
+import { PageHeader } from "@/shared/ui/layout/PageShell.jsx";
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '@/shared/api/httpClient.js';
@@ -93,18 +94,11 @@ export default function MaterialMasterPage() {
     <div className="flex-1 min-h-0 flex flex-col text-slate-900 font-sans antialiased">
       <div className="w-full flex-1 flex flex-col min-h-0">
         
-        {/* Condensed Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-4 border-b border-line pb-4 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="size-10 bg-highlight-soft rounded-control flex items-center justify-center text-highlight">
-               <Package size={20} />
-            </div>
-            <div>
-              <h1 className="text-display font-extrabold tracking-tight text-ink">Material Master</h1>
-              <p className="text-body text-ink-muted">Material registry and inventory control</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+        <PageHeader
+          title="Material Master"
+          subtitle="Material registry and inventory control"
+          leading={<span className="grid size-10 place-items-center rounded-control bg-highlight-soft text-highlight"><Package size={20} /></span>}
+          actions={<div className="flex flex-wrap items-center gap-2">
             <div className="relative group">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
               <input
@@ -122,8 +116,8 @@ export default function MaterialMasterPage() {
               <Plus size={16} strokeWidth={3} />
               Register Material
             </button>
-          </div>
-        </div>
+          </div>}
+        />
 
         {/* Tailored Analytics Bar */}
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 mb-6 shrink-0">

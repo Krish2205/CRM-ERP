@@ -1,6 +1,7 @@
 import EmptyState from '@/shared/ui/feedback/EmptyState.jsx';
 import { getWorkspaceLabel } from '@/shared/lib/workspacePreferences.js';
 import { Badge, Button } from '@/shared/ui/primitives/Controls.jsx';
+import { Link } from 'react-router-dom';
 
 /**
  * PageShell — Shared page layout wrapper.
@@ -20,25 +21,43 @@ export function PageRoot({ children }) {
 }
 
 /* ── Page Header ───────────────────────────────────────────────── */
-export function PageHeader({ section, title, subtitle, actions, termKey }) {
+export function PageHeader({
+  section, title, subtitle, actions, termKey, breadcrumbs = [], leading, eyebrow,
+  variant = 'default', className = '',
+}) {
   const displayTitle = getWorkspaceLabel(termKey, title);
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between shrink-0 border-b border-line pb-4">
-      <div>
-        {section && (
+    <header className={`flex shrink-0 flex-col gap-4 lg:flex-row lg:items-center lg:justify-between ${
+      variant === 'panel' ? 'workspace-hero ui-panel-padding rounded-card' : variant === 'plain' ? '' : 'border-b border-line pb-4'
+    } ${className}`}>
+      <div className="flex min-w-0 items-center gap-3">
+        {leading && <div className="shrink-0">{leading}</div>}
+        <div className="min-w-0">
+        {breadcrumbs.length > 0 && (
+          <nav aria-label="Breadcrumb" className="mb-2 flex flex-wrap items-center gap-2 text-label text-ink-muted">
+            {breadcrumbs.map(({ label, to }, index) => (
+              <span key={label} className="inline-flex items-center gap-2">
+                {index > 0 && <span aria-hidden="true">/</span>}
+                {to ? <Link to={to} className="text-highlight-strong hover:underline">{label}</Link> : label}
+              </span>
+            ))}
+          </nav>
+        )}
+        {eyebrow || (section && (
           <p className="text-micro font-semibold text-highlight uppercase tracking-wider mb-1">
             {section}
           </p>
-        )}
+        ))}
         <h1 className="text-[24px] leading-[30px] font-extrabold text-ink tracking-tight md:text-display">{displayTitle}</h1>
         {subtitle && (
           <p className="text-body text-ink-muted mt-0.5">{subtitle}</p>
         )}
+        </div>
       </div>
       {actions && (
-        <div className="flex flex-wrap items-center gap-2">{actions}</div>
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{actions}</div>
       )}
-    </div>
+    </header>
   );
 }
 
@@ -89,7 +108,7 @@ export function SecondaryButton({ children, onClick, className = '', ...props })
 export function TableShell({ children }) {
   return (
     <div
-      className="flex-1 min-h-48 overflow-y-auto rounded-card border border-line bg-surface"
+      className="flex-1 min-h-48 overflow-auto rounded-card border border-line bg-surface"
       style={{ scrollbarWidth: 'thin', scrollbarColor: 'var(--color-line) transparent' }}
     >
       {children}

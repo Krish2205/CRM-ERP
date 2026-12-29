@@ -92,7 +92,7 @@ export function SidebarNavContent({ collapsed = false, onNavigate, density, onDe
               title={collapsed ? item.label : undefined}
               aria-label={collapsed ? item.label : undefined}
             >
-              {({ isActive }) => (
+              {() => (
                 <>
                   <Icon
                     size={18}
@@ -151,11 +151,27 @@ export function SidebarNavContent({ collapsed = false, onNavigate, density, onDe
 }
 
 export default function Sidebar({ density, onDensityChange }) {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('ui:sidebar-collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleCollapsed = () => {
+    const next = !collapsed;
+    setCollapsed(next);
+    try {
+      localStorage.setItem('ui:sidebar-collapsed', String(next));
+    } catch {
+      // Keep the current session usable without storage.
+    }
+  };
 
   return (
     <aside
-      className={`workspace-nav hidden md:flex h-full shrink-0 flex-col border-r border-line text-ink ${
+      className={`workspace-nav hidden lg:flex h-full shrink-0 flex-col border-r border-line text-ink ${
         collapsed ? 'w-[68px]' : 'w-[248px]'
       }`}
     >
@@ -172,8 +188,10 @@ export default function Sidebar({ density, onDensityChange }) {
         )}
         <button
           type="button"
-          onClick={() => setCollapsed(!collapsed)}
+          onClick={toggleCollapsed}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!collapsed}
           className={`inline-flex size-9 items-center justify-center rounded-full text-nav-muted hover:bg-sunken hover:text-ink cursor-pointer ${
             collapsed ? 'mx-auto' : ''
           }`}

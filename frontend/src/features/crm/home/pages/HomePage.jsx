@@ -1,3 +1,4 @@
+import { PageHeader } from "@/shared/ui/layout/PageShell.jsx";
 import { ArrowRight, LayoutDashboard } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
@@ -5,12 +6,12 @@ export default function Home() {
   const navigate = useNavigate();
 
   return (
-    <div className="h-full bg-canvas overflow-y-auto">
+    <div className="workspace-canvas ui-page-width ui-page-spacing h-full overflow-y-auto">
       <div className="max-w-xl rounded-card border border-line bg-surface p-6">
         <div className="grid size-12 place-items-center rounded-card bg-ink text-accent mb-4">
           <LayoutDashboard size={22} />
         </div>
-        <h1 className="text-title font-semibold text-ink">Welcome to Enterprise CRM</h1>
+        <PageHeader variant="plain" title="Welcome to Enterprise CRM" />
         <p className="mt-2 text-body text-ink-muted">
           Use the left navigation to manage leads, campaigns, quotations, invoices, and manufacturing workflows.
         </p>

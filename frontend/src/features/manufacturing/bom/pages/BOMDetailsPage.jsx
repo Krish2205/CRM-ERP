@@ -1,3 +1,4 @@
+import { PageHeader } from "@/shared/ui/layout/PageShell.jsx";
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Layers, ArrowLeft, ChevronDown, ChevronRight, Package, Factory, Edit3, Clock, Plus } from 'lucide-react';
@@ -172,21 +173,17 @@ export default function BOMDetailsPage() {
     <div className="text-slate-900 font-sans antialiased">
       <div className="w-full">
         
-        {/* Header with Back Button */}
-        <div className="flex items-center justify-between mb-8 border-b border-slate-100 pb-6">
-          <div className="flex items-center gap-4">
-            <button
+        <PageHeader
+          breadcrumbs={[{ label: 'Bill of Materials', to: '/bom' }]}
+          leading={<button
               onClick={() => navigate('/bom')}
               className="w-10 h-10 flex items-center justify-center bg-white border border-slate-200 rounded-card hover:bg-slate-900 hover:text-white transition-all shadow-raised group"
             >
               <ArrowLeft size={18} className="transition-transform group-hover:-translate-x-1" />
-            </button>
-            <div>
-              <h1 className="text-xl font-bold tracking-tight text-slate-900">BOM Specification</h1>
-              <p className="text-[11px] text-slate-500 font-medium">BOM ID: {id} • Full Level Configuration</p>
-            </div>
-          </div>
-        </div>
+            </button>}
+          title="BOM Specification"
+          subtitle={`BOM ID: ${id} • Full Level Configuration`}
+        />
 
         {/* ============================================ */}
         {/* LEVEL 1: FINISHED GOOD - Full Width */}
@@ -198,7 +195,7 @@ export default function BOMDetailsPage() {
             </div>
             <div className="flex-1">
               <p className="text-[10px] font-black text-indigo-600 uppercase tracking-[0.2em]">Level 1: Output Matrix (FG)</p>
-              <h1 className="text-2xl font-black text-slate-900 mt-2 tracking-tight">{bomHeader?.material_name}</h1>
+              <h2 className="text-2xl font-black text-slate-900 mt-2 tracking-tight">{bomHeader?.material_name}</h2>
               <div className="flex items-center gap-2 mt-1">
                 <span className="text-[11px] font-black text-indigo-600/70 font-mono tracking-tight bg-indigo-50 px-2 py-0.5 rounded-md">{bomHeader?.material_code}</span>
                 <div className="h-1 w-1 bg-slate-300 rounded-full" />

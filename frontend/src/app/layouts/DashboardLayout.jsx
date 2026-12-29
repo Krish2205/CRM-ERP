@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "@/app/layouts/Sidebar.jsx";
 import MobileTopBar from "@/app/layouts/MobileTopBar.jsx";
@@ -17,6 +17,14 @@ export default function DashboardLayout() {
   const { pathname } = useLocation();
   const legacyPageSpacing = /^\/(materials|inventory|bom)(\/|$)/.test(pathname);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = (event) => {
+      if (event.matches) setMobileNavOpen(false);
+    };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, []);
   const [density, setDensity] = useState(() => {
     try {
       return localStorage.getItem("ui:table-density") === "compact" ? "compact" : "comfortable";
@@ -35,15 +43,15 @@ export default function DashboardLayout() {
   };
 
   return (
-    <div data-density={density} className="workspace-canvas flex h-dvh flex-col md:flex-row bg-canvas overflow-hidden">
-      <MobileTopBar isOpen={mobileNavOpen} onOpen={() => setMobileNavOpen(true)} />
+    <div data-density={density} className="workspace-canvas flex h-dvh flex-row bg-canvas overflow-hidden">
       <MobileNav isOpen={mobileNavOpen} onClose={() => setMobileNavOpen(false)} density={density} onDensityChange={changeDensity} />
       <Sidebar density={density} onDensityChange={changeDensity} />
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="relative z-(--z-topbar) flex h-[60px] shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-4 shadow-bar md:px-6">
+        <header className="relative z-(--z-topbar) flex h-[60px] shrink-0 items-center justify-between gap-3 border-b border-line bg-surface ui-page-gutter shadow-bar">
           <div className="flex min-w-0 items-center gap-2 text-label text-ink-muted">
-            <span>Workspace</span><span aria-hidden="true">/</span>
-            <span className="truncate font-semibold text-ink">{PAGE_LABELS[pathname] || "Record details"}</span>
+            <MobileTopBar isOpen={mobileNavOpen} onOpen={() => setMobileNavOpen(true)} />
+            <span className="hidden sm:inline">Workspace</span><span className="hidden sm:inline" aria-hidden="true">/</span>
+            <span className="truncate font-semibold text-ink">{PAGE_LABELS[pathname] || (pathname.startsWith("/bom/") ? PAGE_LABELS["/bom"] : "Record details")}</span>
           </div>
           <GlobalSearchCommand />
         </header>

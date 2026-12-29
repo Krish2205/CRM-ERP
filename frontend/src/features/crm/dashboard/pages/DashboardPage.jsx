@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "@/shared/api/httpClient.js";
 import { formatCurrency, formatShortDate } from "@/shared/lib/formatters.js";
+import { PageHeader } from "@/shared/ui/layout/PageShell.jsx";
 import HeroMetrics from "@/shared/ui/cards/HeroMetrics.jsx";
 import DashboardInsights from "@/features/crm/dashboard/components/DashboardInsights.jsx";
 import Skeleton from "@/shared/ui/feedback/Skeleton.jsx";
@@ -235,18 +236,12 @@ export default function DashboardPage() {
       <div className="ui-page-width ui-page-spacing flex flex-col">
 
         {/* ── Header ── */}
-        <div className="workspace-hero ui-panel-padding flex flex-col gap-4 rounded-card sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-highlight-soft px-2.5 py-1 text-micro font-semibold text-highlight">
-              <LayoutDashboard size={13} /> Operations overview
-            </div>
-            <h1 className="text-display font-semibold text-ink tracking-tight">
-              Dashboard
-            </h1>
-            <p className="text-body text-ink-muted mt-1">{dateStr} · Workspace activity</p>
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap">
+        <PageHeader
+          variant="panel"
+          title="Dashboard"
+          eyebrow={<div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-highlight-soft px-2.5 py-1 text-micro font-semibold text-highlight"><LayoutDashboard size={13} /> Operations overview</div>}
+          subtitle={<>{dateStr} · Workspace activity</>}
+          actions={<div className="flex items-center gap-2 flex-wrap">
             {lastUpdatedStr && (
               <span className="text-label text-ink-muted font-medium hidden sm:block mr-1">
                 Updated {lastUpdatedStr}
@@ -283,8 +278,8 @@ export default function DashboardPage() {
             >
               <Plus size={14} strokeWidth={2.25} /> New Quotation
             </button>
-          </div>
-        </div>
+          </div>}
+        />
 
         {showWidgetSettings && (
           <div className="grid gap-2 rounded-card border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-5" aria-label="Dashboard widget visibility">

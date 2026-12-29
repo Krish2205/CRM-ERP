@@ -31,7 +31,7 @@ export default function MobileNav({ isOpen, onClose, density, onDensityChange })
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-(--z-drawer) md:hidden">
+        <div className="fixed inset-0 z-(--z-drawer) lg:hidden">
           <Motion.div
             variants={scrim}
             initial="hidden"
